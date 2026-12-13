@@ -388,9 +388,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
                 val mine = r.player(store.uid)
-                if (r.phase == "lobby" && mine != null && mine.get("ludo").isNotEmpty()) {
-                    store.setMyField(c, "ludo", "")
-                    store.setMyField(c, "roll", "")
+                if (r.phase == "lobby" && mine != null) {
+                    // A fresh match starts on a fresh board, for every game, not just Ludo.
+                    // Each phone clears its own seat because the rules only let a player write
+                    // their own: ready and the online flag are the only fields that survive.
+                    // Only non-empty values are written, so this cannot loop on its own writes.
+                    val keep = setOf("ready", "online")
+                    mine.extra.forEach { (k, v) ->
+                        if (k !in keep && v.isNotEmpty()) store.setMyField(c, k, "")
+                    }
                 }
             } else {
                 if (code == c && _room.value != null) {
