@@ -135,6 +135,27 @@ object LudoGame : PlayzoGame {
     /** Which way each colour's start arrow points, the way that colour travels. */
     private val START_DIR = listOf(Offset(1f, 0f), Offset(0f, 1f), Offset(-1f, 0f), Offset(0f, -1f))
 
+    /**
+     * The board is drawn turned so that the player holding this phone always sits at the
+     * bottom left, the way every Ludo app does it. Everything on the grid goes through here;
+     * the dice, the buttons and the header text are not rotated.
+     */
+    private fun rotFor(mySeat: Int): Int = if (mySeat < 0) 0 else Math.floorMod(3 - mySeat, 4)
+
+    private fun turned(c: Pair<Int, Int>, rot: Int): Pair<Int, Int> = when (rot) {
+        1 -> (14 - c.second) to c.first
+        2 -> (14 - c.first) to (14 - c.second)
+        3 -> c.second to (14 - c.first)
+        else -> c
+    }
+
+    private fun turnedDir(d: Offset, rot: Int): Offset = when (rot) {
+        1 -> Offset(-d.y, d.x)
+        2 -> Offset(-d.x, -d.y)
+        3 -> Offset(d.y, -d.x)
+        else -> d
+    }
+
     /** One pawn to draw, and the cell it stands on. */
     private class Tok(
         val seat: Int,
@@ -294,18 +315,22 @@ object LudoGame : PlayzoGame {
                         // First the exact cell, then the nearest legal pawn within a cell: a
                         // tap lands on a pixel, not on a grid coordinate, and a pawn in its
                         // yard socket must be as tappable as one on the track.
+                        // The board on screen is turned, so the finger is mapped back to the
+                        // board's own coordinates before it is matched to a pawn.
+                        val tapCell = turned(cx to cy, Math.floorMod(4 - rotFor(mySeat), 4))
                         var hit = -1
                         legalNow.forEach { idx ->
                             val cp = LudoLogic.cellFor(mySeat, mine[idx], idx)
-                            if (cp != null && cp.first == cx && cp.second == cy) hit = idx
+                            if (cp != null && cp.first == tapCell.first && cp.second == tapCell.second) hit = idx
                         }
                         if (hit < 0) {
                             var best = Float.MAX_VALUE
                             val reach = cell * 1.05f
                             legalNow.forEach { idx ->
                                 val cp = LudoLogic.cellFor(mySeat, mine[idx], idx) ?: return@forEach
-                                val dx = (cp.first + 0.5f) * cell - off.x
-                                val dy = (cp.second + 0.5f) * cell - off.y
+                                val v = turned(cp, rotFor(mySeat))
+                                val dx = (v.first + 0.5f) * cell - off.x
+                                val dy = (v.second + 0.5f) * cell - off.y
                                 val d = dx * dx + dy * dy
                                 if (d < best && d <= reach * reach) {
                                     best = d
@@ -324,9 +349,16 @@ object LudoGame : PlayzoGame {
             val cell = size.minDimension / 15f
             val line = (cell * 0.045f).coerceAtLeast(1f)
             val inset = cell * 0.035f
-            fun topLeft(c: Pair<Int, Int>) = Offset(c.first * cell + inset, c.second * cell + inset)
+            val rot = rotFor(mySeat)
+            fun topLeft(c: Pair<Int, Int>): Offset {
+                val v = turned(c, rot)
+                return Offset(v.first * cell + inset, v.second * cell + inset)
+            }
             fun box() = Size(cell - inset * 2f, cell - inset * 2f)
-            fun centreOf(c: Pair<Int, Int>) = Offset((c.first + 0.5f) * cell, (c.second + 0.5f) * cell)
+            fun centreOf(c: Pair<Int, Int>): Offset {
+                val v = turned(c, rot)
+                return Offset((v.first + 0.5f) * cell, (v.second + 0.5f) * cell)
+            }
 
             drawRoundRect(BOARD_BG, Offset.Zero, Size(size.width, size.height), CornerRadius(cell * 0.5f))
 
@@ -375,7 +407,8 @@ object LudoGame : PlayzoGame {
                 drawRect(COLOURS[c], topLeft(pos), box())
                 drawRect(CELL_LINE, topLeft(pos), box(), style = Stroke(width = line))
                 val mid = centreOf(pos)
-                val d = START_DIR[c]
+                // The arrow points the way that colour travels, which turns with the board.
+                val d = turnedDir(START_DIR[c], rot)
                 val along = cell * 0.24f
                 val across = cell * 0.18f
                 val tip = Offset(mid.x + d.x * along, mid.y + d.y * along)
@@ -507,9 +540,19 @@ object LudoGame : PlayzoGame {
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val cell = maxWidth / 15f
+            val rot = rotFor(mySeat)
             players.take(4).forEachIndexed { seat, p ->
-                val left = if (seat == 1 || seat == 2) 9f else 0f
-                val top = if (seat == 2 || seat == 3) 14f else 0f
+                // The header sits in the corner its own yard was drawn in, so it turns with
+                // the board while its text stays upright.
+                val home = when (seat) {
+                    1 -> 9 to 0
+                    2 -> 9 to 9
+                    3 -> 0 to 9
+                    else -> 0 to 0
+                }
+                val at = turned(home, rot)
+                val left = at.first.toFloat()
+                val top = if (at.second == 9) 14f else 0f
                 val look = looks[p.uid]
                 val turn = state.winner < 0 && state.turn == seat
                 val colour = COLOURS[seat.coerceIn(0, 3)]
