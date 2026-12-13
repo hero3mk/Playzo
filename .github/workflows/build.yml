@@ -68,8 +68,13 @@ jobs:
           body: |
             Playzo ${{ env.VERSION_NAME }}
 
-            The foundation: new logo and app icon, the PLAYZO palette, a splash screen,
-            a home screen, and a game library with categories.
+            The identity: the designer's folded-P artwork is now the app icon and the
+            in-app mark. Adaptive icon (black background, P inside the safe zone) plus
+            legacy and round icons at every density. The PLAYZO wordmark is set in
+            Space Grotesk Bold.
+
+            The foundation: PLAYZO palette, a splash screen, a home screen, and a game
+            library with categories.
 
             Games: Name, Animal, Plant (Stop), online rooms plus a solo practice round.
             Arabic and English in the app.

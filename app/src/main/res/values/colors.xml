@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="playzo_bg">#080710</color>
-    <color name="ic_launcher_background">#141020</color>
+    <!-- The icon sits on black, exactly like the artwork. -->
+    <color name="ic_launcher_background">#000000</color>
 </resources>
