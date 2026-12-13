@@ -247,7 +247,8 @@ object LudoGame : PlayzoGame {
         roll: Int,
         showMoves: Boolean,
         onToken: (Int) -> Unit,
-        onTapReport: (String) -> Unit = {}
+        onTapReport: (String) -> Unit = {},
+        arText: Boolean = false
     ) {
         val count = players.coerceIn(1, 4)
         val all = (0 until count).associateWith { state.tokens[it] }
@@ -333,15 +334,15 @@ object LudoGame : PlayzoGame {
                         // board's own coordinates before it is matched to a pawn.
                         val tapCell = turned(cx to cy, Math.floorMod(4 - rotFor(mySeat), 4))
                         var hit = -1
-                        legalNow.forEach { idx ->
-                            val cp = LudoLogic.cellFor(mySeat, mine[idx], idx)
+                        mine.forEachIndexed { idx, pos ->
+                            val cp = LudoLogic.cellFor(mySeat, pos, idx)
                             if (cp != null && cp.first == tapCell.first && cp.second == tapCell.second) hit = idx
                         }
                         if (hit < 0) {
                             var best = Float.MAX_VALUE
                             val reach = cell * 1.05f
-                            legalNow.forEach { idx ->
-                                val cp = LudoLogic.cellFor(mySeat, mine[idx], idx) ?: return@forEach
+                            mine.forEachIndexed { idx, pos ->
+                                val cp = LudoLogic.cellFor(mySeat, pos, idx) ?: return@forEachIndexed
                                 val v = turned(cp, rotFor(mySeat))
                                 val dx = (v.first + 0.5f) * cell - off.x
                                 val dy = (v.second + 0.5f) * cell - off.y
@@ -352,8 +353,18 @@ object LudoGame : PlayzoGame {
                                 }
                             }
                         }
-                        onTapReport("tap $cx,$cy · legal ${legalNow.joinToString(",")} · pawns ${where.joinToString(" ")} · hit $hit")
-                        if (hit >= 0) onToken(hit)
+                        // Every one of his own pawns answers a tap. A pawn that cannot move
+                        // says why in one line instead of the tap doing nothing.
+                        val why = when {
+                            hit < 0 -> "no pawn there"
+                            hit in legalNow -> ""
+                            roll !in 1..6 -> if (arText) "ارمي الزهر الأول" else "Roll the die first"
+                            mine[hit] == LudoLogic.HOME -> if (arText) "القطعة دي خلصت" else "That pawn is home"
+                            mine[hit] == LudoLogic.BASE -> if (arText) "لازم ستة تطلّعها" else "Only a six brings a pawn out"
+                            else -> (if (arText) "القطعة دي مش بتتحرك بـ" else "That pawn cannot move with ") + " $roll"
+                        }
+                        onTapReport(if (why.isEmpty()) "" else why)
+                        if (hit >= 0 && hit in legalNow) onToken(hit)
                     }
                 }
         ) {
@@ -474,17 +485,8 @@ object LudoGame : PlayzoGame {
             }
             drawRect(CELL_LINE, origin, Size(3 * cell, 3 * cell), style = Stroke(width = line))
 
-            // Where each legal pawn would land, so the choice is visible before the tap.
-            if (legalNow.isNotEmpty() && mySeat >= 0) {
-                state.tokens[mySeat].forEachIndexed { idx, pos ->
-                    if (idx !in legalNow) return@forEachIndexed
-                    val to = if (pos == LudoLogic.BASE) 0 else pos + roll
-                    val target = LudoLogic.cellFor(mySeat, to, idx) ?: return@forEachIndexed
-                    val p = centreOf(target)
-                    drawCircle(COLOURS[mySeat].a(0.30f), cell * 0.46f, p)
-                    drawCircle(COLOURS[mySeat], cell * 0.46f, p, style = Stroke(width = line * 2.2f))
-                }
-            }
+            // No destination preview: he wants to choose the pawn himself, not be shown where
+            // it will land.
 
             // Pawns, back to front so a shared cell reads as a stack.
             val allTokens = ArrayList<Tok>()
@@ -493,7 +495,7 @@ object LudoGame : PlayzoGame {
                 positions.forEachIndexed { idx, pos ->
                     val cp = LudoLogic.cellFor(seat, pos, idx) ?: return@forEachIndexed
                     val to = if (pos == LudoLogic.BASE) 0 else pos + roll
-                    allTokens.add(Tok(seat, idx, cp, seat == mySeat && idx in legalNow, LudoLogic.cellFor(seat, to, idx)))
+                    allTokens.add(Tok(seat, idx, cp, false, LudoLogic.cellFor(seat, to, idx)))
                 }
             }
             val byCell = LinkedHashMap<String, MutableList<Tok>>()
@@ -823,7 +825,8 @@ object LudoGame : PlayzoGame {
                         roll = myRoll,
                         showMoves = !tumbling && myTurn,
                         onToken = { play(it) },
-                        onTapReport = { tapLine = it }
+                        onTapReport = { tapLine = it },
+                        arText = ar
                     )
                     // Who is who, on the board itself: each yard's own corner carries the
                     // player's avatar, name and banner, and the one to move is lit.
@@ -979,7 +982,8 @@ object LudoGame : PlayzoGame {
                     mySeat = state.turn,
                     roll = roll,
                     showMoves = !tumbling,
-                    onToken = { play(it) }
+                    onToken = { play(it) },
+                    arText = ar
                 )
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
