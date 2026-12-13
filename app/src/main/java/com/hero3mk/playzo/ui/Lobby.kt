@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.sp
 import com.hero3mk.playzo.Room
 import com.hero3mk.playzo.Txt
 import com.hero3mk.playzo.games.GameRegistry
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 
 private fun copyCode(ctx: Context, code: String) {
     val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -63,11 +65,28 @@ fun LobbyScreen(
     lang: String,
     onStart: () -> Unit,
     onLeave: () -> Unit,
-    onPickGame: (String) -> Unit
+    onPickGame: (String) -> Unit,
+    onReady: (Boolean) -> Unit = {},
+    onKick: (String) -> Unit = {},
+    onCountdown: () -> Unit = {}
 ) {
     val ctx = LocalContext.current
     val isHost = myUid != null && room.host == myUid
     var copied by remember { mutableStateOf(false) }
+    val me = room.player(myUid)
+    val iAmReady = me?.get("ready") == "1"
+    val othersReady = room.players.filter { it.uid != room.host }.all { it.get("ready") == "1" }
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    val counting = room.countdown > now
+    LaunchedEffect(room.countdown) {
+        while (room.countdown > System.currentTimeMillis()) {
+            now = System.currentTimeMillis()
+            delay(120)
+        }
+        now = System.currentTimeMillis()
+        // The host's phone is the one that actually starts the match.
+        if (room.countdown > 0L && isHost) onStart()
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 28.dp),
@@ -107,17 +126,39 @@ fun LobbyScreen(
                     .background(if (p != null) CardBg else CardHi.copy(alpha = 0.4f))
                     .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         if (p == null) "—" else p.name,
                         color = if (p == null) Muted else Ink,
                         fontSize = 16.sp,
-                        fontWeight = if (p?.uid == myUid) FontWeight.Bold else FontWeight.Normal
+                        fontWeight = if (p?.uid == myUid) FontWeight.Bold else FontWeight.Normal,
+                        modifier = Modifier.weight(1f)
                     )
                     if (p != null && p.uid == room.host) {
                         Text(t.host, color = NeonPurple, fontSize = 12.sp)
                     } else if (p != null && p.uid == myUid) {
                         Text(t.you, color = Cyan, fontSize = 12.sp)
+                    }
+                    if (p != null && p.uid != room.host) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            if (p.get("ready") == "1") "✓" else "…",
+                            color = if (p.get("ready") == "1") Mint else Muted,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    if (isHost && p != null && p.uid != room.host) {
+                        Spacer(Modifier.width(10.dp))
+                        Box(
+                            Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(Rose.copy(alpha = 0.18f))
+                                .clickable { onKick(p.uid) }
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text("✕", color = Rose, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
@@ -169,20 +210,61 @@ fun LobbyScreen(
             }
         }
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(18.dp))
+        if (counting) {
+            val left = ((room.countdown - now) / 1000L + 1L).coerceAtLeast(1L)
+            Text(
+                "$left",
+                color = Cyan,
+                fontSize = 54.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(if (lang == "ar") "استعد…" else "Get ready…", color = Muted, fontSize = 13.sp)
+        } else {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(if (iAmReady) Mint.copy(alpha = 0.18f) else CardHi.copy(alpha = 0.5f))
+                    .clickable { onReady(!iAmReady) }
+                    .padding(vertical = 14.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    if (iAmReady) (if (lang == "ar") "جاهز ✓" else "Ready ✓")
+                    else (if (lang == "ar") "أنا جاهز" else "I am ready"),
+                    color = if (iAmReady) Mint else Ink,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
         if (isHost) {
+            val canStart = othersReady && room.players.size >= 2
             Button(
-                onClick = onStart,
+                onClick = { if (canStart && !counting) onCountdown() },
                 modifier = Modifier.fillMaxWidth().height(54.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Purple,
-                    contentColor = Ink
+                    containerColor = if (canStart) Purple else CardBg,
+                    contentColor = if (canStart) Ink else Muted
                 )
             ) {
-                Text(t.start, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    if (!canStart) (if (lang == "ar") "استنى الكل يجهز" else "Waiting for everyone")
+                    else t.start,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         } else {
-            Text(t.waitingHost, color = Muted, fontSize = 14.sp)
+            Text(
+                if (iAmReady) t.waitingHost else (if (lang == "ar") "اضغط جاهز لما تكون مستعد" else "Tap ready when you are set"),
+                color = Muted,
+                fontSize = 14.sp
+            )
         }
         Spacer(Modifier.height(8.dp))
         TextButton(onClick = onLeave) { Text(t.leave, color = Muted) }

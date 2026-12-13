@@ -113,6 +113,10 @@ fun PlayzoApp(vm: AppViewModel) {
         AuroraBackground {
             val barVisible = overlay == null && gameId == null && solo == null
             val roomNow = room
+            LaunchedEffect(roomNow?.kicked) {
+                val u = vm.myUid
+                if (roomNow != null && u != null && roomNow.kicked.contains(u)) vm.leave()
+            }
             var seenRequests by remember { mutableStateOf(requests.size) }
             var banner by remember { mutableStateOf<String?>(null) }
             LaunchedEffect(requests.size) {
@@ -152,7 +156,18 @@ fun PlayzoApp(vm: AppViewModel) {
                     kOverlay == "lobby" -> {
                         val r = room
                         if (r == null) Busy()
-                        else LobbyScreen(t, r, vm.myUid, lang, vm::startGame, vm::leave, vm::setRoomGame)
+                        else LobbyScreen(
+                            t = t,
+                            room = r,
+                            myUid = vm.myUid,
+                            lang = lang,
+                            onStart = vm::startGame,
+                            onLeave = vm::leave,
+                            onPickGame = vm::setRoomGame,
+                            onReady = vm::setReady,
+                            onKick = vm::kick,
+                            onCountdown = { vm.beginCountdown(3) }
+                        )
                     }
                     kOverlay == "game" -> {
                         val r = room

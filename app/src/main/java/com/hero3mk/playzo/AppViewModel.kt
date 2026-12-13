@@ -366,6 +366,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         store.startGame(c, r.game.ifBlank { "stop" })
     }
 
+    fun setReady(ready: Boolean) {
+        val c = code ?: return
+        store.setReady(c, ready)
+    }
+
+    fun kick(target: String) {
+        val c = code ?: return
+        store.kick(c, target)
+    }
+
+    /** Host presses start: three seconds of countdown, then the match begins. */
+    fun beginCountdown(seconds: Int = 3) {
+        val c = code ?: return
+        store.countdown(c, System.currentTimeMillis() + seconds * 1000L)
+    }
+
+    fun clearCountdown() {
+        val c = code ?: return
+        store.countdown(c, 0L)
+    }
+
     fun sendChat(text: String) {
         val c = code ?: return
         store.sendChat(c, text)

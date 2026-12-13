@@ -302,6 +302,7 @@ class RoomStore(private val ctx: Context) {
         val game = meta.child("game").getValue(String::class.java) ?: "stop"
         val letter = meta.child("letter").getValue(String::class.java) ?: ""
         val draw = meta.child("draw").getValue(String::class.java) ?: ""
+        val countdown = meta.child("countdown").getValue(Long::class.java) ?: 0L
         val endsAt = meta.child("endsAt").getValue(Long::class.java) ?: 0L
 
         val players = ArrayList<Player>()
@@ -341,6 +342,12 @@ class RoomStore(private val ctx: Context) {
         }
         chat.sortBy { it.at }
 
+        val kicked = HashSet<String>()
+        meta.child("kicked").children.forEach { k ->
+            val u = k.key
+            if (u != null && k.getValue(String::class.java) == "1") kicked.add(u)
+        }
+
         val answers = HashMap<String, List<String>>()
         s.child("answers").child(round.toString()).children.forEach { p ->
             val u = p.key
@@ -368,7 +375,7 @@ class RoomStore(private val ctx: Context) {
             }
         }
 
-        return Room(code, host, game, phase, round, rounds, letter, endsAt, players, answers, marks, draw, chat)
+        return Room(code, host, game, phase, round, rounds, letter, endsAt, players, answers, marks, draw, chat, countdown, kicked)
     }
 
     fun submitAnswers(code: String, round: Int, answers: List<String>) {
@@ -405,6 +412,26 @@ class RoomStore(private val ctx: Context) {
         val ref = root ?: return
         val u = uid ?: return
         ref.child("rooms").child(code).child("players").child(u).child(key).setValue(value)
+    }
+
+    /** Ready is the player's own flag, so it lives in their own seat. */
+    fun setReady(code: String, ready: Boolean) {
+        val ref = root ?: return
+        val u = uid ?: return
+        ref.child("rooms").child(code).child("players").child(u).child("ready")
+            .setValue(if (ready) "1" else "")
+    }
+
+    /** The host marks a player for removal; that player's own client then leaves. */
+    fun kick(code: String, target: String) {
+        val ref = root ?: return
+        ref.child("rooms").child(code).child("meta").child("kicked").child(target).setValue("1")
+    }
+
+    /** The host starts a countdown; every phone shows the same number. */
+    fun countdown(code: String, endsAt: Long) {
+        val ref = root ?: return
+        ref.child("rooms").child(code).child("meta").child("countdown").setValue(endsAt)
     }
 
     /** A chat line goes under the writer's own seat, so no new rule is needed for it. */

@@ -42,7 +42,11 @@ data class Room(
     /** Free-form shared board data some games need, such as the drawing strokes. */
     val draw: String = "",
     /** Room chat, oldest first. Each player's messages live under their own seat. */
-    val chat: List<ChatMsg> = emptyList()
+    val chat: List<ChatMsg> = emptyList(),
+    /** When a countdown to the match ends, 0 when none is running. */
+    val countdown: Long = 0L,
+    /** Players the host has removed; their own client takes them out of the room. */
+    val kicked: Set<String> = emptySet()
 ) {
     fun player(uid: String?): Player? = players.firstOrNull { it.uid == uid }
 
