@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -251,13 +252,25 @@ private fun ResultPhase(
     onLeave: () -> Unit
 ) {
     val ranked = room.players.sortedByDescending { room.totalFor(it.uid) }
+    val pop = punch(1)
+    Box(Modifier.fillMaxSize()) {
+        Confetti(Modifier.fillMaxSize(), trigger = 1)
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 28.dp)
     ) {
-        Text(t.finalTitle, color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(
+            t.finalTitle,
+            color = Ink,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.graphicsLayer {
+                scaleX = pop
+                scaleY = pop
+            }
+        )
         Spacer(Modifier.height(18.dp))
         ranked.forEachIndexed { index, p ->
             Box(
@@ -276,7 +289,7 @@ private fun ResultPhase(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        room.totalFor(p.uid).toString() + " " + t.points,
+                        countUp(room.totalFor(p.uid)).toString() + " " + t.points,
                         color = Mint,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold
@@ -299,5 +312,6 @@ private fun ResultPhase(
         }
         Spacer(Modifier.height(8.dp))
         TextButton(onClick = onLeave) { Text(t.leave, color = Muted) }
+    }
     }
 }

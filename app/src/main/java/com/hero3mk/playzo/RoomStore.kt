@@ -67,6 +67,9 @@ class RoomStore(private val ctx: Context) {
         }
     }
 
+    /** Sign in if needed, then hand back the uid. Used by reconnect on cold start. */
+    fun prepare(onReady: (String?) -> Unit) = ensureAuth(onReady)
+
     private fun ensureAuth(onReady: (String?) -> Unit) {
         val a = auth
         if (a == null) {

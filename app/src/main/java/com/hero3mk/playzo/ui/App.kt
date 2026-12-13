@@ -1,26 +1,37 @@
 package com.hero3mk.playzo.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.ripple.rememberRipple
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import com.hero3mk.playzo.AppViewModel
 import com.hero3mk.playzo.Screen
+import com.hero3mk.playzo.Tab
 import com.hero3mk.playzo.Txt
 import com.hero3mk.playzo.games.GameRegistry
 import com.hero3mk.playzo.txt
@@ -46,70 +57,135 @@ internal fun problemText(t: Txt, code: String, category: Int): String = when (co
 
 @Composable
 fun PlayzoApp(vm: AppViewModel) {
+    val tab by vm.tab.collectAsState()
+    val gameId by vm.gameId.collectAsState()
     val screen by vm.screen.collectAsState()
     val room by vm.room.collectAsState()
     val lang by vm.lang.collectAsState()
     val name by vm.name.collectAsState()
+    val profile by vm.profile.collectAsState()
+    val history by vm.history.collectAsState()
+    val recent by vm.recent.collectAsState()
     val error by vm.error.collectAsState()
     val busy by vm.busy.collectAsState()
     val detail by vm.detail.collectAsState()
     val t = txt(lang)
     val dir = if (lang == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr
-    var solo by remember { mutableStateOf(false) }
-    var splash by remember { mutableStateOf(true) }
-
-    val owner = LocalLifecycleOwner.current
-    DisposableEffect(owner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_START) vm.clearError()
-        }
-        owner.lifecycle.addObserver(observer)
-        onDispose { owner.lifecycle.removeObserver(observer) }
-    }
+    var solo by rememberSaveable { mutableStateOf(false) }
+    var splash by rememberSaveable { mutableStateOf(true) }
 
     if (splash) {
         SplashScreen { splash = false }
         return
     }
 
-    CompositionLocalProvider(LocalLayoutDirection provides dir) {
+    val overlay = when (screen) {
+        Screen.Lobby -> "lobby"
+        Screen.Game -> "game"
+        else -> null
+    }
+    val route = tab.name + "|" + (gameId ?: "") + "|" + (overlay ?: "") + "|" + (if (solo) "solo" else "")
+
+    BackHandler(enabled = solo || overlay != null || gameId != null || tab != Tab.Home) {
+        when {
+            solo -> solo = false
+            overlay != null -> vm.minimize()
+            gameId != null -> vm.closeGame()
+            tab != Tab.Home -> vm.setTab(Tab.Home)
+        }
+    }
+
+    val ripple = rememberRipple(color = NeonPurple)
+
+    CompositionLocalProvider(
+        LocalLayoutDirection provides dir,
+        LocalIndication provides ripple
+    ) {
         Box(Modifier.fillMaxSize().background(Bg)) {
-            if (solo) {
-                SoloScreen(t) { solo = false }
-                return@Box
-            }
-            when (screen) {
-                Screen.Home -> HomeScreen(
-                    t = t,
-                    lang = lang,
-                    name = name,
-                    busy = busy,
-                    error = error,
-                    configured = vm.configured,
-                    detail = detail,
-                    onName = vm::setName,
-                    onCreate = { vm.createRoom() },
-                    onJoin = vm::joinRoom,
-                    onSolo = { solo = true },
-                    onLibrary = vm::openLibrary,
-                    onLang = vm::setLang,
-                    onClearError = vm::clearError
-                )
-                Screen.Library -> LibraryScreen(
-                    t = t,
-                    lang = lang,
-                    onBack = vm::goHome,
-                    onCreateRoom = { id -> vm.createRoom(id) },
-                    onPlaySolo = { solo = true }
-                )
-                Screen.Lobby -> {
-                    val r = room
-                    if (r == null) Busy() else LobbyScreen(t, r, vm.myUid, lang, vm::startGame, vm::leave, vm::setRoomGame)
+            val barVisible = overlay == null && gameId == null && !solo
+            AnimatedContent(
+                targetState = route,
+                transitionSpec = {
+                    (
+                        fadeIn(spring(dampingRatio = 0.9f, stiffness = 700f)) +
+                            scaleIn(initialScale = 0.96f, animationSpec = Springs.enter) +
+                            slideInHorizontally(animationSpec = spring(dampingRatio = 0.9f, stiffness = 500f)) { full -> full / 16 }
+                        ) togetherWith fadeOut(tween(110))
+                },
+                label = "route",
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(bottom = if (barVisible) 76.dp else 0.dp)
+            ) { key ->
+                val parts = key.split("|")
+                val kTab = runCatching { Tab.valueOf(parts[0]) }.getOrDefault(Tab.Home)
+                val kGame = parts.getOrNull(1)?.ifBlank { null }
+                val kOverlay = parts.getOrNull(2)?.ifBlank { null }
+                val kSolo = parts.getOrNull(3) == "solo"
+                when {
+                    kSolo -> SoloScreen(t) { solo = false }
+                    kOverlay == "lobby" -> {
+                        val r = room
+                        if (r == null) Busy()
+                        else LobbyScreen(t, r, vm.myUid, lang, vm::startGame, vm::leave, vm::setRoomGame)
+                    }
+                    kOverlay == "game" -> {
+                        val r = room
+                        val game = r?.let { GameRegistry.byId(it.game) }
+                        if (r == null || game == null) Busy()
+                        else game.Screen(t, vm, r, vm.myUid)
+                    }
+                    kGame != null -> {
+                        val g = GameRegistry.byId(kGame)
+                        if (g == null) Busy() else GameDetailScreen(
+                            t = t,
+                            lang = lang,
+                            info = g.info,
+                            stat = profile.perGame[kGame],
+                            onBack = vm::closeGame,
+                            onSolo = { solo = true },
+                            onCreate = { vm.createRoom(kGame) }
+                        )
+                    }
+                    kTab == Tab.Library -> LibraryScreen(t, lang) { vm.openGame(it) }
+                    kTab == Tab.Friends -> FriendsScreen(t, profile, vm.playerId, recent)
+                    kTab == Tab.Profile -> ProfileScreen(
+                        t = t,
+                        lang = lang,
+                        profile = profile,
+                        pid = vm.playerId,
+                        history = history,
+                        onUsername = vm::setUsername,
+                        onAvatar = vm::setAvatar,
+                        onColor = vm::setColor,
+                        onFrame = vm::setFrame
+                    )
+                    else -> HomeScreen(
+                        t = t,
+                        lang = lang,
+                        profile = profile,
+                        name = name,
+                        busy = busy,
+                        error = error,
+                        configured = vm.configured,
+                        detail = detail,
+                        room = room,
+                        history = history,
+                        onCreate = { vm.createRoom() },
+                        onJoin = vm::joinRoom,
+                        onSolo = { solo = true },
+                        onLibrary = vm::openLibrary,
+                        onLang = vm::setLang,
+                        onClearError = vm::clearError,
+                        onProfile = { vm.setTab(Tab.Profile) },
+                        onOpenGame = vm::openGame,
+                        onResumeRoom = vm::restoreRoomView
+                    )
                 }
-                Screen.Game -> {
-                    val r = room
-                    val game = r?.let { GameRegistry.byId(it.game) }
-                    if (r == null || game == null) Busy() else game.Screen(t, vm, r, vm.myUid)
+            }
+            if (barVisible) {
+                Box(Modifier.align(Alignment.BottomCenter)) {
+                    PlayzoBottomBar(tab, t) { vm.setTab(it) }
                 }
             }
         }

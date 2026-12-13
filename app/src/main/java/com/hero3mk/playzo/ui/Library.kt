@@ -2,6 +2,7 @@ package com.hero3mk.playzo.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,15 +15,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,21 +60,16 @@ fun GameCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Box(
-        modifier
+    TiltCard(
+        modifier = modifier
             .clip(RoundedCornerShape(20.dp))
-            .background(
-                Brush.verticalGradient(
-                    listOf(CardBg, Bg2)
-                )
-            )
-            .clickable { onClick() }
-            .padding(16.dp)
+            .background(Brush.verticalGradient(listOf(CardBg, Bg2))),
+        onClick = onClick
     ) {
-        Column {
+        Column(Modifier.padding(14.dp)) {
             Box(
                 Modifier
-                    .size(44.dp)
+                    .size(42.dp)
                     .clip(CircleShape)
                     .background(Brush.linearGradient(listOf(info.accent, Purple))),
                 contentAlignment = Alignment.Center
@@ -85,119 +78,131 @@ fun GameCard(
                     text = if (lang == "ar") info.nameAr.take(1) else info.nameEn.take(1),
                     color = Bg,
                     fontWeight = FontWeight.Black,
-                    fontSize = 18.sp
+                    fontSize = 17.sp
                 )
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
             Text(
                 if (lang == "ar") info.nameAr else info.nameEn,
                 color = Ink,
-                fontSize = 15.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Bold
             )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(3.dp))
             Text(
-                if (info.minPlayers == info.maxPlayers) "${info.minPlayers}" else "${info.minPlayers}-${info.maxPlayers}",
+                if (info.minPlayers == info.maxPlayers) "${info.minPlayers}"
+                else "${info.minPlayers}-${info.maxPlayers}",
                 color = Muted,
-                fontSize = 12.sp
+                fontSize = 11.sp
             )
         }
     }
 }
 
+/** The library: category chips and a grid. Every card opens that game's own screen. */
 @Composable
 fun LibraryScreen(
     t: Txt,
     lang: String,
-    onBack: () -> Unit,
-    onCreateRoom: (String) -> Unit,
-    onPlaySolo: () -> Unit
+    onOpenGame: (String) -> Unit
 ) {
-    var picked by remember { mutableStateOf<GameInfo?>(null) }
+    val ar = lang == "ar"
+    var picked by remember { mutableStateOf<GameCategory?>(null) }
+    val cats = GameRegistry.categories()
+    val games = if (picked == null) GameRegistry.ready().map { it.info }
+    else GameRegistry.byCategory(picked!!).map { it.info }
 
     Column(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 20.dp)
+            .padding(vertical = 18.dp)
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                t.library,
-                color = Ink,
-                fontSize = 26.sp,
-                fontWeight = FontWeight.Black
-            )
-            Spacer(Modifier.weight(1f))
-            TextButton(onClick = onBack) { Text(t.back, color = NeonPurple) }
+        Column(Modifier.padding(horizontal = 20.dp)) {
+            Text(t.library, color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Black)
+            Spacer(Modifier.height(6.dp))
+            Text(t.libraryNote, color = Muted, fontSize = 12.sp)
         }
-        Spacer(Modifier.height(6.dp))
-        Text(t.libraryNote, color = Muted, fontSize = 13.sp)
-        Spacer(Modifier.height(18.dp))
 
-        GameRegistry.categories().forEach { cat ->
-            val games = GameRegistry.byCategory(cat)
-            if (games.isNotEmpty()) {
-                Text(
-                    categoryName(cat, lang),
-                    color = NeonPurple,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.height(10.dp))
-                games.forEach { g ->
-                    GameCard(
-                        info = g.info,
-                        lang = lang,
-                        modifier = Modifier.fillMaxWidth()
-                    ) { picked = g.info }
-                    Spacer(Modifier.height(10.dp))
-                }
-                Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(14.dp))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Chip(
+                label = if (ar) "الكل" else "All",
+                active = picked == null
+            ) { picked = null }
+            cats.forEach { c ->
+                Chip(
+                    label = categoryName(c, lang),
+                    active = picked == c
+                ) { picked = c }
             }
         }
 
-        Spacer(Modifier.height(10.dp))
-        Text(t.libraryMore, color = Muted, fontSize = 12.sp)
-    }
-
-    val info = picked
-    if (info != null) {
-        AlertDialog(
-            onDismissRequest = { picked = null },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        picked = null
-                        onCreateRoom(info.id)
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Purple,
-                        contentColor = Ink
-                    )
-                ) { Text(t.createRoom) }
-            },
-            dismissButton = {
-                TextButton(onClick = { picked = null }) { Text(t.cancel, color = Muted) }
-            },
-            title = { Text(if (lang == "ar") info.nameAr else info.nameEn, color = Ink) },
-            text = {
-                Column {
-                    Text(if (lang == "ar") info.descAr else info.descEn, color = Muted, fontSize = 13.sp)
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "${info.minPlayers}-${info.maxPlayers} " + t.playersWord,
-                        color = Muted,
-                        fontSize = 12.sp
-                    )
-                    if (info.id == "stop") {
-                        Spacer(Modifier.height(10.dp))
-                        TextButton(onClick = { picked = null; onPlaySolo() }) {
-                            Text(t.practice, color = Cyan)
-                        }
+        Spacer(Modifier.height(16.dp))
+        games.chunked(2).forEachIndexed { rowIndex, rowGames ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                rowGames.forEachIndexed { colIndex, g ->
+                    val appear = staggerIn(rowIndex * 2 + colIndex)
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .graphicsLayer {
+                                alpha = appear
+                                translationY = (1f - appear) * 16f
+                            }
+                    ) {
+                        GameCard(
+                            info = g,
+                            lang = lang,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { onOpenGame(g.id) }
                     }
                 }
+                if (rowGames.size == 1) Spacer(Modifier.weight(1f))
             }
+            Spacer(Modifier.height(10.dp))
+        }
+
+        Spacer(Modifier.height(8.dp))
+        Text(
+            t.libraryMore,
+            color = Muted,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(horizontal = 20.dp)
+        )
+        Spacer(Modifier.height(14.dp))
+    }
+}
+
+@Composable
+private fun Chip(label: String, active: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (active) Purple else CardBg)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick
+            )
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        Text(
+            label,
+            color = if (active) Ink else Muted,
+            fontSize = 12.sp,
+            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
         )
     }
 }

@@ -10,26 +10,104 @@ import androidx.lifecycle.AndroidViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
+/** Legacy screen values kept for the room overlay. Tabs are the real navigation now. */
 enum class Screen { Home, Library, Lobby, Game }
+
+enum class Tab { Home, Library, Friends, Profile }
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val store = RoomStore(app.applicationContext)
+    private val local = LocalStore(app.applicationContext)
 
     init {
         Words.load(app.applicationContext)
+        // The profile is the identity now; the old free-text name seeds it once.
+        val saved = local.profile()
+        if (saved.username.isBlank() && Prefs.name(app).isNotBlank()) {
+            val seeded = saved.copy(username = Prefs.name(app).trim())
+            local.saveProfile(seeded)
+        }
+        _profile.value = local.profile()
+        _name.value = _profile.value.username
+        _history.value = local.history()
+        _recent.value = local.recentPlayers()
+        _tab.value = runCatching { Tab.valueOf(local.tab().replaceFirstChar { it.uppercase() }) }
+            .getOrDefault(Tab.Home)
+        _gameId.value = local.game()
+        restoreRoom()
     }
 
     val configured: Boolean = store.configured
     val myUid: String? get() = store.uid
+    val playerId: String get() = playerId(store.uid)
+
+    // ---- navigation ----
+
+    private val _tab = MutableStateFlow(Tab.Home)
+    val tab: StateFlow<Tab> = _tab
+
+    private val _gameId = MutableStateFlow<String?>(null)
+    val gameId: StateFlow<String?> = _gameId
 
     private val _screen = MutableStateFlow(Screen.Home)
     val screen: StateFlow<Screen> = _screen
 
+    fun setTab(t: Tab) {
+        _tab.value = t
+        local.setTab(t.name.lowercase())
+        if (t != Tab.Library) closeGame()
+        clearError()
+    }
+
+    fun openGame(id: String) {
+        _tab.value = Tab.Library
+        _gameId.value = id
+        local.setGame(id)
+        clearError()
+    }
+
+    fun closeGame() {
+        _gameId.value = null
+        local.setGame(null)
+    }
+
+    // ---- identity ----
+
+    private val _profile = MutableStateFlow(Profile())
+    val profile: StateFlow<Profile> = _profile
+
+    private val _history = MutableStateFlow<List<MatchEntry>>(emptyList())
+    val history: StateFlow<List<MatchEntry>> = _history
+
+    private val _recent = MutableStateFlow<List<RecentPlayer>>(emptyList())
+    val recent: StateFlow<List<RecentPlayer>> = _recent
+
+    private fun pushProfile(p: Profile) {
+        _profile.value = p
+        local.saveProfile(p)
+        _name.value = p.username
+        Prefs.setName(getApplication(), p.username)
+    }
+
+    /** Returns a problem code ("short", "long", "chars") or null when the name is fine. */
+    fun setUsername(raw: String): String? {
+        val problem = usernameProblem(raw)
+        if (problem != null) return problem
+        pushProfile(_profile.value.copy(username = raw.trim()))
+        return null
+    }
+
+    fun setAvatar(i: Int) = pushProfile(_profile.value.copy(avatar = i.coerceIn(0, AVATAR_GLYPHS.size - 1)))
+    fun setColor(i: Int) = pushProfile(_profile.value.copy(color = i.coerceIn(0, AVATAR_COLORS.size - 1)))
+    fun setFrame(i: Int) = pushProfile(_profile.value.copy(frame = i.coerceIn(0, AVATAR_FRAMES - 1)))
+
+    // ---- room ----
+
     private val _room = MutableStateFlow<Room?>(null)
     val room: StateFlow<Room?> = _room
 
-    private val _name = MutableStateFlow(Prefs.name(app))
+    private val _name = MutableStateFlow("")
     val name: StateFlow<String> = _name
 
     private val _lang = MutableStateFlow(Prefs.lang(app))
@@ -45,10 +123,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val detail: StateFlow<String?> = _detail
 
     private var code: String? = null
+    private var minimized = false
+    private val recorded = HashSet<String>()
 
     fun setName(v: String) {
         _name.value = v
         Prefs.setName(getApplication(), v)
+        if (v.isNotBlank() && usernameProblem(v) == null) {
+            pushProfile(_profile.value.copy(username = v.trim()))
+        }
     }
 
     fun setLang(v: String) {
@@ -77,7 +160,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun createRoom(gameId: String = "stop") {
         clearError()
-        val n = _name.value.trim()
+        val n = _profile.value.username.trim()
         if (n.isEmpty()) {
             fail("name")
             return
@@ -115,7 +198,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun joinRoom(raw: String) {
         clearError()
-        val n = _name.value.trim()
+        val n = _profile.value.username.trim()
         if (n.isEmpty()) {
             fail("name")
             return
@@ -157,15 +240,72 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun enter(c: String) {
         code = c
+        local.setLastRoom(c)
         _busy.value = true
         store.watch(c) { r ->
             _room.value = r
             if (r != null) {
                 _busy.value = false
                 clearError()
-                _screen.value = if (r.phase == "lobby") Screen.Lobby else Screen.Game
+                if (!minimized) _screen.value = if (r.phase == "lobby") Screen.Lobby else Screen.Game
+                if (r.phase == "result") recordResult(r)
+            } else {
+                if (code == c && _room.value != null) {
+                    // The room disappeared (host left or it was cleared).
+                    leave()
+                }
             }
         }
+    }
+
+    /** Rejoin the room we were in before the app was killed, if it still exists. */
+    private fun restoreRoom() {
+        val c = local.lastRoom() ?: return
+        if (!configured) return
+        store.prepare { err ->
+            if (err != null) return@prepare
+            enter(c)
+        }
+    }
+
+    /** One write per finished match, and only for the player themselves. */
+    private fun recordResult(r: Room) {
+        val me = store.uid ?: return
+        if (!r.players.any { it.uid == me }) return
+        if (!recorded.add(r.code)) return
+        val mine = r.totalFor(me)
+        val better = r.players.count { it.uid != me && r.totalFor(it.uid) > mine }
+        val place = better + 1
+        val p = _profile.value
+        val won = if (place == 1) 1 else 0
+        val per = p.perGame.toMutableMap()
+        val cur = per[r.game] ?: GameStat()
+        per[r.game] = GameStat(cur.matches + 1, cur.wins + won, cur.points + mine)
+        pushProfile(
+            p.copy(
+                xp = p.xp + xpForMatch(mine, place),
+                matches = p.matches + 1,
+                wins = p.wins + won,
+                points = p.points + mine,
+                perGame = per
+            )
+        )
+        local.addMatch(MatchEntry(r.code, r.game, mine, place, r.players.size, System.currentTimeMillis()))
+        local.rememberPlayers(r.players, me)
+        _history.value = local.history()
+        _recent.value = local.recentPlayers()
+    }
+
+    /** Step out of the room view without leaving the room; the Home card brings it back. */
+    fun minimize() {
+        minimized = true
+        _screen.value = Screen.Home
+    }
+
+    fun restoreRoomView() {
+        val r = _room.value ?: return
+        minimized = false
+        _screen.value = if (r.phase == "lobby") Screen.Lobby else Screen.Game
     }
 
     fun leave() {
@@ -173,6 +313,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (c != null) store.leave(c)
         store.unwatch()
         code = null
+        minimized = false
+        local.setLastRoom(null)
         _room.value = null
         _screen.value = Screen.Home
         _busy.value = false
@@ -191,11 +333,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun openLibrary() {
-        _screen.value = Screen.Library
+        setTab(Tab.Library)
     }
 
     fun goHome() {
-        _screen.value = Screen.Home
+        setTab(Tab.Home)
     }
 
     fun submit(answers: List<String>) {

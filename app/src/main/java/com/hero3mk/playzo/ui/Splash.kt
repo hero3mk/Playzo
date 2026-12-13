@@ -1,10 +1,12 @@
 package com.hero3mk.playzo.ui
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -19,7 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,30 +33,69 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.random.Random
 
 /**
- * Cosmic splash: the portal opens behind the mark, the mark scales and fades in,
- * stars drift, then the tagline lands and the app moves to the home screen.
+ * The splash: the mark lands with weight, the portal blooms behind it, stars drift on a
+ * slow parallax, then the wordmark and the tagline arrive 120 ms apart.
+ * Everything is a spring, the whole thing is done in under 1.8 s, and it never waits on
+ * anything the user asked for: the app is already behind it.
  */
 @Composable
 fun SplashScreen(onDone: () -> Unit) {
-    val appear = remember { Animatable(0f) }
+    val markScale = remember { Animatable(0.86f) }
+    val markAlpha = remember { Animatable(0f) }
+    val glow = remember { Animatable(0f) }
+    val word = remember { Animatable(0f) }
+    val tag = remember { Animatable(0f) }
+
     val drift = rememberInfiniteTransition(label = "splash")
-    val twinkle by drift.animateFloat(
-        initialValue = 0.3f,
+    val phase: State<Float> = drift.animateFloat(
+        initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1600), RepeatMode.Reverse),
+        animationSpec = infiniteRepeatable(tween(14000, easing = LinearEasing), RepeatMode.Restart),
+        label = "drift"
+    )
+    val twinkle: State<Float> = drift.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1800), RepeatMode.Reverse),
         label = "twinkle"
     )
+
+    // depth, x, y, size
     val stars = remember {
-        List(54) { Triple(Random.nextFloat(), Random.nextFloat(), 0.5f + Random.nextFloat()) }
+        List(64) {
+            FloatArray(4).also { a ->
+                a[0] = 0.3f + Random.nextFloat() * 0.7f
+                a[1] = Random.nextFloat()
+                a[2] = Random.nextFloat()
+                a[3] = 0.6f + Random.nextFloat() * 1.6f
+            }
+        }
     }
 
     LaunchedEffect(Unit) {
-        appear.animateTo(1f, tween(700))
-        delay(750)
+        coroutineScope {
+            launch { markAlpha.animateTo(1f, tween(260)) }
+            launch { markScale.animateTo(1f, spring(dampingRatio = 0.48f, stiffness = 260f)) }
+            launch {
+                delay(60)
+                glow.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = 130f))
+            }
+            launch {
+                delay(340)
+                word.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = 520f))
+            }
+            launch {
+                delay(460)
+                tag.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = 520f))
+            }
+        }
+        delay(620)
         onDone()
     }
 
@@ -63,44 +104,63 @@ fun SplashScreen(onDone: () -> Unit) {
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(Bg, Bg2, Bg)))
     ) {
+        // Star field: reads the drift state inside the draw lambda, so only the drawing
+        // phase runs each frame and nothing recomposes.
         Canvas(Modifier.fillMaxSize()) {
+            val p = phase.value
+            val tw = twinkle.value
             stars.forEach { s ->
+                val depth = s[0]
+                val x = ((s[1] + p * depth * 0.08f) % 1f) * size.width
+                val y = ((s[2] + p * depth * 0.16f) % 1f) * size.height
                 drawCircle(
-                    color = Color.White.copy(alpha = 0.08f + 0.22f * twinkle * s.third),
-                    radius = s.third * 1.7f,
-                    center = Offset(s.first * size.width, s.second * size.height)
+                    color = Color.White.copy(alpha = 0.06f + 0.22f * tw * depth),
+                    radius = s[3],
+                    center = Offset(x, y)
                 )
             }
         }
+
         Column(
             Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(contentAlignment = Alignment.Center) {
+                // The portal blooming behind the mark.
                 Box(
                     Modifier
-                        .size(200.dp)
-                        .graphicsLayer { alpha = appear.value * 0.9f }
+                        .size(260.dp)
+                        .graphicsLayer { alpha = glow.value * 0.85f }
                         .clip(CircleShape)
                         .background(
                             Brush.radialGradient(
-                                listOf(Purple.copy(alpha = 0.45f), Color.Transparent)
+                                listOf(
+                                    NeonPurple.copy(alpha = 0.40f),
+                                    Purple.copy(alpha = 0.16f),
+                                    Color.Transparent
+                                )
                             )
                         )
                 )
                 Box(
-                    Modifier.graphicsLayer {
-                        alpha = appear.value
-                        scaleX = 0.8f + 0.2f * appear.value
-                        scaleY = 0.8f + 0.2f * appear.value
-                    }
+                    Modifier
+                        .size(150.dp)
+                        .graphicsLayer {
+                            scaleX = markScale.value
+                            scaleY = markScale.value
+                        }
                 ) {
-                    PlayzoMark(150.dp, appear.value)
+                    PlayzoMark(size = 150.dp, glow = markAlpha.value)
                 }
             }
-            Spacer(Modifier.height(20.dp))
-            Box(Modifier.graphicsLayer { alpha = appear.value }) {
+            Spacer(Modifier.height(22.dp))
+            Box(
+                Modifier.graphicsLayer {
+                    alpha = word.value
+                    translationY = (1f - word.value) * 18f
+                }
+            ) {
                 PlayzoWordmark(34)
             }
             Spacer(Modifier.height(10.dp))
@@ -110,7 +170,10 @@ fun SplashScreen(onDone: () -> Unit) {
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 letterSpacing = 1.sp,
-                modifier = Modifier.graphicsLayer { alpha = appear.value }
+                modifier = Modifier.graphicsLayer {
+                    alpha = tag.value
+                    translationY = (1f - tag.value) * 12f
+                }
             )
         }
     }
