@@ -285,6 +285,39 @@ class LudoLogicTest {
         }
     }
 
+    // A player leaving mid-match must not cost the others their pawns. A seat log carries no
+    // seat number of its own: it is decoded with the seat the player holds now, so when the
+    // room renumbers after a leave, every remaining log is renumbered with it and the board
+    // still rebuilds. Only the leaver's pawns go.
+    @Test
+    fun theBoardSurvivesAPlayerLeavingMidMatch() {
+        val three = listOf(
+            LudoLogic.Move(0, 6, 0, 1),
+            LudoLogic.Move(1, 6, 0, 2),
+            LudoLogic.Move(2, 6, 0, 3),
+            LudoLogic.Move(0, 3, 0, 4),
+            LudoLogic.Move(1, 3, 0, 5),
+            LudoLogic.Move(2, 3, 0, 6)
+        )
+        val before = LudoLogic.replay(3, three)
+        assertEquals(3, before.tokens[0][0])
+        assertEquals(3, before.tokens[1][0])
+        assertEquals(3, before.tokens[2][0])
+
+        // The middle seat leaves. Its log is gone, and the old seat 2 is decoded as seat 1.
+        val after = LudoLogic.replay(2, listOf(
+            LudoLogic.Move(0, 6, 0, 1),
+            LudoLogic.Move(1, 6, 0, 3),
+            LudoLogic.Move(0, 3, 0, 4),
+            LudoLogic.Move(1, 3, 0, 6)
+        ))
+        assertEquals(2, after.tokens.size)
+        assertEquals(3, after.tokens[0][0])
+        assertEquals(3, after.tokens[1][0])
+        // the last move in the log was seat 1's, so the turn has come back to seat 0
+        assertEquals(0, after.turn)
+    }
+
     // Rule 9, the other half: the win is not a label drawn over a live game. Once the fourth
     // pawn is home the match is over and a late move from any seat changes nothing.
     @Test

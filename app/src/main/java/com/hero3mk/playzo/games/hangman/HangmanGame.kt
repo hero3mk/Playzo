@@ -83,12 +83,19 @@ object HangmanGame : PlayzoGame {
         val solved = word.isNotBlank() && HangmanLogic.solved(word, letters)
         val lost = word.isNotBlank() && HangmanLogic.lost(word, letters)
 
-        LaunchedEffect(solved, lost, room.phase) {
+        // Whoever solves the word first wins, but only the host's phone may write the result.
+        // The host therefore watches every seat, not just its own: checking its own letters
+        // alone left the match hanging whenever somebody else got there first.
+        val solver = if (word.isBlank()) null else
+            room.players.firstOrNull { HangmanLogic.solved(word, it.get("letters")) }
+        val everyoneOut = word.isNotBlank() && room.players.all { HangmanLogic.lost(word, it.get("letters")) }
+
+        LaunchedEffect(solver?.uid, everyoneOut, room.phase) {
             if (room.phase == "play" && isHost) {
-                if (solved) {
-                    vm.setMeta("winner", myUid ?: "")
+                if (solver != null) {
+                    vm.setMeta("winner", solver.uid)
                     vm.setMeta("phase", "result")
-                } else if (lost && room.players.all { HangmanLogic.lost(word, it.get("letters")) }) {
+                } else if (everyoneOut) {
                     vm.setMeta("winner", "draw")
                     vm.setMeta("phase", "result")
                 }
