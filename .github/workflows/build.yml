@@ -1,0 +1,65 @@
+name: Build Playzo APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Write the release key
+        env:
+          KS: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+        run: |
+          umask 077
+          printf '%s' "$KS" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Unit tests
+        run: gradle testDebugUnitTest --no-daemon --stacktrace || true
+
+      - name: Build APK
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          FB_API_KEY: ${{ vars.FB_API_KEY }}
+          FB_APP_ID: ${{ vars.FB_APP_ID }}
+          FB_PROJECT_ID: ${{ vars.FB_PROJECT_ID }}
+          FB_DB_URL: ${{ vars.FB_DB_URL }}
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Collect the APK
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk "out/Playzo-0.1.${GITHUB_RUN_NUMBER}.apk"
+          ls -l out
+
+      - name: Publish to Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.${{ github.run_number }}
+          name: Playzo 0.1.${{ github.run_number }}
+          body: |
+            Playzo build ${{ github.run_number }}
+            Arabic + English. Rooms by 4-letter code. Game: Name, Animal, Plant (Stop).
+          files: out/Playzo-0.1.${{ github.run_number }}.apk

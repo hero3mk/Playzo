@@ -1,0 +1,86 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+// The release key is not in this repository. CI writes it from an Actions secret and passes
+// its path and passwords in the environment.
+val ksPath: String? = System.getenv("RELEASE_KEYSTORE_PATH")
+val ksPass: String? = System.getenv("RELEASE_STORE_PASSWORD")
+val kAlias: String? = System.getenv("RELEASE_KEY_ALIAS")
+val kPass: String? = System.getenv("RELEASE_KEY_PASSWORD")
+val keyReady: Boolean = !ksPath.isNullOrBlank() && !ksPass.isNullOrBlank() &&
+        !kAlias.isNullOrBlank() && !kPass.isNullOrBlank() && file(ksPath!!).isFile
+
+fun env(name: String): String = (System.getenv(name) ?: "").trim()
+
+android {
+    namespace = "com.hero3mk.playzo"
+    compileSdk = 34
+
+    defaultConfig {
+        applicationId = "com.hero3mk.playzo"
+        minSdk = 24
+        targetSdk = 34
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1)
+        versionName = "0.1." + versionCode
+        buildConfigField("String", "FB_API_KEY", "\"${env("FB_API_KEY")}\"")
+        buildConfigField("String", "FB_APP_ID", "\"${env("FB_APP_ID")}\"")
+        buildConfigField("String", "FB_PROJECT_ID", "\"${env("FB_PROJECT_ID")}\"")
+        buildConfigField("String", "FB_DB_URL", "\"${env("FB_DB_URL")}\"")
+    }
+
+    signingConfigs {
+        if (keyReady) {
+            create("release") {
+                storeFile = file(ksPath!!)
+                storePassword = ksPass
+                keyAlias = kAlias
+                keyPassword = kPass
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+            isShrinkResources = false
+            if (keyReady) signingConfig = signingConfigs.getByName("release")
+        }
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+    composeOptions {
+        kotlinCompilerExtensionVersion = "1.5.14"
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+    packaging {
+        resources {
+            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+    }
+}
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.activity:activity-compose:1.9.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.2")
+    implementation(platform("androidx.compose:compose-bom:2024.06.00"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-graphics")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.material3:material3")
+    implementation(platform("com.google.firebase:firebase-bom:33.1.2"))
+    implementation("com.google.firebase:firebase-database")
+    implementation("com.google.firebase:firebase-auth")
+    testImplementation("junit:junit:4.13.2")
+}

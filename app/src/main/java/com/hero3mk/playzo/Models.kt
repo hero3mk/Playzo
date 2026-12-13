@@ -1,0 +1,42 @@
+package com.hero3mk.playzo
+
+/** Number of Stop categories (اسم، حيوان، نبات، جماد، بلاد). */
+const val CATS = 5
+
+/** Rounds in one Stop match. */
+const val ROUNDS = 3
+
+/** Seconds a Stop round lasts. */
+const val ROUND_SECONDS = 60
+
+data class Player(
+    val uid: String,
+    val name: String,
+    val seat: Int
+)
+
+/**
+ * A snapshot of one room as every phone sees it.
+ *
+ * phases: "lobby", "input", "review", "result"
+ */
+data class Room(
+    val code: String,
+    val host: String,
+    val phase: String,
+    val round: Int,
+    val rounds: Int,
+    val letter: String,
+    val endsAt: Long,
+    val players: List<Player>,
+    val answers: Map<String, List<String>>,
+    val marks: Map<Int, Map<String, List<Int>>>
+) {
+    fun player(uid: String?): Player? = players.firstOrNull { it.uid == uid }
+
+    fun totalFor(uid: String): Int = marks.values.sumOf { m -> (m[uid] ?: emptyList()).sum() }
+
+    fun myAnswers(uid: String?): List<String> = answers[uid] ?: List(CATS) { "" }
+
+    fun marksFor(round: Int, uid: String): List<Int> = marks[round]?.get(uid) ?: List(CATS) { 0 }
+}

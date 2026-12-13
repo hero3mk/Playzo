@@ -1,0 +1,361 @@
+package com.hero3mk.playzo
+
+import android.content.Context
+import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.DatabaseError
+import com.google.firebase.database.DatabaseReference
+import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.ValueEventListener
+
+/**
+ * Rooms live in Firebase Realtime Database on the free Spark plan.
+ * Every phone reads the whole room and writes only its own seat and answers.
+ */
+class RoomStore(private val ctx: Context) {
+
+    var uid: String? = null
+        private set
+
+    private var db: FirebaseDatabase? = null
+    private var auth: FirebaseAuth? = null
+    private var root: DatabaseReference? = null
+    private var listener: ValueEventListener? = null
+    private var watched: String? = null
+
+    val configured: Boolean = BuildConfig.FB_API_KEY.isNotBlank() &&
+            BuildConfig.FB_APP_ID.isNotBlank() &&
+            BuildConfig.FB_PROJECT_ID.isNotBlank() &&
+            BuildConfig.FB_DB_URL.isNotBlank()
+
+    init {
+        if (configured) {
+            try {
+                val opts = FirebaseOptions.Builder()
+                    .setApplicationId(BuildConfig.FB_APP_ID)
+                    .setApiKey(BuildConfig.FB_API_KEY)
+                    .setProjectId(BuildConfig.FB_PROJECT_ID)
+                    .setDatabaseUrl(BuildConfig.FB_DB_URL)
+                    .build()
+                val app = try {
+                    FirebaseApp.getInstance()
+                } catch (e: IllegalStateException) {
+                    FirebaseApp.initializeApp(ctx, opts)
+                }
+                if (app != null) {
+                    db = FirebaseDatabase.getInstance(app)
+                    auth = FirebaseAuth.getInstance(app)
+                    uid = auth?.currentUser?.uid
+                    root = db?.reference
+                }
+            } catch (e: Exception) {
+                db = null
+                auth = null
+                root = null
+            }
+        }
+    }
+
+    private fun ensureAuth(onReady: (String?) -> Unit) {
+        val a = auth
+        if (a == null) {
+            onReady("offline")
+            return
+        }
+        val current = a.currentUser
+        if (current != null) {
+            uid = current.uid
+            onReady(null)
+            return
+        }
+        a.signInAnonymously().addOnCompleteListener { task ->
+            if (task.isSuccessful) {
+                uid = task.result?.user?.uid
+                onReady(if (uid == null) "auth" else null)
+            } else {
+                onReady("auth")
+            }
+        }
+    }
+
+    private fun playerMap(name: String, seat: Int): HashMap<String, Any> {
+        val m = HashMap<String, Any>()
+        m["name"] = name
+        m["seat"] = seat
+        return m
+    }
+
+    fun create(code: String, name: String, onDone: (String?) -> Unit) {
+        val ref = root
+        if (ref == null) {
+            onDone("offline")
+            return
+        }
+        ensureAuth { err ->
+            if (err != null) {
+                onDone(err)
+                return@ensureAuth
+            }
+            val u = uid
+            if (u == null) {
+                onDone("auth")
+                return@ensureAuth
+            }
+            val room = ref.child("rooms").child(code)
+            room.addListenerForSingleValueEvent(object : ValueEventListener {
+                override fun onDataChange(snap: DataSnapshot) {
+                    if (snap.exists()) {
+                        onDone("exists")
+                        return
+                    }
+                    val meta = HashMap<String, Any>()
+                    meta["host"] = u
+                    meta["phase"] = "lobby"
+                    meta["round"] = 1
+                    meta["rounds"] = ROUNDS
+                    meta["letter"] = ""
+                    meta["endsAt"] = 0L
+                    meta["createdAt"] = System.currentTimeMillis()
+                    val players = HashMap<String, Any>()
+                    players[u] = playerMap(name, 0)
+                    val data = HashMap<String, Any>()
+                    data["meta"] = meta
+                    data["players"] = players
+                    room.updateChildren(data).addOnCompleteListener { t ->
+                        onDone(if (t.isSuccessful) null else "network")
+                    }
+                }
+
+                override fun onCancelled(error: DatabaseError) {
+                    onDone("network")
+                }
+            })
+        }
+    }
+
+    fun join(code: String, name: String, onDone: (String?) -> Unit) {
+        val ref = root
+        if (ref == null) {
+            onDone("offline")
+            return
+        }
+        ensureAuth { err ->
+            if (err != null) {
+                onDone(err)
+                return@ensureAuth
+            }
+            val u = uid
+            if (u == null) {
+                onDone("auth")
+                return@ensureAuth
+            }
+            val room = ref.child("rooms").child(code)
+            room.child("meta").addListenerForSingleValueEvent(object : ValueEventListener {
+                override fun onDataChange(metaSnap: DataSnapshot) {
+                    if (!metaSnap.exists()) {
+                        onDone("notfound")
+                        return
+                    }
+                    room.child("players").addListenerForSingleValueEvent(object : ValueEventListener {
+                        override fun onDataChange(p: DataSnapshot) {
+                            if (p.hasChild(u)) {
+                                room.child("players").child(u).child("name").setValue(name)
+                                    .addOnCompleteListener { t ->
+                                        onDone(if (t.isSuccessful) null else "network")
+                                    }
+                                return
+                            }
+                            val seat = p.childrenCount.toInt()
+                            if (seat >= 4) {
+                                onDone("full")
+                                return
+                            }
+                            room.child("players").child(u).setValue(playerMap(name, seat))
+                                .addOnCompleteListener { t ->
+                                    onDone(if (t.isSuccessful) null else "network")
+                                }
+                        }
+
+                        override fun onCancelled(error: DatabaseError) {
+                            onDone("network")
+                        }
+                    })
+                }
+
+                override fun onCancelled(error: DatabaseError) {
+                    onDone("network")
+                }
+            })
+        }
+    }
+
+    fun watch(code: String, onRoom: (Room?) -> Unit) {
+        val ref = root
+        if (ref == null) {
+            onRoom(null)
+            return
+        }
+        unwatch()
+        val l = object : ValueEventListener {
+            override fun onDataChange(s: DataSnapshot) {
+                onRoom(if (s.exists()) parse(code, s) else null)
+            }
+
+            override fun onCancelled(error: DatabaseError) {
+                onRoom(null)
+            }
+        }
+        listener = l
+        watched = code
+        ref.child("rooms").child(code).addValueEventListener(l)
+    }
+
+    fun unwatch() {
+        val l = listener
+        val c = watched
+        val ref = root
+        if (l != null && c != null && ref != null) {
+            ref.child("rooms").child(c).removeEventListener(l)
+        }
+        listener = null
+        watched = null
+    }
+
+    private fun parse(code: String, s: DataSnapshot): Room {
+        val meta = s.child("meta")
+        val phase = meta.child("phase").getValue(String::class.java) ?: "lobby"
+        val host = meta.child("host").getValue(String::class.java) ?: ""
+        val round = meta.child("round").getValue(Long::class.java)?.toInt() ?: 1
+        val rounds = meta.child("rounds").getValue(Long::class.java)?.toInt() ?: ROUNDS
+        val letter = meta.child("letter").getValue(String::class.java) ?: ""
+        val endsAt = meta.child("endsAt").getValue(Long::class.java) ?: 0L
+
+        val players = ArrayList<Player>()
+        s.child("players").children.forEach { p ->
+            val u = p.key
+            if (u != null) {
+                val name = p.child("name").getValue(String::class.java) ?: "?"
+                val seat = p.child("seat").getValue(Long::class.java)?.toInt() ?: 0
+                players.add(Player(u, name, seat))
+            }
+        }
+        players.sortBy { it.seat }
+
+        val answers = HashMap<String, List<String>>()
+        s.child("answers").child(round.toString()).children.forEach { p ->
+            val u = p.key
+            if (u != null) {
+                answers[u] = (0 until CATS).map { i ->
+                    p.child(i.toString()).getValue(String::class.java) ?: ""
+                }
+            }
+        }
+
+        val marks = HashMap<Int, Map<String, List<Int>>>()
+        s.child("marks").children.forEach { r ->
+            val rn = r.key?.toIntOrNull()
+            if (rn != null) {
+                val per = HashMap<String, List<Int>>()
+                r.children.forEach { p ->
+                    val u = p.key
+                    if (u != null) {
+                        per[u] = (0 until CATS).map { i ->
+                            (p.child(i.toString()).getValue(Long::class.java) ?: 0L).toInt()
+                        }
+                    }
+                }
+                marks[rn] = per
+            }
+        }
+
+        return Room(code, host, phase, round, rounds, letter, endsAt, players, answers, marks)
+    }
+
+    fun submitAnswers(code: String, round: Int, answers: List<String>) {
+        val ref = root ?: return
+        val u = uid ?: return
+        val map = HashMap<String, Any>()
+        for (i in 0 until CATS) map[i.toString()] = answers.getOrNull(i) ?: ""
+        ref.child("rooms").child(code).child("answers").child(round.toString()).child(u).setValue(map)
+    }
+
+    fun startGame(code: String) {
+        val ref = root ?: return
+        val room = ref.child("rooms").child(code)
+        room.child("answers").removeValue()
+        room.child("marks").removeValue()
+        val updates = HashMap<String, Any>()
+        updates["meta/phase"] = "input"
+        updates["meta/round"] = 1
+        updates["meta/letter"] = StopLogic.pickLetter()
+        updates["meta/endsAt"] = System.currentTimeMillis() + ROUND_SECONDS * 1000L
+        room.updateChildren(updates)
+    }
+
+    fun finishRound(code: String, round: Int, letter: String) {
+        val ref = root ?: return
+        val room = ref.child("rooms").child(code)
+        room.child("answers").child(round.toString()).addListenerForSingleValueEvent(object : ValueEventListener {
+            override fun onDataChange(snap: DataSnapshot) {
+                val uids = ArrayList<String>()
+                snap.children.forEach { c -> c.key?.let { uids.add(it) } }
+                val answers = HashMap<String, List<String>>()
+                for (u in uids) {
+                    answers[u] = (0 until CATS).map { i ->
+                        snap.child(u).child(i.toString()).getValue(String::class.java) ?: ""
+                    }
+                }
+                val scores = StopLogic.scoreRound(uids, answers, letter)
+                val marksOut = HashMap<String, Any>()
+                for ((u, list) in scores) {
+                    val m = HashMap<String, Any>()
+                    list.forEachIndexed { i, v -> m[i.toString()] = v }
+                    marksOut[u] = m
+                }
+                val updates = HashMap<String, Any>()
+                updates["marks/$round"] = marksOut
+                updates["meta/phase"] = "review"
+                room.updateChildren(updates)
+            }
+
+            override fun onCancelled(error: DatabaseError) {}
+        })
+    }
+
+    fun nextRound(code: String, currentRound: Int, rounds: Int) {
+        val ref = root ?: return
+        val room = ref.child("rooms").child(code)
+        val updates = HashMap<String, Any>()
+        if (currentRound >= rounds) {
+            updates["meta/phase"] = "result"
+        } else {
+            updates["meta/phase"] = "input"
+            updates["meta/round"] = currentRound + 1
+            updates["meta/letter"] = StopLogic.pickLetter()
+            updates["meta/endsAt"] = System.currentTimeMillis() + ROUND_SECONDS * 1000L
+        }
+        room.updateChildren(updates)
+    }
+
+    fun backToLobby(code: String) {
+        val ref = root ?: return
+        val room = ref.child("rooms").child(code)
+        room.child("answers").removeValue()
+        room.child("marks").removeValue()
+        val updates = HashMap<String, Any>()
+        updates["meta/phase"] = "lobby"
+        updates["meta/round"] = 1
+        updates["meta/letter"] = ""
+        updates["meta/endsAt"] = 0L
+        room.updateChildren(updates)
+    }
+
+    fun leave(code: String) {
+        val ref = root ?: return
+        val u = uid ?: return
+        ref.child("rooms").child(code).child("players").child(u).removeValue()
+        unwatch()
+    }
+}
