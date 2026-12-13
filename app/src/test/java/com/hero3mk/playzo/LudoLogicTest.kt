@@ -347,6 +347,46 @@ class LudoLogicTest {
         }
     }
 
+    // The acceptance rule, in his words: every player sees themselves bottom left, and the
+    // others keep their clockwise order around them, so the next player can be beside you and
+    // the one after that opposite. This is the test that would have caught the board he
+    // photographed, where a red yard held green pawns.
+    @Test
+    fun everySeatSeesItselfBottomLeftAndTheOthersKeepTheirClockwiseOrder() {
+        // corners of the screen, clockwise from bottom left
+        val bl = 0 to 9
+        val tl = 0 to 0
+        val tr = 9 to 0
+        val br = 9 to 9
+        for (seat in 0 until 4) {
+            val rot = LudoLogic.rotFor(seat)
+            val corners = (0 until 4).map { other ->
+                val ox = if (other == 1 || other == 2) 9 else 0
+                val oy = if (other == 2 || other == 3) 9 else 0
+                val block = listOf(
+                    ox to oy, ox + 5 to oy, ox to oy + 5, ox + 5 to oy + 5
+                ).map { LudoLogic.turned(it, rot) }
+                block.minOf { it.first } to block.minOf { it.second }
+            }
+            // my own yard is bottom left
+            assertEquals("seat $seat is not bottom left", bl, corners[seat])
+            // the next seat clockwise is top left, then top right, then bottom right
+            assertEquals("seat ${(seat + 1) % 4} after seat $seat", tl, corners[(seat + 1) % 4])
+            assertEquals("seat ${(seat + 2) % 4} opposite seat $seat", tr, corners[(seat + 2) % 4])
+            assertEquals("seat ${(seat + 3) % 4} before seat $seat", br, corners[(seat + 3) % 4])
+            // that seat's pawns are drawn from the same turn, so they sit in that yard
+            for (other in 0 until 4) {
+                val pawn = LudoLogic.turned(LudoLogic.yardCells(other)[0], rot)
+                val corner = corners[other]
+                assertTrue(
+                    "pawn of seat $other outside its own yard for seat $seat",
+                    pawn.first in corner.first..(corner.first + 5) &&
+                        pawn.second in corner.second..(corner.second + 5)
+                )
+            }
+        }
+    }
+
     // Rule 9, the other half: the win is not a label drawn over a live game. Once the fourth
     // pawn is home the match is over and a late move from any seat changes nothing.
     @Test
