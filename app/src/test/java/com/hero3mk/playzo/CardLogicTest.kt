@@ -83,4 +83,29 @@ class CardLogicTest {
         assertEquals(2, back.size)
         assertEquals(-1, back[0].index)
     }
+
+    // A long match must not stop dead: when the deck runs out, everything under the top card
+    // goes back in, so there is always something to draw.
+    @Test
+    fun theDeckIsRecycledInsteadOfRunningDry() {
+        val top = CardLogic.Card(CardLogic.Colour.Red, 5)
+        val st = CardLogic.State(
+            hands = listOf(listOf(CardLogic.Card(CardLogic.Colour.Blue, 9))),
+            discard = listOf(CardLogic.Card(CardLogic.Colour.Red, 3), top),
+            deck = emptyList(),
+            turn = 0,
+            dir = 1,
+            colour = CardLogic.Colour.Red,
+            winner = -1,
+            moves = 4
+        )
+        val after = CardLogic.apply(st, CardLogic.Move(0, -1, 1))
+        assertEquals(2, after.hands[0].size)
+        assertEquals(top, after.discard.last())
+        assertEquals(1, after.discard.size)
+        // the same seed recycles the same way on every phone
+        val again = CardLogic.apply(st, CardLogic.Move(0, -1, 1))
+        assertEquals(after.hands[0], again.hands[0])
+        assertEquals(after.deck, again.deck)
+    }
 }

@@ -121,7 +121,19 @@ object CardLogic {
 
         if (move.index < 0) {
             // Draw one, then the turn passes unless that card was playable.
-            if (deck.isEmpty()) return state
+            if (deck.isEmpty()) {
+                // A real deck never runs dry: everything under the top card goes back in,
+                // shuffled by the move count so every phone does exactly the same thing.
+                // Without this a long match simply stopped, with nothing to draw and no card
+                // to play.
+                if (discard.size < 2) return state
+                val top = discard.removeAt(discard.size - 1)
+                val recycled = ArrayList(discard)
+                discard.clear()
+                discard.add(top)
+                deck.addAll(recycled.shuffled(Random(state.moves * 31 + 7)))
+                if (deck.isEmpty()) return state
+            }
             val c = deck.removeAt(0)
             hand.add(c)
             val nextHands = state.hands.toMutableList().also { it[move.seat] = hand }
