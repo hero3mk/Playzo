@@ -230,7 +230,8 @@ object LudoGame : PlayzoGame {
         mySeat: Int,
         roll: Int,
         showMoves: Boolean,
-        onToken: (Int) -> Unit
+        onToken: (Int) -> Unit,
+        onTapReport: (String) -> Unit = {}
     ) {
         val count = players.coerceIn(1, 4)
         val all = (0 until count).associateWith { state.tokens[it] }
@@ -281,17 +282,39 @@ object LudoGame : PlayzoGame {
                 .clip(RoundedCornerShape(22.dp))
                 .pointerInput(legalNow, roll, showMoves, mySeat) {
                     detectTapGestures { off ->
-                        if (!showMoves || roll !in 1..6 || mySeat < 0) return@detectTapGestures
                         val cell = size.width / 15f
                         val cx = (off.x / cell).toInt()
                         val cy = (off.y / cell).toInt()
+                        val mine = state.tokens.getOrNull(mySeat) ?: emptyList()
+                        val where = mine.mapIndexed { i, pos -> "$i@" + (LudoLogic.cellFor(mySeat, pos, i)?.let { "${it.first},${it.second}" } ?: "?") }
+                        if (!showMoves || roll !in 1..6 || mySeat < 0) {
+                            onTapReport("tap $cx,$cy · not your move (roll $roll, seat $mySeat, moves ${state.moves})")
+                            return@detectTapGestures
+                        }
+                        // First the exact cell, then the nearest legal pawn within a cell: a
+                        // tap lands on a pixel, not on a grid coordinate, and a pawn in its
+                        // yard socket must be as tappable as one on the track.
+                        var hit = -1
                         legalNow.forEach { idx ->
-                            val cp = LudoLogic.cellFor(mySeat, state.tokens[mySeat][idx], idx)
-                            if (cp != null && cp.first == cx && cp.second == cy) {
-                                onToken(idx)
-                                return@detectTapGestures
+                            val cp = LudoLogic.cellFor(mySeat, mine[idx], idx)
+                            if (cp != null && cp.first == cx && cp.second == cy) hit = idx
+                        }
+                        if (hit < 0) {
+                            var best = Float.MAX_VALUE
+                            val reach = cell * 1.05f
+                            legalNow.forEach { idx ->
+                                val cp = LudoLogic.cellFor(mySeat, mine[idx], idx) ?: return@forEach
+                                val dx = (cp.first + 0.5f) * cell - off.x
+                                val dy = (cp.second + 0.5f) * cell - off.y
+                                val d = dx * dx + dy * dy
+                                if (d < best && d <= reach * reach) {
+                                    best = d
+                                    hit = idx
+                                }
                             }
                         }
+                        onTapReport("tap $cx,$cy · legal ${legalNow.joinToString(",")} · pawns ${where.joinToString(" ")} · hit $hit")
+                        if (hit >= 0) onToken(hit)
                     }
                 }
         ) {
@@ -634,6 +657,9 @@ object LudoGame : PlayzoGame {
         val legal = if (myTurn && myRoll in 1..6) LudoLogic.legalFor(mySeat, myRoll, all) else emptyList()
         var tumbling by remember { mutableStateOf(false) }
         var face by remember { mutableStateOf(0) }
+        // What the last tap on the board actually resolved to. It stays on screen until the
+        // next tap, so a screenshot tells us where the board thinks the finger landed.
+        var tapLine by remember { mutableStateOf("") }
 
         // The die tumbles for about half a second, then the value it landed on stays.
         LaunchedEffect(tumbling) {
@@ -723,11 +749,16 @@ object LudoGame : PlayzoGame {
                         mySeat = mySeat,
                         roll = myRoll,
                         showMoves = !tumbling && myTurn,
-                        onToken = { play(it) }
+                        onToken = { play(it) },
+                        onTapReport = { tapLine = it }
                     )
                     // Who is who, on the board itself: each yard's own corner carries the
                     // player's avatar, name and banner, and the one to move is lit.
                     YardHeads(state, players, looks, mySeat)
+                }
+                if (tapLine.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(tapLine, color = Muted, fontSize = 10.sp, maxLines = 2)
                 }
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
