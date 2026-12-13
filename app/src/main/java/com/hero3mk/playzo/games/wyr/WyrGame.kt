@@ -96,7 +96,7 @@ object WyrGame : PlayzoGame {
         val counts = WyrLogic.counts(decided)
 
         LaunchedEffect(round, allIn, room.phase) {
-            if (room.phase == "play" && allIn && isHost) {
+            if (room.phase == "play" && allIn && isHost && room.marks[round] == null) {
                 val points = WyrLogic.minorityPoints(decided)
                 players.forEachIndexed { seat, p -> vm.setMark(round, p.uid, listOf(points[seat] ?: 0)) }
                 if (round >= rounds) vm.setMeta("phase", "result") else vm.setMeta("round", round + 1)

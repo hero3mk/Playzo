@@ -104,8 +104,12 @@ object TodGame : PlayzoGame {
         val seed = (round * 37 + (current?.seat ?: 0) * 11)
         val done = (mine?.get("done$round") ?: "").isNotBlank()
 
-        LaunchedEffect(round, done, room.phase) {
-            if (room.phase == "play" && done && isHost) vm.setMeta("round", round + 1)
+        // The round ends when the player whose turn it is finishes, and only the host may write
+        // that. Watching the host's own flag instead stalled the game whenever somebody else
+        // held the turn.
+        val turnDone = (current?.get("done$round") ?: "").isNotBlank()
+        LaunchedEffect(round, turnDone, room.phase) {
+            if (room.phase == "play" && turnDone && isHost) vm.setMeta("round", round + 1)
         }
 
         GameShell(
