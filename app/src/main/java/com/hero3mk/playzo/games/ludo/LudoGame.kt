@@ -78,6 +78,8 @@ import com.hero3mk.playzo.ui.BannerArt
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
 
 /** Ludo: four pawns each, one die, first player home wins. */
 object LudoGame : PlayzoGame {
