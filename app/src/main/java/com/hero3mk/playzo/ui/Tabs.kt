@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -137,7 +138,12 @@ private fun RowScope.TabItem(tab: Tab, label: String, active: Boolean, onPick: (
 /** The persistent bottom navigation: four real tabs, spring feedback, purple when active. */
 @Composable
 fun PlayzoBottomBar(tab: Tab, t: Txt, onPick: (Tab) -> Unit) {
-    Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+    ) {
         Row(
             Modifier
                 .fillMaxWidth()

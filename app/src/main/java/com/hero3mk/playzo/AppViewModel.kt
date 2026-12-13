@@ -362,6 +362,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         store.startGame(c, r.game.ifBlank { "stop" })
     }
 
+    fun setMyField(key: String, value: String?) {
+        val c = code ?: return
+        store.setMyField(c, key, value)
+    }
+
+    fun setMark(round: Int, uid: String?, values: List<Int>) {
+        val c = code ?: return
+        store.setMark(c, round, uid, values)
+    }
+
+    fun setMeta(key: String, value: Any?) {
+        val c = code ?: return
+        store.setMeta(c, key, value)
+    }
+
     fun setRoomGame(gameId: String) {
         val c = code ?: return
         store.setGame(c, gameId) { e -> if (e != null) fail(e) }

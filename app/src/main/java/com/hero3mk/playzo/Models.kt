@@ -12,8 +12,12 @@ const val ROUND_SECONDS = 60
 data class Player(
     val uid: String,
     val name: String,
-    val seat: Int
-)
+    val seat: Int,
+    /** Everything else that player wrote about themselves in this room (moves, picks, letters). */
+    val extra: Map<String, String> = emptyMap()
+) {
+    fun get(key: String): String = extra[key] ?: ""
+}
 
 /**
  * A snapshot of one room as every phone sees it.
@@ -40,4 +44,8 @@ data class Room(
     fun myAnswers(uid: String?): List<String> = answers[uid] ?: List(CATS) { "" }
 
     fun marksFor(round: Int, uid: String): List<Int> = marks[round]?.get(uid) ?: List(CATS) { 0 }
+
+    fun playerBySeat(seat: Int): Player? = players.firstOrNull { it.seat == seat }
+
+    fun ordered(): List<Player> = players.sortedBy { it.seat }
 }

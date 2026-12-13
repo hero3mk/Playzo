@@ -6,6 +6,10 @@ import com.hero3mk.playzo.AppViewModel
 import com.hero3mk.playzo.Room
 import com.hero3mk.playzo.Txt
 import com.hero3mk.playzo.games.stop.StopGame
+import com.hero3mk.playzo.games.ttt.TicTacToeGame
+import com.hero3mk.playzo.games.c4.ConnectFourGame
+import com.hero3mk.playzo.games.rps.RpsGame
+import com.hero3mk.playzo.games.hangman.HangmanGame
 import com.hero3mk.playzo.ui.Cyan
 
 enum class GameCategory { Classic, Party, Quiz, Words, Arcade, Drawing, Strategy, Social, Solo }
@@ -34,13 +38,21 @@ interface PlayzoGame {
     /** The whole game screen. The shell only calls this when the room's game id matches. */
     @Composable
     fun Screen(t: Txt, vm: AppViewModel, room: Room, myUid: String?)
+
+    /** Practice on this phone, no room. Every playable game has one. */
+    @Composable
+    fun Solo(t: Txt, onExit: () -> Unit)
 }
 
 object GameRegistry {
 
     /** The one line that registers a game. */
     val games: List<PlayzoGame> = listOf(
-        StopGame
+        StopGame,
+        TicTacToeGame,
+        ConnectFourGame,
+        RpsGame,
+        HangmanGame
     )
 
     fun ready(): List<PlayzoGame> = games.filter { it.info.ready }

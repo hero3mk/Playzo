@@ -309,7 +309,17 @@ class RoomStore(private val ctx: Context) {
             if (u != null) {
                 val name = p.child("name").getValue(String::class.java) ?: "?"
                 val seat = p.child("seat").getValue(Long::class.java)?.toInt() ?: 0
-                players.add(Player(u, name, seat))
+                val extra = HashMap<String, String>()
+                p.children.forEach { c ->
+                    val k = c.key
+                    if (k != null && k != "name" && k != "seat") {
+                        val v = c.getValue(String::class.java)
+                            ?: c.getValue(Long::class.java)?.toString()
+                            ?: c.getValue(Boolean::class.java)?.toString()
+                        if (v != null) extra[k] = v
+                    }
+                }
+                players.add(Player(u, name, seat, extra))
             }
         }
         players.sortBy { it.seat }
@@ -357,13 +367,40 @@ class RoomStore(private val ctx: Context) {
         val room = ref.child("rooms").child(code)
         room.child("answers").removeValue()
         room.child("marks").removeValue()
-        val updates = HashMap<String, Any>()
+        val updates = HashMap<String, Any?>()
         updates["meta/game"] = gameId
-        updates["meta/phase"] = "input"
         updates["meta/round"] = 1
-        updates["meta/letter"] = StopLogic.pickLetter()
-        updates["meta/endsAt"] = System.currentTimeMillis() + ROUND_SECONDS * 1000L
+        updates["meta/winner"] = ""
+        if (gameId == "stop") {
+            updates["meta/phase"] = "input"
+            updates["meta/letter"] = StopLogic.pickLetter()
+            updates["meta/endsAt"] = System.currentTimeMillis() + ROUND_SECONDS * 1000L
+        } else {
+            updates["meta/phase"] = "play"
+            updates["meta/letter"] = ""
+            updates["meta/endsAt"] = 0L
+        }
         room.updateChildren(updates)
+    }
+
+    /** Write one field of my own seat. The rules allow nothing else from a player. */
+    fun setMyField(code: String, key: String, value: String?) {
+        val ref = root ?: return
+        val u = uid ?: return
+        ref.child("rooms").child(code).child("players").child(u).child(key).setValue(value)
+    }
+
+    /** The host writes a round's marks at the room root, where the rules allow it. */
+    fun setMark(code: String, round: Int, uid: String?, values: List<Int>) {
+        val ref = root ?: return
+        if (uid == null) return
+        ref.child("rooms").child(code).child("marks").child(round.toString()).child(uid).setValue(values)
+    }
+
+    /** Shared room state. Only the host may write here, which the rules enforce. */
+    fun setMeta(code: String, key: String, value: Any?) {
+        val ref = root ?: return
+        ref.child("rooms").child(code).child("meta").child(key).setValue(value)
     }
 
     fun finishRound(code: String, round: Int, letter: String) {

@@ -118,7 +118,9 @@ data class Txt(
     val requestSent: String,
     val noFriends: String,
     val serverOff: String,
-    val nameTaken: String
+    val nameTaken: String,
+    /** True for the Arabic table. Screens use it to pick wording without guessing. */
+    val isAr: Boolean
 )
 
 val AR = Txt(
@@ -238,7 +240,8 @@ val AR = Txt(
     requestSent = "الطلب اتبعت",
     noFriends = "لسه مفيش أصحاب، ابعت طلب برقم اللاعب",
     serverOff = "السيرفر مش متفعل للحسابات لسه",
-    nameTaken = "الاسم ده محجوز، جرّب اسم تاني"
+    nameTaken = "الاسم ده محجوز، جرّب اسم تاني",
+    isAr = true
 )
 
 val EN = Txt(
@@ -358,7 +361,8 @@ val EN = Txt(
     requestSent = "Request sent",
     noFriends = "No friends yet. Send a request with a player ID",
     serverOff = "Accounts are not enabled on the server yet",
-    nameTaken = "That name is taken, try another"
+    nameTaken = "That name is taken, try another",
+    isAr = false
 )
 
 fun txt(lang: String): Txt = if (lang == "ar") AR else EN

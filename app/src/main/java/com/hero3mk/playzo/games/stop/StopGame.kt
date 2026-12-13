@@ -8,6 +8,7 @@ import com.hero3mk.playzo.games.GameCategory
 import com.hero3mk.playzo.games.GameInfo
 import com.hero3mk.playzo.games.PlayzoGame
 import com.hero3mk.playzo.ui.Cyan
+import com.hero3mk.playzo.ui.SoloScreen
 import com.hero3mk.playzo.ui.StopScreen
 
 /**
@@ -26,6 +27,11 @@ object StopGame : PlayzoGame {
         maxPlayers = 4,
         accent = Cyan
     )
+
+    @Composable
+    override fun Solo(t: Txt, onExit: () -> Unit) {
+        SoloScreen(t, onExit)
+    }
 
     @Composable
     override fun Screen(t: Txt, vm: AppViewModel, room: Room, myUid: String?) {

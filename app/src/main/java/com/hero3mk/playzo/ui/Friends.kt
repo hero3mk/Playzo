@@ -73,8 +73,6 @@ fun FriendsScreen(
             .padding(horizontal = 20.dp, vertical = 16.dp)
     ) {
         Text(t.friendsTitle, style = Type.display, color = Ink)
-        Spacer(Modifier.height(6.dp))
-        Text(t.friendsNote, style = Type.caption, color = Muted)
         if (serverError != null) {
             Spacer(Modifier.height(8.dp))
             Text(t.serverOff, style = Type.caption, color = Gold)

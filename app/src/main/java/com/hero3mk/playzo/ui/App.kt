@@ -73,7 +73,7 @@ fun PlayzoApp(vm: AppViewModel) {
     val detail by vm.detail.collectAsState()
     val t = txt(lang)
     val dir = if (lang == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr
-    var solo by rememberSaveable { mutableStateOf(false) }
+    var solo by rememberSaveable { mutableStateOf<String?>(null) }
     var splash by rememberSaveable { mutableStateOf(true) }
 
     if (splash) {
@@ -86,11 +86,11 @@ fun PlayzoApp(vm: AppViewModel) {
         Screen.Game -> "game"
         else -> null
     }
-    val route = tab.name + "|" + (gameId ?: "") + "|" + (overlay ?: "") + "|" + (if (solo) "solo" else "")
+    val route = tab.name + "|" + (gameId ?: "") + "|" + (overlay ?: "") + "|" + (solo ?: "")
 
-    BackHandler(enabled = solo || overlay != null || gameId != null || tab != Tab.Home) {
+    BackHandler(enabled = solo != null || overlay != null || gameId != null || tab != Tab.Home) {
         when {
-            solo -> solo = false
+            solo != null -> solo = null
             overlay != null -> vm.minimize()
             gameId != null -> vm.closeGame()
             tab != Tab.Home -> vm.setTab(Tab.Home)
@@ -104,7 +104,7 @@ fun PlayzoApp(vm: AppViewModel) {
         LocalIndication provides ripple
     ) {
         AuroraBackground {
-            val barVisible = overlay == null && gameId == null && !solo
+            val barVisible = overlay == null && gameId == null && solo == null
             AnimatedContent(
                 targetState = route,
                 transitionSpec = {
@@ -117,15 +117,18 @@ fun PlayzoApp(vm: AppViewModel) {
                 label = "route",
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(bottom = if (barVisible) 76.dp else 0.dp)
+                    .padding(bottom = if (barVisible) 104.dp else 0.dp)
             ) { key ->
                 val parts = key.split("|")
                 val kTab = runCatching { Tab.valueOf(parts[0]) }.getOrDefault(Tab.Home)
                 val kGame = parts.getOrNull(1)?.ifBlank { null }
                 val kOverlay = parts.getOrNull(2)?.ifBlank { null }
-                val kSolo = parts.getOrNull(3) == "solo"
+                val kSolo = parts.getOrNull(3)?.ifBlank { null }
                 when {
-                    kSolo -> SoloScreen(t) { solo = false }
+                    kSolo != null -> {
+                        val g = GameRegistry.byId(kSolo)
+                        if (g == null) Busy() else g.Solo(t) { solo = null }
+                    }
                     kOverlay == "lobby" -> {
                         val r = room
                         if (r == null) Busy()
@@ -145,7 +148,7 @@ fun PlayzoApp(vm: AppViewModel) {
                             info = g.info,
                             stat = profile.perGame[kGame],
                             onBack = vm::closeGame,
-                            onSolo = { solo = true },
+                            onSolo = { solo = kGame },
                             onCreate = { vm.createRoom(kGame) }
                         )
                     }
@@ -188,7 +191,7 @@ fun PlayzoApp(vm: AppViewModel) {
                         history = history,
                         onCreate = { vm.createRoom() },
                         onJoin = vm::joinRoom,
-                        onSolo = { solo = true },
+                        onSolo = { solo = "stop" },
                         onLibrary = vm::openLibrary,
                         onLang = vm::setLang,
                         onClearError = vm::clearError,

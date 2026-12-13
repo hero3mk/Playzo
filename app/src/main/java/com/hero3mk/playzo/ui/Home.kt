@@ -87,18 +87,32 @@ fun HomeScreen(
     ) {
         // Header
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            PlayzoMark(32.dp)
-            Spacer(Modifier.width(10.dp))
+            Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.size(44.dp)) {
+                    val r = size.minDimension / 2f
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            listOf(NeonPurple.copy(alpha = 0.28f), Color.Transparent),
+                            center = Offset(r, r),
+                            radius = r
+                        ),
+                        radius = r,
+                        center = Offset(r, r)
+                    )
+                }
+                PlayzoMark(40.dp)
+            }
+            Spacer(Modifier.width(8.dp))
             Column(
                 Modifier.pointerInput(Unit) {
                     detectTapGestures(onLongPress = { showLog = true })
                 }
             ) {
-                PlayzoWordmark(18)
+                PlayzoWordmark(19)
                 Text(
                     if (name.isBlank()) t.tagline else String.format(t.greetingTmpl, name),
-                    style = Type.caption,
-                    color = Muted
+                    style = Type.body,
+                    color = if (name.isBlank()) Muted else Ink.copy(alpha = 0.85f)
                 )
             }
             Spacer(Modifier.weight(1f))
@@ -268,12 +282,6 @@ fun HomeScreen(
             }
             Spacer(Modifier.height(10.dp))
         }
-
-        Spacer(Modifier.height(4.dp))
-        ComingShelf(
-            labels = if (ar) listOf("تيك تاك تو", "كونكت فور", "حجر ورقة مقص", "هانجمان")
-            else listOf("Tic Tac Toe", "Connect Four", "Rock Paper Scissors", "Hangman")
-        )
 
         Spacer(Modifier.height(16.dp))
         Text(

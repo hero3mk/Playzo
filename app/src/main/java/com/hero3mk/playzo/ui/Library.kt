@@ -206,11 +206,6 @@ fun LibraryScreen(
 
         Spacer(Modifier.height(8.dp))
         Column(Modifier.padding(horizontal = 20.dp)) {
-            ComingShelf(
-                labels = if (ar) listOf("تيك تاك تو", "كونكت فور", "حجر ورقة مقص", "هانجمان")
-                else listOf("Tic Tac Toe", "Connect Four", "Rock Paper Scissors", "Hangman")
-            )
-            Spacer(Modifier.height(10.dp))
             Text(t.libraryMore, style = Type.caption, color = Muted)
         }
         Spacer(Modifier.height(14.dp))
