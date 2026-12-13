@@ -33,6 +33,13 @@ object Prefs {
         sp(ctx).edit().putBoolean("sound", value).apply()
     }
 
+    /** Set only when the derived player ID was already taken by someone else. */
+    fun pidOverride(ctx: Context): String = sp(ctx).getString("pid_override", "") ?: ""
+
+    fun setPidOverride(ctx: Context, value: String) {
+        sp(ctx).edit().putString("pid_override", value).apply()
+    }
+
     fun lang(ctx: Context): String {
         val saved = sp(ctx).getString("lang", null)
         if (saved == "ar" || saved == "en") return saved

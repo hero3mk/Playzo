@@ -253,6 +253,19 @@ class AccountStore(private val rooms: RoomStore) {
         })
     }
 
+    /** The uid that holds a player ID in the index, or null when nobody does. */
+    fun pidOwner(pid: String, onDone: (String?) -> Unit) {
+        ref("pids/$pid")?.addListenerForSingleValueEvent(object : ValueEventListener {
+            override fun onDataChange(s: DataSnapshot) {
+                onDone(str(s.value))
+            }
+
+            override fun onCancelled(error: DatabaseError) {
+                onDone(null)
+            }
+        }) ?: onDone(null)
+    }
+
     fun sendRequest(targetUid: String, onDone: (String?) -> Unit) {
         val me = uid ?: return onDone("auth")
         if (targetUid == me) {

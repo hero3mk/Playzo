@@ -23,7 +23,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     val configured: Boolean = store.configured
     val myUid: String? get() = store.uid
-    val myPlayerId: String get() = playerId(store.uid)
+    val myPlayerId: String
+        get() = Prefs.pidOverride(app).ifBlank { playerId(store.uid) }
 
     // ---- navigation ----
 
@@ -105,9 +106,34 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Mirror the profile to the server so other people can find it. */
     private fun syncProfile() {
         if (!configured) return
-        account.saveProfile(_profile.value, playerId(store.uid)) { err ->
+        account.saveProfile(_profile.value, myPlayerId) { err ->
             _server.value = err
             if (err == null) _notice.value = null
+        }
+    }
+
+    /**
+     * A player ID that is not in the index is a trap: it shows on the profile, nobody can add
+     * that player, and the app says "no such player" as if the other side typed it wrong. So on
+     * launch the ID is checked, claimed when it is free, and replaced with a fresh one when
+     * somebody else already holds it.
+     */
+    private fun ensurePid() {
+        if (!configured) return
+        val u = store.uid ?: return
+        val pid = myPlayerId
+        if (pid.isBlank() || pid.endsWith("????")) return
+        account.pidOwner(pid) { owner ->
+            when {
+                owner == null -> syncProfile()
+                owner == u -> Unit
+                else -> {
+                    val fresh = freshPlayerId()
+                    Prefs.setPidOverride(app, fresh)
+                    Diag.log("pid: " + pid + " was taken, using " + fresh)
+                    syncProfile()
+                }
+            }
         }
     }
 
@@ -658,7 +684,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // Cold start does not rejoin a room on its own any more: the Home card offers it.
         _savedRoom.value = local.lastRoom()
         if (configured) try {
-            account.goOnline { err -> if (err != null) _server.value = err }
+            // Check the ID only once the account exists: before that there is no uid to claim it.
+            account.goOnline { err -> if (err != null) _server.value = err else ensurePid() }
             account.setFriendsSink { list -> _friends.value = list }
             account.onInvites = { list -> _invites.value = list }
             _claimed.value = local.claimed()

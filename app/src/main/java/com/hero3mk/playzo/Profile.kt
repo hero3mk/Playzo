@@ -90,6 +90,14 @@ fun playerId(uid: String?): String {
     return sb.toString()
 }
 
+/** A fresh player ID, for the rare case where the derived one is already taken. */
+fun freshPlayerId(random: kotlin.random.Random = kotlin.random.Random.Default): String {
+    val alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    val sb = StringBuilder("PZ-")
+    repeat(4) { sb.append(alphabet[random.nextInt(alphabet.length)]) }
+    return sb.toString()
+}
+
 /** XP needed to have reached [level], cumulative from level 1. */
 fun xpForLevel(level: Int): Int {
     if (level <= 1) return 0
