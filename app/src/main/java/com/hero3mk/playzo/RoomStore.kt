@@ -146,11 +146,12 @@ class RoomStore(private val ctx: Context) {
                     meta["letter"] = ""
                     meta["endsAt"] = 0L
                     meta["createdAt"] = System.currentTimeMillis()
-                    val players = HashMap<String, Any>()
-                    players[u] = playerMap(name, 0)
                     val data = HashMap<String, Any>()
                     data["meta"] = meta
-                    data["players"] = players
+                    // Multi-path form on purpose: "players" as a nested map would replace the
+                    // whole players node, which the rules refuse. Writing players/<uid> keeps
+                    // each seat writable only by its own player.
+                    data["players/$u"] = playerMap(name, 0)
                     room.updateChildren(data).addOnCompleteListener { t ->
                         if (t.isSuccessful) {
                             Diag.log("create: room written")
