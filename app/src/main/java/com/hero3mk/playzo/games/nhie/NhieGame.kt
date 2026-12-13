@@ -88,6 +88,8 @@ object NhieGame : PlayzoGame {
             subtitle = if (room.phase == "result") (if (ar) "خلصت" else "Round over")
             else if (ar) "جملة $round من $rounds" else "Statement $round of $rounds",
             onExit = vm::leave,
+            onEndMatch = if (isHost) ({ vm.setMeta("phase", "result") }) else null,
+            ar = ar,
             accent = info.accent,
             rules = if (ar) info.rulesAr else info.rulesEn
         ) {

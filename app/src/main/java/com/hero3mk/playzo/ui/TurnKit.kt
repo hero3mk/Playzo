@@ -52,6 +52,9 @@ fun GameShell(
     accent: Color = NeonPurple,
     rules: List<String> = emptyList(),
     timerEndsAt: Long? = null,
+    /** Host only: end the match where it stands, so a round nobody answers cannot trap the room. */
+    onEndMatch: (() -> Unit)? = null,
+    ar: Boolean = false,
     scoreboard: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -119,6 +122,25 @@ fun GameShell(
                 )
             }
             Spacer(Modifier.width(8.dp))
+            if (onEndMatch != null) {
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Rose.a(0.16f))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) { onEndMatch() }
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        if (ar) "إنهاء" else "End",
+                        style = Type.caption,
+                        color = Rose
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+            }
             if (rules.isNotEmpty()) {
                 Box(
                     Modifier

@@ -102,6 +102,8 @@ object RpsGame : PlayzoGame {
             title = if (ar) "حجر ورقة مقص" else "Rock Paper Scissors",
             subtitle = if (ar) "الجولة $round من $ROUNDS" else "Round $round of $ROUNDS",
             onExit = vm::leave,
+            onEndMatch = if (isHost) ({ vm.setMeta("phase", "result") }) else null,
+            ar = ar,
             accent = info.accent,
             rules = if (ar) info.rulesAr else info.rulesEn
         ) {
