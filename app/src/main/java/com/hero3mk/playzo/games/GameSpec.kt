@@ -10,6 +10,9 @@ import com.hero3mk.playzo.games.ttt.TicTacToeGame
 import com.hero3mk.playzo.games.c4.ConnectFourGame
 import com.hero3mk.playzo.games.rps.RpsGame
 import com.hero3mk.playzo.games.hangman.HangmanGame
+import com.hero3mk.playzo.games.memory.MemoryGame
+import com.hero3mk.playzo.games.scramble.ScrambleGame
+import com.hero3mk.playzo.games.wyr.WyrGame
 import com.hero3mk.playzo.ui.Cyan
 
 enum class GameCategory { Classic, Party, Quiz, Words, Arcade, Drawing, Strategy, Social, Solo }
@@ -52,7 +55,10 @@ object GameRegistry {
         TicTacToeGame,
         ConnectFourGame,
         RpsGame,
-        HangmanGame
+        HangmanGame,
+        MemoryGame,
+        ScrambleGame,
+        WyrGame
     )
 
     fun ready(): List<PlayzoGame> = games.filter { it.info.ready }
