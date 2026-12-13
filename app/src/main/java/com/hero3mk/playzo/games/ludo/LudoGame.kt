@@ -53,6 +53,10 @@ import com.hero3mk.playzo.ui.TiltCard
 import com.hero3mk.playzo.ui.Type
 import com.hero3mk.playzo.ui.WaitLine
 import kotlin.random.Random
+import androidx.compose.ui.graphics.Path
+import kotlin.math.cos
+import kotlin.math.sin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 
 /** Ludo: four tokens each, one die, first player home wins. */
 object LudoGame : PlayzoGame {
@@ -102,78 +106,160 @@ object LudoGame : PlayzoGame {
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(22.dp))
-                .background(CardBg.copy(alpha = 0.85f))
-                .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(24.dp))
         ) {
             val cell = size.minDimension / 15f
-            fun px(c: Pair<Int, Int>) = Offset((c.first + 0.5f) * cell, (c.second + 0.5f) * cell)
+            fun centreOf(c: Pair<Int, Int>) = Offset((c.first + 0.5f) * cell, (c.second + 0.5f) * cell)
 
-            // Yards
+            // The board itself: a dark surface with a light frame, so it reads as an object.
+            drawRoundRect(
+                color = Color(0xFF120E1F),
+                topLeft = Offset(0f, 0f),
+                size = Size(size.width, size.height),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(cell * 0.8f)
+            )
+
+            // Four yards, each with a rounded panel, a coloured border and four sockets.
             for (c in 0 until players.coerceAtMost(4)) {
                 val ox = if (c == 0 || c == 3) 0 else 9
                 val oy = if (c == 0 || c == 1) 0 else 9
+                val corner = androidx.compose.ui.geometry.CornerRadius(cell * 0.7f)
                 drawRoundRect(
-                    color = COLOURS[c].copy(alpha = 0.26f),
-                    topLeft = Offset(ox * cell, oy * cell),
-                    size = Size(6 * cell, 6 * cell),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(cell * 0.5f)
+                    color = COLOURS[c].copy(alpha = 0.16f),
+                    topLeft = Offset(ox * cell + 3f, oy * cell + 3f),
+                    size = Size(6 * cell - 6f, 6 * cell - 6f),
+                    cornerRadius = corner
                 )
                 drawRoundRect(
-                    color = COLOURS[c].copy(alpha = 0.55f),
-                    topLeft = Offset(ox * cell, oy * cell),
-                    size = Size(6 * cell, 6 * cell),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(cell * 0.5f),
-                    style = Stroke(width = 2.5f)
+                    color = COLOURS[c].copy(alpha = 0.75f),
+                    topLeft = Offset(ox * cell + 3f, oy * cell + 3f),
+                    size = Size(6 * cell - 6f, 6 * cell - 6f),
+                    cornerRadius = corner,
+                    style = Stroke(width = 3f)
                 )
-            }
-
-            // The shared track
-            LudoLogic.TRACK_CELLS.forEachIndexed { i, c ->
-                drawRect(
-                    color = if (i in LudoLogic.SAFE) Color.White.copy(alpha = 0.30f) else Color.White.copy(alpha = 0.13f),
-                    topLeft = Offset(c.first * cell, c.second * cell),
-                    size = Size(cell, cell)
-                )
-                drawRect(
-                    color = Color.White.copy(alpha = 0.12f),
-                    topLeft = Offset(c.first * cell, c.second * cell),
-                    size = Size(cell, cell),
-                    style = Stroke(width = 1.5f)
-                )
-            }
-
-            // Home columns
-            for (c in 0 until players.coerceAtMost(4)) {
-                LudoLogic.HOME_COLUMNS[c].forEach { hc ->
-                    drawRect(
-                        color = COLOURS[c].copy(alpha = 0.62f),
-                        topLeft = Offset(hc.first * cell, hc.second * cell),
-                        size = Size(cell, cell)
-                    )
+                LudoLogic.yardCells(c).forEach { socket ->
+                    val p = centreOf(socket)
+                    drawCircle(Color(0xFF0B0918), cell * 0.62f, p)
+                    drawCircle(COLOURS[c].copy(alpha = 0.85f), cell * 0.62f, p, style = Stroke(width = 3f))
                 }
             }
 
-            // Tokens
+            // The shared path: light cells with a thin dark border.
+            LudoLogic.TRACK_CELLS.forEachIndexed { i, c ->
+                val topLeft = Offset(c.first * cell + 1.5f, c.second * cell + 1.5f)
+                val cellSize = Size(cell - 3f, cell - 3f)
+                drawRect(color = Color(0xFFEFEAF8), topLeft = topLeft, size = cellSize)
+                drawRect(color = Color(0xFF2A2438), topLeft = topLeft, size = cellSize, style = Stroke(width = 2f))
+                if (i in LudoLogic.SAFE) {
+                    star(centreOf(c), cell * 0.34f, Color(0xFF6C6183))
+                }
+            }
+
+            // Start cells in each player's colour, with an arrow pointing into the board.
+            for (c in 0 until players.coerceAtMost(4)) {
+                val cellPos = LudoLogic.TRACK_CELLS[LudoLogic.STARTS[c]]
+                drawRect(
+                    color = COLOURS[c],
+                    topLeft = Offset(cellPos.first * cell + 1.5f, cellPos.second * cell + 1.5f),
+                    size = Size(cell - 3f, cell - 3f)
+                )
+                val mid = centreOf(cellPos)
+                val dir = when (c) {
+                    0 -> 1f
+                    1 -> -1f
+                    2 -> -1f
+                    else -> 1f
+                }
+                val tri = Path().apply {
+                    if (c == 0 || c == 2) {
+                        moveTo(mid.x - cell * 0.18f * dir, mid.y - cell * 0.20f)
+                        lineTo(mid.x + cell * 0.22f * dir, mid.y)
+                        lineTo(mid.x - cell * 0.18f * dir, mid.y + cell * 0.20f)
+                    } else {
+                        moveTo(mid.x - cell * 0.20f, mid.y - cell * 0.18f * dir)
+                        lineTo(mid.x, mid.y + cell * 0.22f * dir)
+                        lineTo(mid.x + cell * 0.20f, mid.y - cell * 0.18f * dir)
+                    }
+                    close()
+                }
+                drawPath(tri, Color(0xFF120E1F))
+            }
+
+            // Home columns: five cells in the player's colour running in to the centre.
+            for (c in 0 until players.coerceAtMost(4)) {
+                LudoLogic.HOME_COLUMNS[c].take(5).forEach { hc ->
+                    val topLeft = Offset(hc.first * cell + 1.5f, hc.second * cell + 1.5f)
+                    drawRect(color = COLOURS[c], topLeft = topLeft, size = Size(cell - 3f, cell - 3f))
+                    drawRect(color = Color(0xFF2A2438), topLeft = topLeft, size = Size(cell - 3f, cell - 3f), style = Stroke(width = 2f))
+                }
+            }
+
+            // The centre: four triangles pointing in, one per player.
+            val cx0 = 6 * cell
+            val cy0 = 6 * cell
+            val cx3 = 9 * cell
+            val cy3 = 9 * cell
+            drawRect(Color(0xFFEFEAF8), Offset(cx0, cy0), Size(3 * cell, 3 * cell))
+            val mid = Offset((cx0 + cx3) / 2f, (cy0 + cy3) / 2f)
+            val tris = listOf(
+                0 to Path().apply { moveTo(cx0, cy0); lineTo(cx3, cy0); lineTo(mid.x, mid.y); close() },
+                1 to Path().apply { moveTo(cx3, cy0); lineTo(cx3, cy3); lineTo(mid.x, mid.y); close() },
+                2 to Path().apply { moveTo(cx3, cy3); lineTo(cx0, cy3); lineTo(mid.x, mid.y); close() },
+                3 to Path().apply { moveTo(cx0, cy3); lineTo(cx0, cy0); lineTo(mid.x, mid.y); close() }
+            )
+            tris.forEach { (c, path) ->
+                if (c < players) drawPath(path, COLOURS[c].copy(alpha = 0.9f))
+            }
+            drawRect(Color(0xFF2A2438), Offset(cx0, cy0), Size(3 * cell, 3 * cell), style = Stroke(width = 2f))
+
+            // Tokens, with a dark outline, a highlight, and an offset when they share a cell.
             for (seat in 0 until players.coerceAtMost(4)) {
+                val used = HashMap<String, Int>()
                 state.tokens[seat].forEachIndexed { idx, pos ->
                     val cellPos = LudoLogic.cellFor(seat, pos, idx) ?: return@forEachIndexed
-                    val centre = px(cellPos)
+                    val key = "${cellPos.first},${cellPos.second}"
+                    val stack = used.getOrDefault(key, 0)
+                    used[key] = stack + 1
+                    val base = centreOf(cellPos)
+                    val centre = Offset(base.x + stack * cell * 0.16f, base.y - stack * cell * 0.16f)
                     val canTap = seat == mySeat && idx in legalNow
-                    val r = cell * (if (canTap) 0.40f else 0.32f)
+                    val r = cell * 0.34f
                     if (canTap) {
-                        drawCircle(color = Color.White.copy(alpha = 0.35f), radius = r + cell * 0.10f, center = centre)
+                        drawCircle(Color.White.copy(alpha = 0.30f), r + cell * 0.14f, centre)
                     }
-                    drawCircle(color = Color(0xFF0B0918), radius = r + 2f, center = centre)
-                    drawCircle(color = COLOURS[seat], radius = r, center = centre)
+                    drawCircle(Color(0xFF0B0918), r + 2.5f, centre)
+                    drawCircle(COLOURS[seat], r, centre)
                     drawCircle(
-                        color = Color.White.copy(alpha = 0.55f),
-                        radius = r * 0.35f,
-                        center = Offset(centre.x - r * 0.25f, centre.y - r * 0.25f)
+                        Color.White.copy(alpha = 0.45f),
+                        r * 0.32f,
+                        Offset(centre.x - r * 0.28f, centre.y - r * 0.30f)
                     )
                 }
             }
+
+            // The frame on top, so nothing bleeds over the edge.
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.18f),
+                topLeft = Offset(0f, 0f),
+                size = Size(size.width, size.height),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(cell * 0.8f),
+                style = Stroke(width = 2.5f)
+            )
         }
+    }
+
+    /** A small five point star, used for the safe squares. */
+    private fun androidx.compose.ui.graphics.drawscope.DrawScope.star(centre: Offset, radius: Float, colour: Color) {
+        val path = Path()
+        for (k in 0 until 10) {
+            val ang = -Math.PI / 2 + k * Math.PI / 5
+            val rr = if (k % 2 == 0) radius else radius * 0.45f
+            val x = centre.x + (Math.cos(ang) * rr).toFloat()
+            val y = centre.y + (Math.sin(ang) * rr).toFloat()
+            if (k == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        path.close()
+        drawPath(path, colour)
     }
 
     private fun tokensFor(state: LudoLogic.State, players: Int): Map<Int, List<Int>> =
@@ -187,19 +273,41 @@ object LudoGame : PlayzoGame {
         onRoll: () -> Unit
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(
+            // A real die face: pips, not a number in a box.
+            Canvas(
                 Modifier
-                    .size(64.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(CardBg.copy(alpha = 0.9f))
-                    .border(1.dp, Mint.copy(alpha = 0.4f), RoundedCornerShape(16.dp)),
-                contentAlignment = Alignment.Center
+                    .size(66.dp)
+                    .clip(RoundedCornerShape(14.dp))
             ) {
-                Text(
-                    if (roll in 1..6) "$roll" else "–",
-                    style = Type.display,
-                    color = if (roll in 1..6) Mint else Muted
+                val face = if (roll in 1..6) roll else 0
+                drawRoundRect(
+                    color = Color(0xFFEFEAF8),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.minDimension * 0.22f)
                 )
+                drawRoundRect(
+                    color = Color(0xFF2A2438),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.minDimension * 0.22f),
+                    style = Stroke(width = 2.5f)
+                )
+                val w = size.width
+                val r = w * 0.085f
+                val near = w * 0.28f
+                val far = w * 0.72f
+                val pip = Color(0xFF120E1F)
+                val spots = when (face) {
+                    1 -> listOf(0.5f to 0.5f)
+                    2 -> listOf(0.28f to 0.28f, 0.72f to 0.72f)
+                    3 -> listOf(0.28f to 0.28f, 0.5f to 0.5f, 0.72f to 0.72f)
+                    4 -> listOf(0.28f to 0.28f, 0.72f to 0.28f, 0.28f to 0.72f, 0.72f to 0.72f)
+                    5 -> listOf(0.28f to 0.28f, 0.72f to 0.28f, 0.5f to 0.5f, 0.28f to 0.72f, 0.72f to 0.72f)
+                    6 -> listOf(0.28f to 0.28f, 0.72f to 0.28f, 0.28f to 0.5f, 0.72f to 0.5f, 0.28f to 0.72f, 0.72f to 0.72f)
+                    else -> emptyList()
+                }
+                if (spots.isEmpty()) {
+                    drawCircle(pip.copy(alpha = 0.35f), r * 0.8f, Offset(w / 2f, w / 2f))
+                } else {
+                    spots.forEach { (fx, fy) -> drawCircle(pip, r, Offset(w * fx, w * fy)) }
+                }
             }
             Spacer(Modifier.size(12.dp))
             TiltCard(
