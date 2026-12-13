@@ -161,7 +161,7 @@ fun PlayzoApp(vm: AppViewModel) {
                             room = r,
                             myUid = vm.myUid,
                             lang = lang,
-                            onStart = vm::startGame,
+                            onStart = { vm.startGame(); vm.clearCountdown() },
                             onLeave = vm::leave,
                             onPickGame = vm::setRoomGame,
                             onReady = vm::setReady,
