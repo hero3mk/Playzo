@@ -251,10 +251,18 @@ class LudoLogicTest {
         for (safe in LudoLogic.SAFE) {
             val mine = Math.floorMod(safe - LudoLogic.STARTS[0], LudoLogic.TRACK)
             val theirs = Math.floorMod(safe - LudoLogic.STARTS[1], LudoLogic.TRACK)
-            // seat 0 sits one cell short of the safe cell, so a roll of one lands on it
-            val all = mapOf(0 to listOf(mine - 1, H, H, H), 1 to listOf(theirs, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE))
-            assertEquals("safe $safe", listOf(0), LudoLogic.legalFor(0, 1, all))
-            assertTrue("safe $safe", LudoLogic.captured(0, mine, all).isEmpty())
+            val theirsRow = listOf(theirs, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE)
+            if (mine == 0) {
+                // a colour's own start cell is only reachable on a six out of the yard
+                val all = mapOf(0 to List(LudoLogic.TOKENS) { LudoLogic.BASE }, 1 to theirsRow)
+                assertTrue("safe $safe", LudoLogic.legalFor(0, 6, all).isNotEmpty())
+                assertTrue("safe $safe", LudoLogic.captured(0, 0, all).isEmpty())
+            } else {
+                // seat 0 sits one cell short of the safe cell, so a roll of one lands on it
+                val all = mapOf(0 to listOf(mine - 1, H, H, H), 1 to theirsRow)
+                assertEquals("safe $safe", listOf(0), LudoLogic.legalFor(0, 1, all))
+                assertTrue("safe $safe", LudoLogic.captured(0, mine, all).isEmpty())
+            }
         }
     }
 
