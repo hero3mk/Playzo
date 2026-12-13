@@ -383,7 +383,10 @@ fun PlayzoApp(vm: AppViewModel) {
                     myUid = vm.myUid,
                     ar = lang == "ar",
                     barVisible = barVisible,
-                    onSend = vm::sendChat
+                    onSend = vm::sendChat,
+                    // In a room the start controls are pinned along the bottom, so the chat chip
+                    // is lifted above them and never covers the game list.
+                    lift = if (overlay == "lobby") 190.dp else 0.dp
                 )
             }
         }

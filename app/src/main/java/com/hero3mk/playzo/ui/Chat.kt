@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hero3mk.playzo.Room
@@ -45,7 +46,12 @@ fun RoomChatOverlay(
     myUid: String?,
     ar: Boolean,
     barVisible: Boolean,
-    onSend: (String) -> Unit
+    onSend: (String) -> Unit,
+    /**
+     * How far the chip sits above the bottom edge. The room screen pins its own start controls
+     * down there, so it lifts the chip clear of them instead of letting it sit on top.
+     */
+    lift: Dp = 0.dp
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
@@ -55,7 +61,7 @@ fun RoomChatOverlay(
         Column(
             Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 16.dp, bottom = if (barVisible) 118.dp else 26.dp),
+                .padding(end = 16.dp, bottom = (if (barVisible) 118.dp else 26.dp) + lift),
             horizontalAlignment = Alignment.End
         ) {
             if (open) {
