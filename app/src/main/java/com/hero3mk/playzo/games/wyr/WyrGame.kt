@@ -1,5 +1,7 @@
 package com.hero3mk.playzo.games.wyr
 
+import com.hero3mk.playzo.ui.a
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement

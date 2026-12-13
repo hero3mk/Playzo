@@ -1,5 +1,7 @@
 package com.hero3mk.playzo.games.mafia
 
+import com.hero3mk.playzo.ui.a
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
