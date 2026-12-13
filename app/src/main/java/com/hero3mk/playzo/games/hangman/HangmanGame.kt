@@ -58,7 +58,9 @@ object HangmanGame : PlayzoGame {
         category = GameCategory.Words,
         minPlayers = 2,
         maxPlayers = 4,
-        accent = Mint
+        accent = Mint,
+        rulesAr = listOf("صاحب الروم بيختار كلمة، وإنت بتخمّن حرف حرف.", "٦ حروف غلط وتخرج من الجولة.", "اللي يخلّص الكلمة الأول يكسب."),
+        rulesEn = listOf("The host picks a word and you guess it letter by letter.", "Six wrong letters and you are out.", "First to finish the word wins.")
     )
 
     @Composable
@@ -98,7 +100,9 @@ object HangmanGame : PlayzoGame {
                 word.isBlank() -> if (ar) "صاحب الروم بيختار كلمة" else "The host is picking a word"
                 else -> if (ar) "٦ غلطات وتخرج" else "Six wrong letters and you are out"
             },
-            onExit = vm::leave
+            onExit = vm::leave,
+            accent = info.accent,
+            rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             PlayerBar(room.ordered(), myUid, null)
             Spacer(Modifier.height(14.dp))
@@ -187,7 +191,9 @@ object HangmanGame : PlayzoGame {
         GameShell(
             title = if (ar) "المشنقة" else "Hangman",
             subtitle = if (ar) "كلمة عشوائية · ٦ غلطات" else "A random word · six mistakes",
-            onExit = onExit
+            onExit = onExit,
+            accent = info.accent,
+            rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             GlassCard(Modifier.fillMaxWidth()) {
                 Column(

@@ -56,7 +56,9 @@ object WyrGame : PlayzoGame {
         category = GameCategory.Social,
         minPlayers = 2,
         maxPlayers = 8,
-        accent = NeonPurple
+        accent = NeonPurple,
+        rulesAr = listOf("سؤال واختيارين، وكل واحد يختار في السر.", "الأقلية هي اللي بتاخد النقطة، مش الأغلبية.", "تعادل الأصوات أو اتفاق الكل مش بيدي نقط لحد."),
+        rulesEn = listOf("One question, two answers, and everyone picks in secret.", "The minority takes the point, not the majority.", "A tie or a unanimous room scores nobody.")
     )
 
     @Composable
@@ -102,7 +104,9 @@ object WyrGame : PlayzoGame {
         GameShell(
             title = if (ar) "تختار إيه" else "Would You Rather",
             subtitle = if (ar) "جولة $round من $rounds" else "Round $round of $rounds",
-            onExit = vm::leave
+            onExit = vm::leave,
+            accent = info.accent,
+            rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             PlayerBar(players, myUid, null)
             Spacer(Modifier.height(12.dp))
@@ -185,7 +189,9 @@ object WyrGame : PlayzoGame {
             title = if (ar) "تختار إيه" else "Would You Rather",
             subtitle = if (done) (if (ar) "خلصت" else "Match over")
             else if (ar) "جولة $round من $rounds · إنت $mine والموبايل $phone" else "Round $round of $rounds · you $mine, phone $phone",
-            onExit = onExit
+            onExit = onExit,
+            accent = info.accent,
+            rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             if (done) {
                 GameResult(

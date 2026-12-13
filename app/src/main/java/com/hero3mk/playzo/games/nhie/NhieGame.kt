@@ -54,7 +54,9 @@ object NhieGame : PlayzoGame {
         category = GameCategory.Party,
         minPlayers = 2,
         maxPlayers = 8,
-        accent = NeonPurple
+        accent = NeonPurple,
+        rulesAr = listOf("جملة بتظهر على الشاشة، وكل واحد يقول عملها ولا لأ.", "الإجابات بتظهر مع بعض لما الكل يجاوب.", "اللي عمل أكتر حاجات في الآخر يكسب."),
+        rulesEn = listOf("One statement at a time, and everyone answers honestly.", "Answers reveal together once everyone has voted.", "Whoever has done the most things wins.")
     )
 
     @Composable
@@ -83,7 +85,9 @@ object NhieGame : PlayzoGame {
             title = if (ar) "أنا عمري ما" else "Never Have I Ever",
             subtitle = if (room.phase == "result") (if (ar) "خلصت" else "Round over")
             else if (ar) "جملة $round من $rounds" else "Statement $round of $rounds",
-            onExit = vm::leave
+            onExit = vm::leave,
+            accent = info.accent,
+            rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             PlayerBar(players, myUid, null)
             Spacer(Modifier.height(12.dp))
@@ -170,7 +174,9 @@ object NhieGame : PlayzoGame {
             title = if (ar) "أنا عمري ما" else "Never Have I Ever",
             subtitle = if (done) (if (ar) "خلصت" else "Done")
             else if (ar) "$round من $total · $yes عملتها" else "$round of $total · $yes done",
-            onExit = onExit
+            onExit = onExit,
+            accent = info.accent,
+            rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             if (done) {
                 GameResult(

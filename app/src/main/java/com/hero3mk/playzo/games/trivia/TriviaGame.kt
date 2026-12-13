@@ -56,7 +56,9 @@ object TriviaGame : PlayzoGame {
         category = GameCategory.Quiz,
         minPlayers = 2,
         maxPlayers = 8,
-        accent = Cyan
+        accent = Cyan,
+        rulesAr = listOf("٥ أسئلة، ٤ اختيارات لكل سؤال.", "كل واحد بيختار إجابة واحدة، والإجابة بتظهر لما الكل يجاوب.", "أكتر واحد يجيب إجابات صح يكسب."),
+        rulesEn = listOf("Five questions with four choices each.", "Everyone answers, and the right one shows once all are in.", "Most correct answers wins.")
     )
 
     @Composable
@@ -131,7 +133,9 @@ object TriviaGame : PlayzoGame {
             title = if (ar) "أسئلة" else "Trivia Quiz",
             subtitle = if (room.phase == "result") (if (ar) "خلصت" else "Match over")
             else if (ar) "سؤال $round من $rounds" else "Question $round of $rounds",
-            onExit = vm::leave
+            onExit = vm::leave,
+            accent = info.accent,
+            rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             PlayerBar(players, myUid, null)
             Spacer(Modifier.height(12.dp))
@@ -214,7 +218,9 @@ object TriviaGame : PlayzoGame {
             title = if (ar) "أسئلة" else "Trivia Quiz",
             subtitle = if (done) (if (ar) "خلصت" else "Round over")
             else if (ar) "سؤال $round من $total · $score صح" else "Question $round of $total · $score right",
-            onExit = onExit
+            onExit = onExit,
+            accent = info.accent,
+            rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             if (done) {
                 GameResult(

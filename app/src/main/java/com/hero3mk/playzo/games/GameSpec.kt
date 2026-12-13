@@ -37,7 +37,10 @@ data class GameInfo(
     val maxPlayers: Int,
     val accent: Color = Cyan,
     /** True once the game is really playable. Only these appear in the library. */
-    val ready: Boolean = true
+    val ready: Boolean = true,
+    /** Short rules shown inside the game, in the player's language. */
+    val rulesAr: List<String> = emptyList(),
+    val rulesEn: List<String> = emptyList()
 )
 
 interface PlayzoGame {

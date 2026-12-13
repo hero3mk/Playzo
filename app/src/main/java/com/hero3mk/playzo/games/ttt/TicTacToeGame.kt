@@ -62,7 +62,9 @@ object TicTacToeGame : PlayzoGame {
         category = GameCategory.Classic,
         minPlayers = 2,
         maxPlayers = 2,
-        accent = Cyan
+        accent = Cyan,
+        rulesAr = listOf("الدور بالتبادل، إنت X والتاني O.", "أول واحد يكمّل ٣ في صف أو عمود أو قطر يكسب.", "لو اتملت التسع خانات ومحدش كسب، تعادل."),
+        rulesEn = listOf("Turns alternate, you are X and they are O.", "First to fill three in a row, column or diagonal wins.", "If the board fills with no line, it is a draw.")
     )
 
     private fun moves(p: Player?): List<Int> =
@@ -98,7 +100,9 @@ object TicTacToeGame : PlayzoGame {
                 myTurn -> if (ar) "دورك" else "Your turn"
                 else -> if (ar) "استنى التاني" else "Waiting for the other player"
             },
-            onExit = vm::leave
+            onExit = vm::leave,
+            accent = info.accent,
+            rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             PlayerBar(room.ordered(), myUid, if (turn == 1) p0?.uid else p1?.uid)
             Spacer(Modifier.height(16.dp))
@@ -171,7 +175,9 @@ object TicTacToeGame : PlayzoGame {
         GameShell(
             title = if (ar) "إكس أو" else "Tic Tac Toe",
             subtitle = if (ar) "ضد التليفون · إنت X" else "Against the phone · you are X",
-            onExit = onExit
+            onExit = onExit,
+            accent = info.accent,
+            rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 GlassCard(Modifier.weight(1f)) {

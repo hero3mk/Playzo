@@ -56,7 +56,9 @@ object RpsGame : PlayzoGame {
         category = GameCategory.Classic,
         minPlayers = 2,
         maxPlayers = 2,
-        accent = Mint
+        accent = Mint,
+        rulesAr = listOf("٣ جولات، وكل واحد يختار في السر.", "الحجر يكسر المقص، المقص يقص الورقة، الورقة تغطي الحجر.", "أكتر واحد يكسب جولات يكسب الماتش."),
+        rulesEn = listOf("Three rounds, and each pick stays secret until both are in.", "Rock beats scissors, scissors beats paper, paper beats rock.", "Whoever wins more rounds takes the match.")
     )
 
     private fun glyph(pick: String, ar: Boolean): String = when (pick) {
@@ -97,7 +99,9 @@ object RpsGame : PlayzoGame {
         GameShell(
             title = if (ar) "حجر ورقة مقص" else "Rock Paper Scissors",
             subtitle = if (ar) "الجولة $round من $ROUNDS" else "Round $round of $ROUNDS",
-            onExit = vm::leave
+            onExit = vm::leave,
+            accent = info.accent,
+            rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             PlayerBar(room.ordered(), myUid, null)
             Spacer(Modifier.height(14.dp))
@@ -177,7 +181,9 @@ object RpsGame : PlayzoGame {
             title = if (ar) "حجر ورقة مقص" else "Rock Paper Scissors",
             subtitle = if (done) (if (ar) "خلصت" else "Match over")
             else if (ar) "الجولة $round من $ROUNDS" else "Round $round of $ROUNDS",
-            onExit = onExit
+            onExit = onExit,
+            accent = info.accent,
+            rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             GlassCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {

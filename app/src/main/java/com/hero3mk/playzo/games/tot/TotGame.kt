@@ -56,7 +56,9 @@ object TotGame : PlayzoGame {
         category = GameCategory.Party,
         minPlayers = 2,
         maxPlayers = 8,
-        accent = Mint
+        accent = Mint,
+        rulesAr = listOf("اختيار سريع بين حاجتين كل جولة.", "النقطة للجهة اللي معظم الروم اختارتها.", "تعادل الأصوات مش بيدي نقط لحد."),
+        rulesEn = listOf("A quick pick between two things each round.", "The point goes to the side most of the room chose.", "A tie scores nobody.")
     )
 
     @Composable
@@ -106,7 +108,9 @@ object TotGame : PlayzoGame {
             title = if (ar) "ده ولا ده" else "This or That",
             subtitle = if (room.phase == "result") (if (ar) "خلصت" else "Round over")
             else if (ar) "جولة $round من $rounds" else "Round $round of $rounds",
-            onExit = vm::leave
+            onExit = vm::leave,
+            accent = info.accent,
+            rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             PlayerBar(players, myUid, null)
             Spacer(Modifier.height(12.dp))
@@ -174,7 +178,9 @@ object TotGame : PlayzoGame {
             title = if (ar) "ده ولا ده" else "This or That",
             subtitle = if (done) (if (ar) "خلصت" else "Match over")
             else if (ar) "$round من $total · إنت $mine والموبايل $phone" else "$round of $total · you $mine, phone $phone",
-            onExit = onExit
+            onExit = onExit,
+            accent = info.accent,
+            rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             if (done) {
                 GameResult(

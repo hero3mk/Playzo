@@ -56,7 +56,9 @@ object TodGame : PlayzoGame {
         category = GameCategory.Party,
         minPlayers = 2,
         maxPlayers = 8,
-        accent = NeonPurple
+        accent = NeonPurple,
+        rulesAr = listOf("الدور بيلف على اللاعبين بالترتيب.", "اللي عليه الدور يختار صراحة أو تحدي.", "الموبايل بيدّي السؤال أو التحدي، وبعد ما تخلص الدور بيعدّي."),
+        rulesEn = listOf("Turns go round the room in order.", "The player whose turn it is picks truth or dare.", "The phone sets the question, and done passes the turn.")
     )
 
     @Composable
@@ -112,7 +114,9 @@ object TodGame : PlayzoGame {
                 mineTurn -> if (ar) "دورك إنت" else "Your turn"
                 else -> if (ar) "دور ${current.name}" else "${current.name}'s turn"
             },
-            onExit = vm::leave
+            onExit = vm::leave,
+            accent = info.accent,
+            rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             PlayerBar(players, myUid, current?.uid)
             Spacer(Modifier.height(14.dp))
@@ -207,7 +211,9 @@ object TodGame : PlayzoGame {
         GameShell(
             title = if (ar) "صراحة أو تحدي" else "Truth or Dare",
             subtitle = if (ar) "الدور على اللاعب ${turnSeat + 1}" else "Player ${turnSeat + 1}'s turn",
-            onExit = onExit
+            onExit = onExit,
+            accent = info.accent,
+            rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             GlassCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {

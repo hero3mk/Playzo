@@ -57,7 +57,9 @@ object ConnectFourGame : PlayzoGame {
         category = GameCategory.Classic,
         minPlayers = 2,
         maxPlayers = 2,
-        accent = NeonPurple
+        accent = NeonPurple,
+        rulesAr = listOf("اختار عمود، القرص بينزل لآخر خانة فاضية فيه.", "أول واحد يوصّل ٤ أقراص في صف أو عمود أو قطر يكسب.", "لو اتملت اللوحة ومحدش كسب، تعادل."),
+        rulesEn = listOf("Pick a column and your disc drops to the lowest free slot.", "First to line up four in any direction wins.", "If the board fills with no line, it is a draw.")
     )
 
     private fun moves(p: Player?): List<Int> =
@@ -92,7 +94,9 @@ object ConnectFourGame : PlayzoGame {
                 myTurn -> if (ar) "دورك" else "Your turn"
                 else -> if (ar) "استنى التاني" else "Waiting for the other player"
             },
-            onExit = vm::leave
+            onExit = vm::leave,
+            accent = info.accent,
+            rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             PlayerBar(room.ordered(), myUid, if (turn == 1) p0?.uid else p1?.uid)
             Spacer(Modifier.height(14.dp))
@@ -155,7 +159,9 @@ object ConnectFourGame : PlayzoGame {
         GameShell(
             title = if (ar) "أربعة في صف" else "Connect Four",
             subtitle = if (ar) "ضد التليفون · إنت الأول" else "Against the phone · you start",
-            onExit = onExit
+            onExit = onExit,
+            accent = info.accent,
+            rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 GlassCard(Modifier.weight(1f)) {

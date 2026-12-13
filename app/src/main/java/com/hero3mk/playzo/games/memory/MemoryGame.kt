@@ -59,7 +59,9 @@ object MemoryGame : PlayzoGame {
         category = GameCategory.Classic,
         minPlayers = 2,
         maxPlayers = 4,
-        accent = Cyan
+        accent = Cyan,
+        rulesAr = listOf("اقلب كرتين في دورك.", "لو الكرتين زي بعض، بيقوا مكشوفين وتاخد زوج.", "اللي يجمع أكتر أزواج يكسب."),
+        rulesEn = listOf("Flip two cards on your turn.", "A matching pair stays face up and scores you a point.", "Most pairs when the board clears wins.")
     )
 
     @Composable
@@ -158,7 +160,9 @@ object MemoryGame : PlayzoGame {
                 turn == mySeat -> if (ar) "دورك" else "Your turn"
                 else -> if (ar) "دور ${players.getOrNull(turn)?.name ?: ""}" else "${players.getOrNull(turn)?.name ?: ""}'s turn"
             },
-            onExit = vm::leave
+            onExit = vm::leave,
+            accent = info.accent,
+            rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             PlayerBar(players, myUid, players.getOrNull(turn)?.uid)
             Spacer(Modifier.height(12.dp))
@@ -236,7 +240,9 @@ object MemoryGame : PlayzoGame {
             subtitle = if (state.done) (if (ar) "خلصت" else "Board cleared")
             else if (ar) "إنت ${state.score(0)} · الموبايل ${state.score(1)}"
             else "You ${state.score(0)} · Phone ${state.score(1)}",
-            onExit = onExit
+            onExit = onExit,
+            accent = info.accent,
+            rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             GlassCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(12.dp)) {

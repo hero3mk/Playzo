@@ -61,7 +61,9 @@ object ScrambleGame : PlayzoGame {
         category = GameCategory.Words,
         minPlayers = 2,
         maxPlayers = 4,
-        accent = NeonPurple
+        accent = NeonPurple,
+        rulesAr = listOf("الحروف مبعترة، اكتب الكلمة الصح.", "أول واحد يبعت الإجابة الصح ياخد الجولة.", "الإجابة مش بتفرق بين حروف كبيرة وصغيرة."),
+        rulesEn = listOf("The letters are shuffled; type the word you think it is.", "First correct answer takes the round.", "Case and spaces do not matter.")
     )
 
     @Composable
@@ -119,7 +121,9 @@ object ScrambleGame : PlayzoGame {
                 answer.isBlank() -> if (ar) "بنجهز كلمة" else "Picking a word"
                 else -> if (ar) "أول إجابة صح تاخد الجولة" else "First correct answer wins"
             },
-            onExit = vm::leave
+            onExit = vm::leave,
+            accent = info.accent,
+            rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             PlayerBar(players, myUid, null)
             Spacer(Modifier.height(12.dp))
@@ -210,7 +214,9 @@ object ScrambleGame : PlayzoGame {
         GameShell(
             title = if (ar) "الكلمة المبعترة" else "Word Scramble",
             subtitle = if (ar) "جولة $round من $rounds · $score نقطة" else "Round $round of $rounds · $score points",
-            onExit = onExit
+            onExit = onExit,
+            accent = info.accent,
+            rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             if (round > rounds) {
                 GameResult(

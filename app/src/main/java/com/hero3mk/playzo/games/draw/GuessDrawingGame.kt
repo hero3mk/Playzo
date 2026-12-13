@@ -70,7 +70,9 @@ object GuessDrawingGame : PlayzoGame {
         category = GameCategory.Drawing,
         minPlayers = 2,
         maxPlayers = 8,
-        accent = Cyan
+        accent = Cyan,
+        rulesAr = listOf("صاحب الروم بيرسم كلمة على الشاشة.", "الباقي بيخمّنوا في السر، وأول إجابة صح تاخد الجولة.", "الرسم بيتنقل لكل الأجهزة stroke بشرة."),
+        rulesEn = listOf("The host draws a word on the board.", "Everyone else guesses in secret; the first correct answer wins.", "Strokes travel to every phone as they are drawn.")
     )
 
     @Composable
@@ -164,7 +166,9 @@ object GuessDrawingGame : PlayzoGame {
                 isHost -> if (ar) "إنت اللي بترسم: $word" else "You are drawing: $word"
                 else -> if (ar) "الكلمة ${word.length} حروف" else "${word.length} letters"
             },
-            onExit = vm::leave
+            onExit = vm::leave,
+            accent = info.accent,
+            rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             PlayerBar(players, myUid, null)
             Spacer(Modifier.height(12.dp))
@@ -289,7 +293,9 @@ object GuessDrawingGame : PlayzoGame {
             title = if (ar) "ارسم وخمّن" else "Guess the Drawing",
             subtitle = if (done) (if (ar) "خلصت" else "Match over")
             else if (ar) "جولة $round من $rounds · $score صح" else "Round $round of $rounds · $score right",
-            onExit = onExit
+            onExit = onExit,
+            accent = info.accent,
+            rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             if (done) {
                 GameResult(
