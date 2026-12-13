@@ -544,15 +544,12 @@ object LudoGame : PlayzoGame {
             players.take(4).forEachIndexed { seat, p ->
                 // The header sits in the corner its own yard was drawn in, so it turns with
                 // the board while its text stays upright.
-                val home = when (seat) {
-                    1 -> 9 to 0
-                    2 -> 9 to 9
-                    3 -> 0 to 9
-                    else -> 0 to 0
-                }
-                val at = turned(home, rot)
-                val left = at.first.toFloat()
-                val top = if (at.second == 9) 14f else 0f
+                val ox = if (seat == 1 || seat == 2) 9 else 0
+                val oy = if (seat == 2 || seat == 3) 9 else 0
+                // The whole six-cell block turns, so its new top left is the smallest corner.
+                val block = listOf(0 to 0, 5 to 0, 0 to 5, 5 to 5).map { turned(it, rot) }
+                val left = (ox + block.minOf { it.first }).toFloat()
+                val top = if (oy + block.minOf { it.second } >= 9) 14f else 0f
                 val look = looks[p.uid]
                 val turn = state.winner < 0 && state.turn == seat
                 val colour = COLOURS[seat.coerceIn(0, 3)]
