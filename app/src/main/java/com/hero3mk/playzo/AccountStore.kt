@@ -55,6 +55,24 @@ data class FriendRequest(
  */
 class AccountStore(private val rooms: RoomStore) {
 
+    /**
+     * Whatever a node holds, as text. Null for a nested object, which is never a field.
+     * Asking Firebase to convert a value to a type it is not throws, and an exception thrown
+     * inside a listener takes the app down with it, so nothing here ever converts.
+     */
+    private fun str(v: Any?): String? = when (v) {
+        null -> null
+        is String -> v
+        is Long -> v.toString()
+        is Int -> v.toString()
+        is Double -> v.toString()
+        is Boolean -> v.toString()
+        else -> null
+    }
+
+    private fun num(v: Any?, def: Long = 0L): Long = str(v)?.toLongOrNull() ?: def
+
+
     private val db: FirebaseDatabase? get() = rooms.database
     private val uid: String? get() = rooms.uid
 
@@ -194,7 +212,7 @@ class AccountStore(private val rooms: RoomStore) {
         val r = ref("$path/$key") ?: return onDone("offline")
         r.runTransaction(object : Transaction.Handler {
             override fun doTransaction(data: MutableData): Transaction.Result {
-                val owner = data.getValue(String::class.java)
+                val owner = str(data.value)
                 if (owner == null || owner == me) {
                     data.value = me
                     return Transaction.success(data)
@@ -222,7 +240,7 @@ class AccountStore(private val rooms: RoomStore) {
         val path = if (v.startsWith("PZ-", ignoreCase = true)) "pids/${v.uppercase()}" else "usernames/${v.lowercase()}"
         ref(path)?.addListenerForSingleValueEvent(object : ValueEventListener {
             override fun onDataChange(s: DataSnapshot) {
-                onDone(s.getValue(String::class.java))
+                onDone(str(s.value))
             }
 
             override fun onCancelled(error: DatabaseError) {
@@ -323,22 +341,22 @@ class AccountStore(private val rooms: RoomStore) {
                 val games = HashMap<String, Int>()
                 s.child("perGame").children.forEach { g ->
                     val id = g.key
-                    if (id != null) games[id] = g.child("wins").getValue(Long::class.java)?.toInt() ?: 0
+                    if (id != null) games[id] = num(g.child("wins").value, 0.toLong()).toInt()
                 }
                 friendMap[other] = f.copy(
-                    name = s.child("username").getValue(String::class.java) ?: f.name,
-                    pid = s.child("pid").getValue(String::class.java) ?: f.pid,
-                    xp = s.child("xp").getValue(Long::class.java)?.toInt() ?: f.xp,
-                    wins = s.child("wins").getValue(Long::class.java)?.toInt() ?: f.wins,
-                    matches = s.child("matches").getValue(Long::class.java)?.toInt() ?: f.matches,
-                    points = s.child("points").getValue(Long::class.java)?.toInt() ?: f.points,
-                    avatar = s.child("avatar").getValue(Long::class.java)?.toInt() ?: f.avatar,
-                    color = s.child("color").getValue(Long::class.java)?.toInt() ?: f.color,
-                    frame = s.child("frame").getValue(Long::class.java)?.toInt() ?: f.frame,
-                    banner = s.child("banner").getValue(Long::class.java)?.toInt() ?: f.banner,
+                    name = str(s.child("username").value) ?: f.name,
+                    pid = str(s.child("pid").value) ?: f.pid,
+                    xp = num(s.child("xp").value, f.xp.toLong()).toInt(),
+                    wins = num(s.child("wins").value, f.wins.toLong()).toInt(),
+                    matches = num(s.child("matches").value, f.matches.toLong()).toInt(),
+                    points = num(s.child("points").value, f.points.toLong()).toInt(),
+                    avatar = num(s.child("avatar").value, f.avatar.toLong()).toInt(),
+                    color = num(s.child("color").value, f.color.toLong()).toInt(),
+                    frame = num(s.child("frame").value, f.frame.toLong()).toInt(),
+                    banner = num(s.child("banner").value, f.banner.toLong()).toInt(),
                     perGame = games,
-                    photo = s.child("photo").getValue(String::class.java) ?: f.photo,
-                    bannerPhoto = s.child("bannerPhoto").getValue(String::class.java) ?: f.bannerPhoto
+                    photo = str(s.child("photo").value) ?: f.photo,
+                    bannerPhoto = str(s.child("bannerPhoto").value) ?: f.bannerPhoto
                 )
                 pushFriend()
             }
@@ -352,10 +370,10 @@ class AccountStore(private val rooms: RoomStore) {
             override fun onDataChange(s: DataSnapshot) {
                 val f = friendMap[other] ?: return
                 friendMap[other] = f.copy(
-                    online = s.child("online").getValue(Boolean::class.java) ?: false,
-                    game = s.child("game").getValue(String::class.java) ?: "",
-                    room = s.child("room").getValue(String::class.java) ?: "",
-                    locked = s.child("locked").getValue(Boolean::class.java) ?: false
+                    online = (str(s.child("online").value) == "true"),
+                    game = str(s.child("game").value) ?: "",
+                    room = str(s.child("room").value) ?: "",
+                    locked = (str(s.child("locked").value) == "true")
                 )
                 pushFriend()
             }
@@ -392,14 +410,14 @@ class AccountStore(private val rooms: RoomStore) {
                 val invites = ArrayList<Invite>()
                 val items = s.children.mapNotNull { c ->
                     val from = c.key ?: return@mapNotNull null
-                    val at = c.child("at").getValue(Long::class.java) ?: 0L
-                    if (c.child("kind").getValue(String::class.java) == "invite") {
+                    val at = num(c.child("at").value)
+                    if (str(c.child("kind").value) == "invite") {
                         invites.add(
                             Invite(
                                 from,
                                 "",
-                                c.child("code").getValue(String::class.java) ?: "",
-                                c.child("game").getValue(String::class.java) ?: "",
+                                str(c.child("code").value) ?: "",
+                                str(c.child("game").value) ?: "",
                                 at
                             )
                         )
@@ -420,8 +438,8 @@ class AccountStore(private val rooms: RoomStore) {
                         override fun onDataChange(p: DataSnapshot) {
                             out.add(
                                 item.copy(
-                                    name = p.child("username").getValue(String::class.java) ?: "?",
-                                    pid = p.child("pid").getValue(String::class.java) ?: ""
+                                    name = str(p.child("username").value) ?: "?",
+                                    pid = str(p.child("pid").value) ?: ""
                                 )
                             )
                             left--
