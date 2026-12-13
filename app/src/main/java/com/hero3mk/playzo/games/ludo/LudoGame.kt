@@ -256,7 +256,8 @@ object LudoGame : PlayzoGame {
                         vm.backToLobby()
                     },
                     onExit = vm::leave,
-                    ar = ar
+                    ar = ar,
+                    style = "tokens"
                 )
             } else {
                 Board(
@@ -322,7 +323,8 @@ object LudoGame : PlayzoGame {
                         roll = 0
                     },
                     onExit = onExit,
-                    ar = ar
+                    ar = ar,
+                    style = "tokens"
                 )
             } else {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

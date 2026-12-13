@@ -262,7 +262,8 @@ object CardGame : PlayzoGame {
                         vm.backToLobby()
                     },
                     onExit = vm::leave,
-                    ar = ar
+                    ar = ar,
+                    style = "cards"
                 )
             } else if (room.letter.isBlank() || mySeat < 0) {
                 WaitLine(if (ar) "لحظة…" else "One moment…")
@@ -365,7 +366,8 @@ object CardGame : PlayzoGame {
                         seed = Random.nextInt(1000, 999999)
                     },
                     onExit = onExit,
-                    ar = ar
+                    ar = ar,
+                    style = "cards"
                 )
             } else {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

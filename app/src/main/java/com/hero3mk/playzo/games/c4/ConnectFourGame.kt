@@ -115,7 +115,8 @@ object ConnectFourGame : PlayzoGame {
                     canRematch = isHost,
                     onRematch = vm::backToLobby,
                     onExit = vm::leave,
-            ar = ar
+            ar = ar,
+            style = "discs"
         )
             } else {
                 C4Board(board, myTurn) { col ->
@@ -195,7 +196,8 @@ object ConnectFourGame : PlayzoGame {
                         round += 1
                     },
                     onExit = onExit,
-            ar = ar
+            ar = ar,
+            style = "discs"
         )
             } else {
                 C4Board(board, !thinking) { col ->

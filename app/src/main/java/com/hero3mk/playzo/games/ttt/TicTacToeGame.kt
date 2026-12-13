@@ -128,7 +128,8 @@ object TicTacToeGame : PlayzoGame {
                     canRematch = isHost,
                     onRematch = vm::backToLobby,
                     onExit = vm::leave,
-            ar = ar
+            ar = ar,
+            style = "line"
         )
             } else {
                 TttBoard(board, TicTacToeLogic.winningCells(board), myTurn) { cell ->
@@ -212,7 +213,8 @@ object TicTacToeGame : PlayzoGame {
                         round += 1
                     },
                     onExit = onExit,
-            ar = ar
+            ar = ar,
+            style = "line"
         )
             } else {
                 TttBoard(board, TicTacToeLogic.winningCells(board), !thinking) { cell ->

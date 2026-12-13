@@ -182,7 +182,8 @@ object GuessDrawingGame : PlayzoGame {
                     canRematch = isHost,
                     onRematch = vm::backToLobby,
                     onExit = vm::leave,
-            ar = ar
+            ar = ar,
+            style = "brush"
         )
             } else {
                 GlassCard(Modifier.fillMaxWidth()) {
@@ -306,7 +307,8 @@ object GuessDrawingGame : PlayzoGame {
                     canRematch = true,
                     onRematch = { round = 1; score = 0; chosen = ""; seed = 3 },
                     onExit = onExit,
-            ar = ar
+            ar = ar,
+            style = "brush"
         )
             } else {
                 GlassCard(Modifier.fillMaxWidth()) {
