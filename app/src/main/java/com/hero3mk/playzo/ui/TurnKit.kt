@@ -83,7 +83,7 @@ fun GameShell(
                 Box(
                     Modifier
                         .clip(RoundedCornerShape(50))
-                        .background(if (left <= 10L) Rose.copy(alpha = 0.22f) else accent.copy(alpha = 0.16f))
+                        .background(if (left <= 10L) Rose.a(0.22f) else accent.a(0.16f))
                         .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
                     Text(
@@ -99,7 +99,7 @@ fun GameShell(
                 Box(
                     Modifier
                         .clip(RoundedCornerShape(50))
-                        .background(CardBg.copy(alpha = 0.6f))
+                        .background(CardBg.a(0.6f))
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
@@ -117,7 +117,7 @@ fun GameShell(
         Text(subtitle, style = Type.caption, color = Muted)
         if (showRules && rules.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
-            GlassCard(Modifier.fillMaxWidth(), tint = accent.copy(alpha = 0.10f)) {
+            GlassCard(Modifier.fillMaxWidth(), tint = accent.a(0.10f)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
                     rules.forEach { line ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
@@ -150,7 +150,7 @@ fun PlayerBar(players: List<Player>, myUid: String?, activeUid: String?) {
                     .weight(1f)
                     .clip(RoundedCornerShape(16.dp))
                     .background(
-                        if (active) Purple.copy(alpha = 0.22f) else CardBg.copy(alpha = 0.55f)
+                        if (active) Purple.a(0.22f) else CardBg.a(0.55f)
                     )
                     .padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -193,7 +193,7 @@ fun GameResult(
     Box(Modifier.fillMaxWidth()) {
         Victory(style, accent, Modifier.fillMaxWidth().height(220.dp))
         Column(Modifier.fillMaxWidth()) {
-            GlassCard(Modifier.fillMaxWidth(), tint = accent.copy(alpha = 0.12f)) {
+            GlassCard(Modifier.fillMaxWidth(), tint = accent.a(0.12f)) {
                 Column(
                     Modifier
                         .fillMaxWidth()
@@ -220,7 +220,7 @@ fun GameResult(
             Button(
                 onClick = onExit,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = CardBg.copy(alpha = 0.7f), contentColor = Ink)
+                colors = ButtonDefaults.buttonColors(containerColor = CardBg.a(0.7f), contentColor = Ink)
             ) {
                 Text("←  " + (if (ar) "خروج" else "Exit"), style = Type.title, fontWeight = FontWeight.Black)
             }
@@ -244,7 +244,7 @@ fun LetterKey(letter: String, used: Boolean, accent: Color, onClick: () -> Unit)
     TiltCard(
         modifier = Modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(if (used) CardBg.copy(alpha = 0.35f) else CardBg.copy(alpha = 0.75f)),
+            .background(if (used) CardBg.a(0.35f) else CardBg.a(0.75f)),
         onClick = { if (!used) onClick() },
         tilt = false,
         scaleTo = 0.92f
@@ -253,7 +253,7 @@ fun LetterKey(letter: String, used: Boolean, accent: Color, onClick: () -> Unit)
             Text(
                 letter,
                 style = Type.title,
-                color = if (used) Muted.copy(alpha = 0.5f) else accent
+                color = if (used) Muted.a(0.5f) else accent
             )
         }
     }
@@ -262,4 +262,4 @@ fun LetterKey(letter: String, used: Boolean, accent: Color, onClick: () -> Unit)
 /** Gradient used by every board, so the games feel like one family. */
 internal val Rose = Color(0xFFFF6B8A)
 
-internal val boardBrush: Brush = Brush.verticalGradient(listOf(CardBg.copy(alpha = 0.72f), Bg2.copy(alpha = 0.72f)))
+internal val boardBrush: Brush = Brush.verticalGradient(listOf(CardBg.a(0.72f), Bg2.a(0.72f)))

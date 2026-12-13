@@ -156,8 +156,8 @@ private fun SplashBody(clock: Animatable<Float, *>, seconds: Float, lowEnd: Bool
                 .fillMaxSize()
                 .background(
                     Brush.radialGradient(
-                        0.0f to Purple.copy(alpha = 0.26f),
-                        0.45f to Color(0xFF1B1440).copy(alpha = 0.14f),
+                        0.0f to Purple.a(0.26f),
+                        0.45f to Color(0xFF1B1440).a(0.14f),
                         1.0f to Color.Transparent,
                         center = Offset(0.42f, 0.36f),
                         radius = 820f
@@ -181,7 +181,7 @@ private fun SplashBody(clock: Animatable<Float, *>, seconds: Float, lowEnd: Bool
                 val y = cy + sin(s[0]) * r * 0.95f
                 if (x > 0f && x < size.width && y > 0f && y < size.height) {
                     drawCircle(
-                        color = Color.White.copy(alpha = s[3] * (0.3f + 0.8f * ramp(t, 0f, 0.8f))),
+                        color = Color.White.a(s[3] * (0.3f + 0.8f * ramp(t, 0f, 0.8f))),
                         radius = s[2] * 1.5f,
                         center = Offset(x, y)
                     )
@@ -191,9 +191,9 @@ private fun SplashBody(clock: Animatable<Float, *>, seconds: Float, lowEnd: Bool
             // The gate, closing as the mark lands.
             if (open < 1f) {
                 val a = 1f - open
-                drawCircle(NeonPurple.copy(alpha = a), gate, Offset(cx, cy), style = Stroke(width = 5f))
-                drawCircle(Cyan.copy(alpha = 0.75f * a), gate + 3f, Offset(cx, cy), style = Stroke(width = 1.4f))
-                drawCircle(Magenta.copy(alpha = 0.45f * a), gate - 3f, Offset(cx, cy), style = Stroke(width = 1.2f))
+                drawCircle(NeonPurple.a(a), gate, Offset(cx, cy), style = Stroke(width = 5f))
+                drawCircle(Cyan.a(0.75f * a), gate + 3f, Offset(cx, cy), style = Stroke(width = 1.4f))
+                drawCircle(Magenta.a(0.45f * a), gate - 3f, Offset(cx, cy), style = Stroke(width = 1.2f))
             }
 
             // Impact: one ring and a short spray.
@@ -201,15 +201,15 @@ private fun SplashBody(clock: Animatable<Float, *>, seconds: Float, lowEnd: Bool
             if (e > 0f && e < 1f) {
                 val rr = 150f + 320f * easeOut(e)
                 val a = (1f - e) * (1f - e)
-                drawCircle(Color.White.copy(alpha = 0.5f * a), rr, Offset(cx, cy), style = Stroke(width = 2f + 7f * a))
-                drawCircle(NeonPurple.copy(alpha = 0.3f * a), rr * 0.8f, Offset(cx, cy), style = Stroke(width = 2.5f))
+                drawCircle(Color.White.a(0.5f * a), rr, Offset(cx, cy), style = Stroke(width = 2f + 7f * a))
+                drawCircle(NeonPurple.a(0.3f * a), rr * 0.8f, Offset(cx, cy), style = Stroke(width = 2.5f))
                 val dt = t - 0.62f
                 sparks.forEach { s ->
                     val life = 1f - dt / 0.55f
                     if (life > 0f) {
                         val d = s[1] * 170f * dt
                         drawCircle(
-                            color = Color.White.copy(alpha = 0.9f * life * s[3]),
+                            color = Color.White.a(0.9f * life * s[3]),
                             radius = s[2] * (0.5f + life),
                             center = Offset(cx + cos(s[0]) * d, cy + sin(s[0]) * d * 0.97f)
                         )

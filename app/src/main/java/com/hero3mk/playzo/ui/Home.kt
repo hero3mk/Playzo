@@ -104,7 +104,7 @@ fun HomeScreen(
                     val r = size.minDimension / 2f
                     drawCircle(
                         brush = Brush.radialGradient(
-                            listOf(NeonPurple.copy(alpha = 0.28f), Color.Transparent),
+                            listOf(NeonPurple.a(0.28f), Color.Transparent),
                             center = Offset(r, r),
                             radius = r
                         ),
@@ -124,7 +124,7 @@ fun HomeScreen(
                 Text(
                     if (name.isBlank()) t.tagline else String.format(t.greetingTmpl, name),
                     style = Type.body,
-                    color = if (name.isBlank()) Muted else Ink.copy(alpha = 0.85f)
+                    color = if (name.isBlank()) Muted else Ink.a(0.85f)
                 )
             }
             Spacer(Modifier.weight(1f))
@@ -165,7 +165,7 @@ fun HomeScreen(
 
         if (room == null && savedRoom != null) {
             Spacer(Modifier.height(12.dp))
-            GlassCard(Modifier.fillMaxWidth(), tint = NeonPurple.copy(alpha = 0.10f), onClick = onResumeSaved) {
+            GlassCard(Modifier.fillMaxWidth(), tint = NeonPurple.a(0.10f), onClick = onResumeSaved) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(t.continueRoom, style = Type.title, color = Ink)
@@ -183,7 +183,7 @@ fun HomeScreen(
         val r = room
         if (r != null) {
             Spacer(Modifier.height(12.dp))
-            GlassCard(Modifier.fillMaxWidth(), tint = Cyan.copy(alpha = 0.10f), onClick = onResumeRoom) {
+            GlassCard(Modifier.fillMaxWidth(), tint = Cyan.a(0.10f), onClick = onResumeRoom) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     PresenceDot(online = true, size = 10.dp)
                     Spacer(Modifier.width(10.dp))
@@ -229,7 +229,7 @@ fun HomeScreen(
                     Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(Brush.linearGradient(listOf(Purple, Cyan.copy(alpha = 0.7f)))),
+                        .background(Brush.linearGradient(listOf(Purple, Cyan.a(0.7f)))),
                     contentAlignment = Alignment.Center
                 ) { Text("+", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Black) }
                 Spacer(Modifier.width(12.dp))
@@ -348,7 +348,7 @@ fun HomeScreen(
         Text(
             "Play. Connect. Compete.",
             style = Type.caption,
-            color = Muted.copy(alpha = 0.5f)
+            color = Muted.a(0.5f)
         )
         Spacer(Modifier.height(14.dp))
     }
@@ -386,7 +386,7 @@ private fun HeroCard(
                 .fillMaxWidth()
                 .background(
                     Brush.linearGradient(
-                        listOf(Purple.copy(alpha = 0.85f), Color(0xFF3A1D7A), Color(0xFF1B1130))
+                        listOf(Purple.a(0.85f), Color(0xFF3A1D7A), Color(0xFF1B1130))
                     )
                 )
         ) {
@@ -394,7 +394,7 @@ private fun HeroCard(
                 val r = size.width * 0.55f
                 drawCircle(
                     brush = Brush.radialGradient(
-                        listOf(Cyan.copy(alpha = 0.35f), Color.Transparent),
+                        listOf(Cyan.a(0.35f), Color.Transparent),
                         center = Offset(size.width * 0.85f, size.height * 0.1f),
                         radius = r
                     ),
@@ -403,7 +403,7 @@ private fun HeroCard(
                 )
                 drawCircle(
                     brush = Brush.radialGradient(
-                        listOf(Color.White.copy(alpha = 0.18f), Color.Transparent),
+                        listOf(Color.White.a(0.18f), Color.Transparent),
                         center = Offset(size.width * 0.15f, size.height * 0.9f),
                         radius = r * 0.8f
                     ),
@@ -413,14 +413,14 @@ private fun HeroCard(
             }
             Column(Modifier.padding(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Pill(cta, accent = Color.White.copy(alpha = 0.9f))
+                    Pill(cta, accent = Color.White.a(0.9f))
                     Spacer(Modifier.weight(1f))
                     Pill("LVL $level", accent = Cyan)
                 }
                 Spacer(Modifier.height(14.dp))
                 Text(title, style = Type.hero, color = Ink)
                 Spacer(Modifier.height(4.dp))
-                Text(subtitle, style = Type.caption, color = Ink.copy(alpha = 0.72f))
+                Text(subtitle, style = Type.caption, color = Ink.a(0.72f))
                 Spacer(Modifier.height(14.dp))
                 XpBar(progress = com.hero3mk.playzo.levelProgress(xp), height = 6.dp)
             }

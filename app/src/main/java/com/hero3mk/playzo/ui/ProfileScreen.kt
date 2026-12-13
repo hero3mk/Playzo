@@ -110,7 +110,7 @@ fun ProfileScreen(
                             brush = Brush.radialGradient(
                                 listOf(
                                     Color(AVATAR_COLORS[profile.color.coerceIn(0, AVATAR_COLORS.size - 1)])
-                                        .copy(alpha = 0.45f),
+                                        .a(0.45f),
                                     Color.Transparent
                                 )
                             ),
@@ -193,10 +193,10 @@ fun ProfileScreen(
                         Modifier
                             .size(40.dp)
                             .clip(CircleShape)
-                            .background(if (on) NeonPurple.copy(alpha = 0.28f) else CardBg.copy(alpha = 0.6f))
+                            .background(if (on) NeonPurple.a(0.28f) else CardBg.a(0.6f))
                             .border(
                                 1.dp,
-                                if (on) NeonPurple.copy(alpha = 0.8f) else GlassBorderTop,
+                                if (on) NeonPurple.a(0.8f) else GlassBorderTop,
                                 CircleShape
                             )
                             .clickable(
@@ -225,7 +225,7 @@ fun ProfileScreen(
                         .background(Color(c))
                         .border(
                             if (on) 2.dp else 1.dp,
-                            if (on) Ink else Color.White.copy(alpha = 0.12f),
+                            if (on) Ink else Color.White.a(0.12f),
                             CircleShape
                         )
                         .clickable(
@@ -249,10 +249,10 @@ fun ProfileScreen(
                             Box(
                                 Modifier
                                     .clip(RoundedCornerShape(16.dp))
-                                    .background(if (on) NeonPurple.copy(alpha = 0.18f) else CardBg.copy(alpha = 0.55f))
+                                    .background(if (on) NeonPurple.a(0.18f) else CardBg.a(0.55f))
                                     .border(
                                         1.dp,
-                                        if (on) NeonPurple.copy(alpha = 0.7f) else GlassBorderTop,
+                                        if (on) NeonPurple.a(0.7f) else GlassBorderTop,
                                         RoundedCornerShape(16.dp)
                                     )
                                     .clickable(
@@ -267,7 +267,7 @@ fun ProfileScreen(
                                         Box(
                                             Modifier
                                                 .clip(RoundedCornerShape(50))
-                                                .background(Bg.copy(alpha = 0.72f))
+                                                .background(Bg.a(0.72f))
                                                 .padding(horizontal = 5.dp, vertical = 2.dp)
                                         ) {
                                             Text("🔒", fontSize = 9.sp)
@@ -460,7 +460,7 @@ fun ProfileScreen(
         }
 
         Spacer(Modifier.height(16.dp))
-        Text(t.profileNote, style = Type.caption, color = Muted.copy(alpha = 0.65f))
+        Text(t.profileNote, style = Type.caption, color = Muted.a(0.65f))
         Spacer(Modifier.height(14.dp))
     }
 }
@@ -472,10 +472,10 @@ private fun AchievementBadge(a: Achievement, p: Profile, ar: Boolean, modifier: 
     Column(
         modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(if (done) Gold.copy(alpha = 0.14f) else CardBg.copy(alpha = 0.5f))
+            .background(if (done) Gold.a(0.14f) else CardBg.a(0.5f))
             .border(
                 1.dp,
-                if (done) Gold.copy(alpha = 0.42f) else Color.White.copy(alpha = 0.06f),
+                if (done) Gold.a(0.42f) else Color.White.a(0.06f),
                 RoundedCornerShape(16.dp)
             )
             .padding(10.dp)

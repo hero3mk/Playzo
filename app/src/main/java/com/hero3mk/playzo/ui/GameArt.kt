@@ -37,11 +37,11 @@ private fun DrawScope.ring(c: Offset, r: Float, col: Color, w: Float = 4f) =
 
 private fun DrawScope.mark(id: String, accent: Color) {
     val ink = Ink
-    val soft = Color.White.copy(alpha = 0.45f)
+    val soft = Color.White.a(0.45f)
     when (id) {
         // Name, animal, plant: a letter tile with a clock arc.
         "stop" -> {
-            drawRoundRect(accent.copy(alpha = 0.22f), Offset(18f, 24f), Size(64f, 52f), androidx.compose.ui.geometry.CornerRadius(10f))
+            drawRoundRect(accent.a(0.22f), Offset(18f, 24f), Size(64f, 52f), androidx.compose.ui.geometry.CornerRadius(10f))
             drawRoundRect(accent, Offset(18f, 24f), Size(64f, 52f), androidx.compose.ui.geometry.CornerRadius(10f), style = Stroke(4f))
             line(Offset(32f, 62f), Offset(46f, 38f), ink)
             line(Offset(46f, 38f), Offset(60f, 62f), ink)
@@ -64,14 +64,14 @@ private fun DrawScope.mark(id: String, accent: Color) {
                 ring(Offset(28f + c * 22f, 30f + r * 22f), 8f, soft, 3f)
             }
             drawCircle(accent, 8f, Offset(28f, 74f))
-            drawCircle(ink.copy(alpha = 0.7f), 8f, Offset(50f, 74f))
+            drawCircle(ink.a(0.7f), 8f, Offset(50f, 74f))
             drawCircle(accent, 8f, Offset(72f, 52f))
             line(Offset(72f, 8f), Offset(72f, 40f), accent, 3f)
         }
         // Rock paper scissors: three shapes.
         "rps" -> {
             ring(Offset(32f, 62f), 18f, accent, 4f)
-            drawRect(ink.copy(alpha = 0.75f), Offset(50f, 16f), Size(34f, 34f), style = Stroke(4f))
+            drawRect(ink.a(0.75f), Offset(50f, 16f), Size(34f, 34f), style = Stroke(4f))
             line(Offset(74f, 62f), Offset(58f, 86f), accent, 4f)
             line(Offset(74f, 62f), Offset(90f, 86f), accent, 4f)
             ring(Offset(74f, 60f), 5f, ink, 3f)
@@ -94,15 +94,15 @@ private fun DrawScope.mark(id: String, accent: Color) {
             }
             drawCircle(accent, 7f, Offset(30f, 50f))
             drawCircle(accent, 7f, Offset(66f, 50f))
-            drawCircle(ink.copy(alpha = 0.6f), 4f, Offset(30f, 30f))
-            drawCircle(ink.copy(alpha = 0.6f), 4f, Offset(66f, 30f))
+            drawCircle(ink.a(0.6f), 4f, Offset(30f, 30f))
+            drawCircle(ink.a(0.6f), 4f, Offset(66f, 30f))
         }
         // Scramble: loose letter tiles.
         "scramble" -> {
             val spots = listOf(Offset(16f, 20f), Offset(44f, 14f), Offset(70f, 26f), Offset(24f, 56f), Offset(56f, 52f), Offset(74f, 66f))
             spots.forEachIndexed { i, p ->
                 drawRoundRect(
-                    if (i % 2 == 0) accent.copy(alpha = 0.30f) else ink.copy(alpha = 0.16f),
+                    if (i % 2 == 0) accent.a(0.30f) else ink.a(0.16f),
                     p, Size(24f, 24f), androidx.compose.ui.geometry.CornerRadius(5f)
                 )
             }
@@ -110,8 +110,8 @@ private fun DrawScope.mark(id: String, accent: Color) {
         }
         // Would you rather: two choices.
         "wyr" -> {
-            drawRoundRect(accent.copy(alpha = 0.28f), Offset(14f, 20f), Size(34f, 60f), androidx.compose.ui.geometry.CornerRadius(8f))
-            drawRoundRect(ink.copy(alpha = 0.14f), Offset(52f, 20f), Size(34f, 60f), androidx.compose.ui.geometry.CornerRadius(8f))
+            drawRoundRect(accent.a(0.28f), Offset(14f, 20f), Size(34f, 60f), androidx.compose.ui.geometry.CornerRadius(8f))
+            drawRoundRect(ink.a(0.14f), Offset(52f, 20f), Size(34f, 60f), androidx.compose.ui.geometry.CornerRadius(8f))
             line(Offset(24f, 44f), Offset(38f, 44f), accent, 4f)
             line(Offset(62f, 44f), Offset(76f, 44f), ink, 4f)
         }
@@ -133,8 +133,8 @@ private fun DrawScope.mark(id: String, accent: Color) {
         }
         // Truth or dare: two cards, a question and a bang.
         "tod" -> {
-            drawRoundRect(accent.copy(alpha = 0.26f), Offset(14f, 18f), Size(34f, 62f), androidx.compose.ui.geometry.CornerRadius(7f))
-            drawRoundRect(ink.copy(alpha = 0.14f), Offset(52f, 18f), Size(34f, 62f), androidx.compose.ui.geometry.CornerRadius(7f))
+            drawRoundRect(accent.a(0.26f), Offset(14f, 18f), Size(34f, 62f), androidx.compose.ui.geometry.CornerRadius(7f))
+            drawRoundRect(ink.a(0.14f), Offset(52f, 18f), Size(34f, 62f), androidx.compose.ui.geometry.CornerRadius(7f))
             drawArc(accent, 200f, 150f, false, Offset(22f, 30f), Size(18f, 18f), style = Stroke(3.5f))
             line(Offset(31f, 62f), Offset(31f, 64f), accent, 4f)
             line(Offset(69f, 32f), Offset(69f, 58f), ink, 4f)
@@ -145,7 +145,7 @@ private fun DrawScope.mark(id: String, accent: Color) {
             val fingers = listOf(24f, 38f, 52f, 66f)
             fingers.forEach { x -> line(Offset(x, 52f), Offset(x, 24f + (x - 24f) * 0.18f), accent, 6f) }
             line(Offset(18f, 54f), Offset(78f, 58f), ink, 5f)
-            line(Offset(30f, 66f), Offset(72f, 70f), ink.copy(alpha = 0.6f), 4f)
+            line(Offset(30f, 66f), Offset(72f, 70f), ink.a(0.6f), 4f)
         }
         // This or that: two arrows apart.
         "tot" -> {
@@ -158,13 +158,13 @@ private fun DrawScope.mark(id: String, accent: Color) {
         }
         // Ludo: the cross board and a die.
         "ludo" -> {
-            drawRoundRect(accent.copy(alpha = 0.22f), Offset(12f, 12f), Size(34f, 34f), androidx.compose.ui.geometry.CornerRadius(6f))
-            drawRoundRect(ink.copy(alpha = 0.12f), Offset(54f, 54f), Size(34f, 34f), androidx.compose.ui.geometry.CornerRadius(6f))
+            drawRoundRect(accent.a(0.22f), Offset(12f, 12f), Size(34f, 34f), androidx.compose.ui.geometry.CornerRadius(6f))
+            drawRoundRect(ink.a(0.12f), Offset(54f, 54f), Size(34f, 34f), androidx.compose.ui.geometry.CornerRadius(6f))
             line(Offset(46f, 18f), Offset(54f, 18f), soft, 4f)
             line(Offset(50f, 12f), Offset(50f, 88f), soft, 4f)
             line(Offset(12f, 50f), Offset(88f, 50f), soft, 4f)
             drawCircle(accent, 6f, Offset(24f, 24f))
-            drawCircle(ink.copy(alpha = 0.7f), 6f, Offset(76f, 76f))
+            drawCircle(ink.a(0.7f), 6f, Offset(76f, 76f))
         }
         // Mafia: a hat and a shadowed eye.
         "mafia" -> {
@@ -174,9 +174,9 @@ private fun DrawScope.mark(id: String, accent: Color) {
             hat.lineTo(70f, 26f)
             hat.lineTo(30f, 26f)
             hat.close()
-            drawPath(hat, accent.copy(alpha = 0.85f))
+            drawPath(hat, accent.a(0.85f))
             line(Offset(14f, 52f), Offset(86f, 52f), ink, 5f)
-            drawOval(ink.copy(alpha = 0.85f), Offset(30f, 62f), Size(40f, 20f))
+            drawOval(ink.a(0.85f), Offset(30f, 62f), Size(40f, 20f))
             drawCircle(accent, 5f, Offset(50f, 72f))
         }
         // Card Clash: a fan of cards.
@@ -186,7 +186,7 @@ private fun DrawScope.mark(id: String, accent: Color) {
                 val cx = 50f + sin(ang) * 26f
                 val cy = 52f + (1f - cos(ang)) * 20f
                 drawRoundRect(
-                    if (k == 0) accent else ink.copy(alpha = 0.35f),
+                    if (k == 0) accent else ink.a(0.35f),
                     Offset(cx - 12f, cy - 20f), Size(24f, 40f),
                     androidx.compose.ui.geometry.CornerRadius(4f),
                     style = if (k == 0) Stroke(4f) else Stroke(3f)

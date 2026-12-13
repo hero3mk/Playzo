@@ -73,7 +73,7 @@ object TodGame : PlayzoGame {
         TiltCard(
             modifier = modifier
                 .clip(RoundedCornerShape(20.dp))
-                .background(if (enabled) accent.copy(alpha = 0.22f) else CardBg.copy(alpha = 0.45f)),
+                .background(if (enabled) accent.a(0.22f) else CardBg.a(0.45f)),
             tilt = false,
             onClick = { if (enabled) onClick() }
         ) {
@@ -161,7 +161,7 @@ object TodGame : PlayzoGame {
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
-                            .background(Mint.copy(alpha = 0.24f)),
+                            .background(Mint.a(0.24f)),
                         tilt = false,
                         onClick = { vm.setMyField("done$round", "1") }
                     ) {
@@ -184,7 +184,7 @@ object TodGame : PlayzoGame {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(CardBg.copy(alpha = 0.45f)),
+                    .background(CardBg.a(0.45f)),
                 tilt = false,
                 onClick = { if (isHost) vm.setMeta("round", round + 1) }
             ) {
@@ -192,7 +192,7 @@ object TodGame : PlayzoGame {
                     Text(
                         if (ar) "دور جديد" else "New turn",
                         style = Type.caption,
-                        color = if (isHost) Muted else Muted.copy(alpha = 0.4f)
+                        color = if (isHost) Muted else Muted.a(0.4f)
                     )
                 }
             }
@@ -236,7 +236,7 @@ object TodGame : PlayzoGame {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Mint.copy(alpha = 0.24f)),
+                        .background(Mint.a(0.24f)),
                     tilt = false,
                     onClick = {
                         round += 1
@@ -255,7 +255,7 @@ object TodGame : PlayzoGame {
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(if (players == n) Purple.copy(alpha = 0.3f) else CardBg.copy(alpha = 0.45f)),
+                            .background(if (players == n) Purple.a(0.3f) else CardBg.a(0.45f)),
                         tilt = false,
                         onClick = {
                             players = n

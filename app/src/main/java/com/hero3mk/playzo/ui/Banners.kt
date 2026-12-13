@@ -60,7 +60,7 @@ fun BannerArt(index: Int, modifier: Modifier = Modifier) {
                 0 -> {
                     drawCircle(
                         brush = Brush.radialGradient(
-                            listOf(Purple.copy(alpha = 0.55f), Color.Transparent),
+                            listOf(Purple.a(0.55f), Color.Transparent),
                             center = Offset(w * 0.25f, h * 0.2f),
                             radius = w * 0.7f
                         ),
@@ -69,7 +69,7 @@ fun BannerArt(index: Int, modifier: Modifier = Modifier) {
                     )
                     drawCircle(
                         brush = Brush.radialGradient(
-                            listOf(Cyan.copy(alpha = 0.35f), Color.Transparent),
+                            listOf(Cyan.a(0.35f), Color.Transparent),
                             center = Offset(w * 0.85f, h * 0.9f),
                             radius = w * 0.6f
                         ),
@@ -85,7 +85,7 @@ fun BannerArt(index: Int, modifier: Modifier = Modifier) {
                     ).forEach { (x, y, c) ->
                         drawCircle(
                             brush = Brush.radialGradient(
-                                listOf(c.copy(alpha = 0.30f), Color.Transparent),
+                                listOf(c.a(0.30f), Color.Transparent),
                                 center = Offset(w * x, h * y),
                                 radius = w * 0.42f
                             ),
@@ -97,11 +97,11 @@ fun BannerArt(index: Int, modifier: Modifier = Modifier) {
                 2 -> {
                     val c = Offset(w * 0.5f, h * 0.5f)
                     val r = h * 0.55f
-                    drawCircle(NeonPurple.copy(alpha = 0.55f), r, c, style = Stroke(width = 3f))
-                    drawCircle(Cyan.copy(alpha = 0.35f), r * 0.82f, c, style = Stroke(width = 2f))
+                    drawCircle(NeonPurple.a(0.55f), r, c, style = Stroke(width = 3f))
+                    drawCircle(Cyan.a(0.35f), r * 0.82f, c, style = Stroke(width = 2f))
                     drawCircle(
                         brush = Brush.radialGradient(
-                            listOf(NeonPurple.copy(alpha = 0.35f), Color.Transparent),
+                            listOf(NeonPurple.a(0.35f), Color.Transparent),
                             center = c,
                             radius = r
                         ),
@@ -113,15 +113,15 @@ fun BannerArt(index: Int, modifier: Modifier = Modifier) {
                     val step = w / 14f
                     var x = 0f
                     while (x < w) {
-                        drawLine(Color.White.copy(alpha = 0.06f), Offset(x, 0f), Offset(x, h), 1f)
+                        drawLine(Color.White.a(0.06f), Offset(x, 0f), Offset(x, h), 1f)
                         x += step
                     }
                     var y = 0f
                     while (y < h) {
-                        drawLine(Color.White.copy(alpha = 0.06f), Offset(0f, y), Offset(w, y), 1f)
+                        drawLine(Color.White.a(0.06f), Offset(0f, y), Offset(w, y), 1f)
                         y += step
                     }
-                    drawCircle(Cyan.copy(alpha = 0.14f), h * 0.5f, Offset(w * 0.7f, h * 0.5f))
+                    drawCircle(Cyan.a(0.14f), h * 0.5f, Offset(w * 0.7f, h * 0.5f))
                 }
                 4 -> {
                     for (k in 0..3) {
@@ -130,7 +130,7 @@ fun BannerArt(index: Int, modifier: Modifier = Modifier) {
                         while (x < w) {
                             val y2 = yy + sin((x / w) * 3.2f * PI.toFloat() + k) * h * 0.09f
                             drawLine(
-                                if (k % 2 == 0) NeonPurple.copy(alpha = 0.35f) else Cyan.copy(alpha = 0.22f),
+                                if (k % 2 == 0) NeonPurple.a(0.35f) else Cyan.a(0.22f),
                                 Offset(x, y2),
                                 Offset(x + 12f, y2),
                                 3f
@@ -145,14 +145,14 @@ fun BannerArt(index: Int, modifier: Modifier = Modifier) {
                         val x = rnd.nextFloat() * w
                         val y = rnd.nextFloat() * h
                         val r = 0.6f + rnd.nextFloat() * 1.8f
-                        drawCircle(Color.White.copy(alpha = 0.25f + rnd.nextFloat() * 0.5f), r, Offset(x, y))
+                        drawCircle(Color.White.a(0.25f + rnd.nextFloat() * 0.5f), r, Offset(x, y))
                     }
                 }
                 6 -> {
                     val c = Offset(w * 0.5f, h * 0.5f)
                     for (k in 1..5) {
                         drawCircle(
-                            if (k % 2 == 0) Cyan.copy(alpha = 0.18f) else NeonPurple.copy(alpha = 0.22f),
+                            if (k % 2 == 0) Cyan.a(0.18f) else NeonPurple.a(0.22f),
                             h * 0.16f * k,
                             c,
                             style = Stroke(width = 2f)
@@ -168,12 +168,12 @@ fun BannerArt(index: Int, modifier: Modifier = Modifier) {
                         Offset(cx + cos(a) * r, cy + sin(a) * r)
                     }
                     for (k in 0 until 6) {
-                        drawLine(Rose.copy(alpha = 0.35f), pts[k], pts[k + 1], 3f)
+                        drawLine(Rose.a(0.35f), pts[k], pts[k + 1], 3f)
                     }
                 }
                 8 -> {
                     drawRect(
-                        brush = Brush.linearGradient(listOf(Color.Transparent, Rose.copy(alpha = 0.28f))),
+                        brush = Brush.linearGradient(listOf(Color.Transparent, Rose.a(0.28f))),
                         topLeft = Offset(w * 0.45f, 0f),
                         size = Size(w * 0.55f, h)
                     )
@@ -181,7 +181,7 @@ fun BannerArt(index: Int, modifier: Modifier = Modifier) {
                 9 -> {
                     drawRect(
                         brush = Brush.verticalGradient(
-                            listOf(NeonPurple.copy(alpha = 0.28f), Color.Transparent, Cyan.copy(alpha = 0.14f))
+                            listOf(NeonPurple.a(0.28f), Color.Transparent, Cyan.a(0.14f))
                         )
                     )
                 }
@@ -190,14 +190,14 @@ fun BannerArt(index: Int, modifier: Modifier = Modifier) {
                     repeat(26) {
                         val x = rnd.nextFloat() * w
                         val y = h * (0.35f + rnd.nextFloat() * 0.65f)
-                        drawCircle(Color(0xFFFFB13B).copy(alpha = 0.20f + rnd.nextFloat() * 0.35f), 1.6f, Offset(x, y))
+                        drawCircle(Color(0xFFFFB13B).a(0.20f + rnd.nextFloat() * 0.35f), 1.6f, Offset(x, y))
                     }
                     drawRect(brush = Brush.verticalGradient(listOf(Color(0x33FF8A3B), Color.Transparent)))
                 }
                 else -> {
                     drawCircle(
                         brush = Brush.radialGradient(
-                            listOf(Color.White.copy(alpha = 0.06f), Color.Transparent),
+                            listOf(Color.White.a(0.06f), Color.Transparent),
                             center = Offset(w * 0.5f, h * 0.4f),
                             radius = w * 0.6f
                         ),
@@ -207,7 +207,7 @@ fun BannerArt(index: Int, modifier: Modifier = Modifier) {
                 }
             }
             // A soft top sheen on every banner so text stays readable over it.
-            drawRect(brush = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.05f), Color.Transparent)))
+            drawRect(brush = Brush.verticalGradient(listOf(Color.White.a(0.05f), Color.Transparent)))
         }
     }
 }

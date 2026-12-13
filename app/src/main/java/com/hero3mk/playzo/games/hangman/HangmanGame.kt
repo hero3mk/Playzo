@@ -153,7 +153,7 @@ object HangmanGame : PlayzoGame {
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(10.dp))
-                                        .background(if (used) CardBg.copy(alpha = 0.3f) else CardBg.copy(alpha = 0.7f)),
+                                        .background(if (used) CardBg.a(0.3f) else CardBg.a(0.7f)),
                                     onClick = {
                                         if (!used && word.isNotBlank()) {
                                             vm.setMyField("letters", HangmanLogic.normalise(letters + ch))
@@ -166,7 +166,7 @@ object HangmanGame : PlayzoGame {
                                         Text(
                                             ch.toString(),
                                             style = Type.body,
-                                            color = if (used) Muted.copy(alpha = 0.5f) else Ink,
+                                            color = if (used) Muted.a(0.5f) else Ink,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }
@@ -235,7 +235,7 @@ object HangmanGame : PlayzoGame {
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(if (used) CardBg.copy(alpha = 0.3f) else CardBg.copy(alpha = 0.7f)),
+                                    .background(if (used) CardBg.a(0.3f) else CardBg.a(0.7f)),
                                 onClick = { if (!used) letters = HangmanLogic.normalise(letters + ch) },
                                 tilt = false,
                                 scaleTo = 0.92f
@@ -244,7 +244,7 @@ object HangmanGame : PlayzoGame {
                                     Text(
                                         ch.toString(),
                                         style = Type.body,
-                                        color = if (used) Muted.copy(alpha = 0.5f) else Ink,
+                                        color = if (used) Muted.a(0.5f) else Ink,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }

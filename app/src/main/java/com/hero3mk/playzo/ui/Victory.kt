@@ -41,10 +41,10 @@ fun Victory(kind: String, accent: Color, modifier: Modifier = Modifier) {
                 val start = Offset(w * 0.08f, h * 0.72f)
                 val end = Offset(w * 0.08f + (w * 0.84f) * grow, h * 0.28f)
                 drawLine(accent, start, end, strokeWidth = 9f)
-                drawCircle(Color.White.copy(alpha = 0.9f * (1f - grow)), 7f, end)
+                drawCircle(Color.White.a(0.9f * (1f - grow)), 7f, end)
                 if (t > 0.55f) {
                     val f = ((t - 0.55f) / 0.45f).coerceIn(0f, 1f)
-                    drawLine(accent.copy(alpha = 0.5f * (1f - f)), start, end, strokeWidth = 9f + 18f * f)
+                    drawLine(accent.a(0.5f * (1f - f)), start, end, strokeWidth = 9f + 18f * f)
                 }
             }
             "discs" -> {
@@ -57,7 +57,7 @@ fun Victory(kind: String, accent: Color, modifier: Modifier = Modifier) {
                     val x = cx + (k - 1.5f) * (w * 0.17f)
                     val y = -h * 0.2f + (cy - (-h * 0.2f)) * drop
                     drawCircle(accent, w * 0.06f, Offset(x, y))
-                    drawCircle(Color.White.copy(alpha = 0.35f), w * 0.06f, Offset(x, y), style = Stroke(width = 3f))
+                    drawCircle(Color.White.a(0.35f), w * 0.06f, Offset(x, y), style = Stroke(width = 3f))
                 }
             }
             "tokens" -> {
@@ -83,7 +83,7 @@ fun Victory(kind: String, accent: Color, modifier: Modifier = Modifier) {
                     val x = cx + sin(rad) * dist
                     val y = cy + dist * 0.5f
                     drawRoundRect(
-                        color = if (k % 2 == 0) accent.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.85f),
+                        color = if (k % 2 == 0) accent.a(0.9f) else Color.White.a(0.85f),
                         topLeft = Offset(x - w * 0.045f, y - h * 0.09f),
                         size = Size(w * 0.09f, h * 0.18f),
                         cornerRadius = androidx.compose.ui.geometry.CornerRadius(8f)
@@ -96,7 +96,7 @@ fun Victory(kind: String, accent: Color, modifier: Modifier = Modifier) {
                 val endX = w * 0.1f + w * 0.8f * t
                 while (x < endX) {
                     val wave = sin((x / w) * 3.4f * PI.toFloat()) * h * 0.10f
-                    drawCircle(accent.copy(alpha = 0.85f), 7f - 3f * (x / w), Offset(x, cy + wave))
+                    drawCircle(accent.a(0.85f), 7f - 3f * (x / w), Offset(x, cy + wave))
                     x += 6f
                 }
             }

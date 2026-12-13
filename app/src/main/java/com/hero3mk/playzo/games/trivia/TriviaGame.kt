@@ -76,17 +76,17 @@ object TriviaGame : PlayzoGame {
                 .clip(RoundedCornerShape(16.dp))
                 .background(
                     when {
-                        revealed && right -> Mint.copy(alpha = 0.26f)
-                        picked -> accent.copy(alpha = 0.22f)
-                        else -> CardBg.copy(alpha = 0.6f)
+                        revealed && right -> Mint.a(0.26f)
+                        picked -> accent.a(0.22f)
+                        else -> CardBg.a(0.6f)
                     }
                 )
                 .border(
                     1.dp,
                     when {
-                        revealed && right -> Mint.copy(alpha = 0.5f)
-                        picked -> accent.copy(alpha = 0.45f)
-                        else -> androidx.compose.ui.graphics.Color.White.copy(alpha = 0.07f)
+                        revealed && right -> Mint.a(0.5f)
+                        picked -> accent.a(0.45f)
+                        else -> androidx.compose.ui.graphics.Color.White.a(0.07f)
                     },
                     RoundedCornerShape(16.dp)
                 ),
@@ -191,7 +191,7 @@ object TriviaGame : PlayzoGame {
                             Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(CardBg.copy(alpha = 0.45f))
+                                .background(CardBg.a(0.45f))
                                 .padding(8.dp)
                         ) {
                             Text(p.name, style = Type.caption, color = Muted)
@@ -263,7 +263,7 @@ object TriviaGame : PlayzoGame {
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
-                            .background(Cyan.copy(alpha = 0.26f)),
+                            .background(Cyan.a(0.26f)),
                         tilt = false,
                         onClick = { round += 1; picked = "" }
                     ) {

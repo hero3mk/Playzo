@@ -258,7 +258,7 @@ private fun TttBoard(board: IntArray, winning: IntArray?, enabled: Boolean, onCe
                                     }
                                     if (winning?.contains(cell) == true) {
                                         drawRoundRect(
-                                            color = Mint.copy(alpha = 0.9f),
+                                            color = Mint.a(0.9f),
                                             cornerRadius = CornerRadius(w * 0.16f),
                                             style = Stroke(width = w * 0.04f)
                                         )
@@ -271,7 +271,7 @@ private fun TttBoard(board: IntArray, winning: IntArray?, enabled: Boolean, onCe
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .clip(shape)
-                                        .background(Purple.copy(alpha = 0.10f)),
+                                        .background(Purple.a(0.10f)),
                                     onClick = { onCell(cell) },
                                     tilt = false,
                                     scaleTo = 0.94f
@@ -281,7 +281,7 @@ private fun TttBoard(board: IntArray, winning: IntArray?, enabled: Boolean, onCe
                                     Modifier
                                         .fillMaxSize()
                                         .clip(shape)
-                                        .background(Purple.copy(alpha = 0.05f))
+                                        .background(Purple.a(0.05f))
                                 ) { content() }
                             }
                         }

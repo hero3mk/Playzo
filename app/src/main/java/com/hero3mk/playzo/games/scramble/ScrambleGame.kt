@@ -72,8 +72,8 @@ object ScrambleGame : PlayzoGame {
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .background(CardBg.copy(alpha = 0.65f))
-                .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+                .background(CardBg.a(0.65f))
+                .border(1.dp, accent.a(0.35f), RoundedCornerShape(16.dp))
                 .padding(horizontal = 14.dp, vertical = 14.dp)
         ) {
             if (value.isEmpty()) {
@@ -173,7 +173,7 @@ object ScrambleGame : PlayzoGame {
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
-                            .background(NeonPurple.copy(alpha = 0.3f)),
+                            .background(NeonPurple.a(0.3f)),
                         tilt = false,
                         onClick = { if (typed.isNotBlank()) vm.setMyField("guess", typed) }
                     ) {
@@ -255,7 +255,7 @@ object ScrambleGame : PlayzoGame {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(NeonPurple.copy(alpha = 0.3f)),
+                        .background(NeonPurple.a(0.3f)),
                     tilt = false,
                     onClick = {
                         lastOk = ScrambleLogic.solved(answer, typed)

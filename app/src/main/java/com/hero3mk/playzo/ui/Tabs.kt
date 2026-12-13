@@ -115,7 +115,7 @@ private fun RowScope.TabItem(tab: Tab, label: String, active: Boolean, badge: In
             .weight(1f)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(RoundedCornerShape(18.dp))
-            .background(if (active) Purple.copy(alpha = 0.16f) else Color.Transparent)
+            .background(if (active) Purple.a(0.16f) else Color.Transparent)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -166,7 +166,7 @@ fun PlayzoBottomBar(tab: Tab, t: Txt, requests: Int = 0, onPick: (Tab) -> Unit) 
                 .fillMaxWidth()
                 .shadow(18.dp, RoundedCornerShape(24.dp), clip = false)
                 .clip(RoundedCornerShape(24.dp))
-                .background(CardBg.copy(alpha = 0.72f))
+                .background(CardBg.a(0.72f))
                 .background(Brush.verticalGradient(listOf(GlassTop, GlassBottom)))
                 .border(1.dp, Brush.verticalGradient(listOf(GlassBorderTop, GlassBorderBottom)), RoundedCornerShape(24.dp))
                 .padding(6.dp),

@@ -36,6 +36,17 @@ object Type {
     val number = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Black)
 }
 
+/**
+ * A colour with an alpha that is always inside the range Compose accepts. An animation, a
+ * spring or an eased ramp can land a hair above 1.0, and Color.copy refuses it with an
+ * IllegalArgumentException - which kills the frame, and with it the app. Every computed alpha
+ * in the app goes through here.
+ */
+fun Color.a(value: Float): Color {
+    val v = if (value.isNaN()) 0f else value.coerceIn(0f, 1f)
+    return copy(alpha = v)
+}
+
 // Glass tints, used by every card so the surfaces feel like one material.
 val GlassTop = Color(0x14FFFFFF)
 val GlassBottom = Color(0x05FFFFFF)

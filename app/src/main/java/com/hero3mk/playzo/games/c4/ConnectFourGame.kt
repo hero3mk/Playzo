@@ -224,7 +224,7 @@ private fun C4Board(board: Array<IntArray>, enabled: Boolean, onColumn: (Int) ->
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(Cyan.copy(alpha = if (enabled) 0.18f else 0.06f)),
+                                .background(Cyan.a(if (enabled) 0.18f else 0.06f)),
                             onClick = { onColumn(c) },
                             tilt = false,
                             scaleTo = 0.9f

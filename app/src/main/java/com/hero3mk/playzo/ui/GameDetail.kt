@@ -62,7 +62,7 @@ fun GameDetailScreen(
                 val r = size.minDimension / 2f
                 drawCircle(
                     brush = Brush.radialGradient(
-                        listOf(info.accent.copy(alpha = 0.38f), Purple.copy(alpha = 0.16f), Color.Transparent),
+                        listOf(info.accent.a(0.38f), Purple.a(0.16f), Color.Transparent),
                         center = Offset(r, r),
                         radius = r
                     ),
@@ -74,7 +74,7 @@ fun GameDetailScreen(
                 Modifier
                     .size(104.dp)
                     .clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(info.accent.copy(alpha = 0.55f), Purple.copy(alpha = 0.55f)))),
+                    .background(Brush.linearGradient(listOf(info.accent.a(0.55f), Purple.a(0.55f)))),
                 contentAlignment = Alignment.Center
             ) {
                 GameArt(info.id, info.accent, Modifier.size(66.dp))
@@ -105,7 +105,7 @@ fun GameDetailScreen(
             Text(
                 if (ar) info.descAr else info.descEn,
                 style = Type.body,
-                color = Ink.copy(alpha = 0.88f),
+                color = Ink.a(0.88f),
                 modifier = Modifier.padding(16.dp)
             )
         }
@@ -142,7 +142,7 @@ fun GameDetailScreen(
                 .fillMaxWidth()
                 .height(52.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = CardBg.copy(alpha = 0.7f),
+                containerColor = CardBg.a(0.7f),
                 contentColor = Ink
             )
         ) { Text(t.practice, style = Type.body, fontWeight = FontWeight.Bold) }

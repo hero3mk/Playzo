@@ -132,7 +132,7 @@ fun PlayzoApp(vm: AppViewModel) {
                 Box(
                     Modifier
                         .clip(RoundedCornerShape(50))
-                        .background(Cyan.copy(alpha = 0.20f))
+                        .background(Cyan.a(0.20f))
                         .clickable {
                             com.hero3mk.playzo.Prefs.setSafeMode(appContext, false)
                             safeMode = false
@@ -325,8 +325,8 @@ fun PlayzoApp(vm: AppViewModel) {
                     Box(
                         Modifier
                             .clip(RoundedCornerShape(18.dp))
-                            .background(Cyan.copy(alpha = 0.16f))
-                            .border(1.dp, Cyan.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
+                            .background(Cyan.a(0.16f))
+                            .border(1.dp, Cyan.a(0.45f), RoundedCornerShape(18.dp))
                             .padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -361,8 +361,8 @@ fun PlayzoApp(vm: AppViewModel) {
                     Box(
                         Modifier
                             .clip(RoundedCornerShape(50))
-                            .background(Mint.copy(alpha = 0.18f))
-                            .border(1.dp, Mint.copy(alpha = 0.45f), RoundedCornerShape(50))
+                            .background(Mint.a(0.18f))
+                            .border(1.dp, Mint.a(0.45f), RoundedCornerShape(50))
                             .padding(horizontal = 16.dp, vertical = 9.dp)
                     ) {
                         Text(msg, style = Type.caption, color = Ink, fontWeight = FontWeight.Bold)

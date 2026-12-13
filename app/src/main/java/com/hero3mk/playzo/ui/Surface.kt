@@ -80,7 +80,7 @@ fun AuroraBackground(
             val pr = w * 1.15f
             drawCircle(
                 brush = Brush.radialGradient(
-                    listOf(Purple.copy(alpha = 0.30f), Purple.copy(alpha = 0.10f), Color.Transparent),
+                    listOf(Purple.a(0.30f), Purple.a(0.10f), Color.Transparent),
                     center = Offset(px, py),
                     radius = pr
                 ),
@@ -94,7 +94,7 @@ fun AuroraBackground(
             val cr = w * 0.78f
             drawCircle(
                 brush = Brush.radialGradient(
-                    listOf(Cyan.copy(alpha = 0.16f), Color.Transparent),
+                    listOf(Cyan.a(0.16f), Color.Transparent),
                     center = Offset(cx, cy),
                     radius = cr
                 ),
@@ -104,7 +104,7 @@ fun AuroraBackground(
 
             // Faint grid: structure without noise.
             val step = 56f
-            val grid = Color.White.copy(alpha = 0.022f)
+            val grid = Color.White.a(0.022f)
             var x = 0f
             while (x < w) {
                 drawLine(grid, Offset(x, 0f), Offset(x, h), strokeWidth = 1f)
@@ -137,7 +137,7 @@ fun AuroraBackground(
 fun GlassCard(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(22.dp),
-    tint: Color = CardBg.copy(alpha = 0.62f),
+    tint: Color = CardBg.a(0.62f),
     elevation: Dp = 14.dp,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
@@ -168,7 +168,7 @@ fun SectionHeader(
         Canvas(Modifier.size(width = 22.dp, height = 10.dp)) {
             val w = size.width * grow
             drawLine(
-                brush = Brush.horizontalGradient(listOf(accent, accent.copy(alpha = 0f))),
+                brush = Brush.horizontalGradient(listOf(accent, accent.a(0f))),
                 start = Offset(0f, size.height / 2f),
                 end = Offset(w, size.height / 2f),
                 strokeWidth = 2.5f
@@ -195,10 +195,10 @@ fun PresenceDot(online: Boolean, size: Dp = 10.dp) {
         val r = this.size.minDimension / 2f
         if (online) {
             val b = breath.value
-            drawCircle(color = Mint.copy(alpha = 0.25f * b), radius = r)
+            drawCircle(color = Mint.a(0.25f * b), radius = r)
             drawCircle(color = Mint, radius = r * (0.45f + 0.15f * b))
         } else {
-            drawCircle(color = Muted.copy(alpha = 0.55f), radius = r * 0.45f)
+            drawCircle(color = Muted.a(0.55f), radius = r * 0.45f)
         }
     }
 }
@@ -214,7 +214,7 @@ fun StatTile(
     Column(
         modifier
             .clip(RoundedCornerShape(18.dp))
-            .background(CardBg.copy(alpha = 0.55f))
+            .background(CardBg.a(0.55f))
             .border(1.dp, Brush.verticalGradient(listOf(GlassBorderTop, GlassBorderBottom)), RoundedCornerShape(18.dp))
             .padding(vertical = 12.dp, horizontal = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -265,8 +265,8 @@ fun EmptyState(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Canvas(Modifier.size(34.dp)) {
                     val r = size.minDimension / 2f
-                    drawCircle(brush = Brush.radialGradient(listOf(accent.copy(alpha = 0.55f), Color.Transparent)), radius = r)
-                    drawCircle(color = accent.copy(alpha = 0.75f), radius = r * 0.34f, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f))
+                    drawCircle(brush = Brush.radialGradient(listOf(accent.a(0.55f), Color.Transparent)), radius = r)
+                    drawCircle(color = accent.a(0.75f), radius = r * 0.34f, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f))
                 }
                 Spacer(Modifier.width(12.dp))
                 Column {
@@ -282,7 +282,7 @@ fun EmptyState(
 /** Three stacked lines of a shelf that is still being filled, so it reads as intentional. */
 @Composable
 fun ComingShelf(labels: List<String>, accent: Color = NeonPurple) {
-    GlassCard(Modifier.fillMaxWidth(), tint = Bg2.copy(alpha = 0.45f), elevation = 6.dp) {
+    GlassCard(Modifier.fillMaxWidth(), tint = Bg2.a(0.45f), elevation = 6.dp) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PresenceDot(online = true, size = 8.dp)
@@ -295,7 +295,7 @@ fun ComingShelf(labels: List<String>, accent: Color = NeonPurple) {
                         Modifier
                             .size(6.dp)
                             .clip(CircleShape)
-                            .background(accent.copy(alpha = 0.6f))
+                            .background(accent.a(0.6f))
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(l, style = Type.body, color = Muted)
@@ -311,8 +311,8 @@ fun Pill(text: String, accent: Color = Cyan, modifier: Modifier = Modifier) {
     Box(
         modifier
             .clip(RoundedCornerShape(50))
-            .background(accent.copy(alpha = 0.14f))
-            .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(50))
+            .background(accent.a(0.14f))
+            .border(1.dp, accent.a(0.35f), RoundedCornerShape(50))
             .padding(horizontal = 10.dp, vertical = 4.dp)
     ) {
         Text(text, style = Type.caption, color = accent)

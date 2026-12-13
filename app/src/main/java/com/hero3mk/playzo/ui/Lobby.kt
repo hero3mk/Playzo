@@ -127,7 +127,7 @@ fun LobbyScreen(
                     .fillMaxWidth()
                     .padding(vertical = 4.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(if (p != null) CardBg else CardHi.copy(alpha = 0.4f))
+                    .background(if (p != null) CardBg else CardHi.a(0.4f))
                     .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -157,7 +157,7 @@ fun LobbyScreen(
                         Box(
                             Modifier
                                 .clip(RoundedCornerShape(50))
-                                .background(Rose.copy(alpha = 0.18f))
+                                .background(Rose.a(0.18f))
                                 .clickable { onKick(p.uid) }
                                 .padding(horizontal = 8.dp, vertical = 2.dp)
                         ) {
@@ -239,7 +239,7 @@ fun LobbyScreen(
                 Box(
                     Modifier
                         .clip(RoundedCornerShape(14.dp))
-                        .background(if (room.pass.isBlank()) CardHi.copy(alpha = 0.6f) else Mint.copy(alpha = 0.22f))
+                        .background(if (room.pass.isBlank()) CardHi.a(0.6f) else Mint.a(0.22f))
                         .clickable { onPass(lock) }
                         .padding(horizontal = 14.dp, vertical = 12.dp)
                 ) {
@@ -270,7 +270,7 @@ fun LobbyScreen(
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(if (iAmReady) Mint.copy(alpha = 0.18f) else CardHi.copy(alpha = 0.5f))
+                    .background(if (iAmReady) Mint.a(0.18f) else CardHi.a(0.5f))
                     .clickable { onReady(!iAmReady) }
                     .padding(vertical = 14.dp),
                 contentAlignment = Alignment.Center

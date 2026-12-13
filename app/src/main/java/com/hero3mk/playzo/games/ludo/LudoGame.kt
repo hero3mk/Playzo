@@ -142,7 +142,7 @@ object LudoGame : PlayzoGame {
         val footY = cy + h * 0.40f
         val edge = (h * 0.06f).coerceAtLeast(1.4f)
 
-        if (glow) drawCircle(Color.White.copy(alpha = 0.30f), baseHalf * 1.45f, Offset(cx, cy + h * 0.04f))
+        if (glow) drawCircle(Color.White.a(0.30f), baseHalf * 1.45f, Offset(cx, cy + h * 0.04f))
         drawOval(
             color = Color(0x66000000),
             topLeft = Offset(cx - baseHalf * 1.32f, footY - h * 0.02f),
@@ -171,14 +171,14 @@ object LudoGame : PlayzoGame {
         drawPath(body, PAWN_EDGE, style = Stroke(width = edge))
 
         drawOval(
-            color = Color.White.copy(alpha = 0.22f),
+            color = Color.White.a(0.22f),
             topLeft = Offset(cx - baseHalf * 0.70f, cy + h * 0.03f),
             size = Size(baseHalf * 0.42f, h * 0.17f)
         )
         drawCircle(PAWN_EDGE, headR + edge * 0.85f, Offset(cx, headY))
         drawCircle(colour, headR, Offset(cx, headY))
         drawCircle(
-            Color.White.copy(alpha = 0.55f),
+            Color.White.a(0.55f),
             headR * 0.30f,
             Offset(cx - headR * 0.34f, headY - headR * 0.36f)
         )
@@ -232,7 +232,7 @@ object LudoGame : PlayzoGame {
                 val oy = if (c == 0 || c == 1) 0 else 9
                 val pad = cell * 0.14f
                 drawRoundRect(
-                    color = COLOURS[c].copy(alpha = 0.22f),
+                    color = COLOURS[c].a(0.22f),
                     topLeft = Offset(ox * cell + pad, oy * cell + pad),
                     size = Size(6 * cell - pad * 2f, 6 * cell - pad * 2f),
                     cornerRadius = CornerRadius(cell * 0.48f)
@@ -245,15 +245,15 @@ object LudoGame : PlayzoGame {
                     style = Stroke(width = line * 1.6f)
                 )
                 drawRoundRect(
-                    color = CELL_FACE.copy(alpha = 0.16f),
+                    color = CELL_FACE.a(0.16f),
                     topLeft = Offset(ox * cell + cell * 0.9f, oy * cell + cell * 0.9f),
                     size = Size(cell * 4.2f, cell * 4.2f),
                     cornerRadius = CornerRadius(cell * 0.34f)
                 )
                 LudoLogic.yardCells(c).forEach { socket ->
                     val p = centreOf(socket)
-                    drawCircle(CELL_FACE.copy(alpha = 0.16f), cell * 0.58f, p)
-                    drawCircle(COLOURS[c].copy(alpha = 0.9f), cell * 0.58f, p, style = Stroke(width = line))
+                    drawCircle(CELL_FACE.a(0.16f), cell * 0.58f, p)
+                    drawCircle(COLOURS[c].a(0.9f), cell * 0.58f, p, style = Stroke(width = line))
                 }
             }
 
@@ -262,7 +262,7 @@ object LudoGame : PlayzoGame {
                 val safe = i in LudoLogic.SAFE
                 drawRect(if (safe) CELL_SAFE else CELL_FACE, topLeft(c), box())
                 drawRect(CELL_LINE, topLeft(c), box(), style = Stroke(width = line))
-                if (safe) star(centreOf(c), cell * 0.30f, CELL_LINE.copy(alpha = 0.55f))
+                if (safe) star(centreOf(c), cell * 0.30f, CELL_LINE.a(0.55f))
             }
 
             // Start cells: the player's colour, with an arrow the way they travel.
@@ -283,7 +283,7 @@ object LudoGame : PlayzoGame {
                     lineTo(back.x - side.x, back.y - side.y)
                     close()
                 }
-                drawPath(tri, PAWN_EDGE.copy(alpha = 0.85f))
+                drawPath(tri, PAWN_EDGE.a(0.85f))
             }
 
             // Home columns: exactly five coloured cells on the inner edge of each arm.
@@ -322,7 +322,7 @@ object LudoGame : PlayzoGame {
                     val to = if (pos == LudoLogic.BASE) 0 else pos + roll
                     val target = LudoLogic.cellFor(mySeat, to, idx) ?: return@forEachIndexed
                     val p = centreOf(target)
-                    drawCircle(COLOURS[mySeat].copy(alpha = 0.30f), cell * 0.46f, p)
+                    drawCircle(COLOURS[mySeat].a(0.30f), cell * 0.46f, p)
                     drawCircle(COLOURS[mySeat], cell * 0.46f, p, style = Stroke(width = line * 2.2f))
                 }
             }
@@ -353,7 +353,7 @@ object LudoGame : PlayzoGame {
 
             // The frame on top, so nothing bleeds over the edge.
             drawRoundRect(
-                color = Color.White.copy(alpha = 0.16f),
+                color = Color.White.a(0.16f),
                 topLeft = Offset(0f, 0f),
                 size = Size(size.width, size.height),
                 cornerRadius = CornerRadius(cell * 0.5f),
@@ -395,7 +395,7 @@ object LudoGame : PlayzoGame {
                 cornerRadius = CornerRadius(r * 0.85f)
             )
             drawRoundRect(
-                Color.White.copy(alpha = 0.55f),
+                Color.White.a(0.55f),
                 topLeft = Offset(w * 0.10f, w * 0.10f),
                 size = Size(w * 0.80f, w * 0.34f),
                 cornerRadius = CornerRadius(r * 0.7f)
@@ -419,7 +419,7 @@ object LudoGame : PlayzoGame {
                 else -> emptyList()
             }
             if (spots.isEmpty()) {
-                drawCircle(pip.copy(alpha = 0.25f), pr * 0.9f, Offset(w / 2f, w / 2f))
+                drawCircle(pip.a(0.25f), pr * 0.9f, Offset(w / 2f, w / 2f))
             } else {
                 spots.forEach { (fx, fy) -> drawCircle(pip, pr, Offset(w * fx, w * fy)) }
             }
@@ -543,8 +543,8 @@ object LudoGame : PlayzoGame {
                             .weight(1f)
                             .clip(RoundedCornerShape(16.dp))
                             .background(
-                                if (myTurn && myRoll == 0) COLOURS[mySeat.coerceIn(0, 3)].copy(alpha = 0.26f)
-                                else CardBg.copy(alpha = 0.5f)
+                                if (myTurn && myRoll == 0) COLOURS[mySeat.coerceIn(0, 3)].a(0.26f)
+                                else CardBg.a(0.5f)
                             )
                             .clickable(enabled = myTurn && myRoll == 0 && !tumbling) { rollNow() }
                             .padding(vertical = 18.dp),
@@ -651,7 +651,7 @@ object LudoGame : PlayzoGame {
                             Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(if (players == k) COLOURS[0].copy(alpha = 0.24f) else CardBg.copy(alpha = 0.45f))
+                                .background(if (players == k) COLOURS[0].a(0.24f) else CardBg.a(0.45f))
                                 .clickable {
                                     players = k
                                     log = emptyList()
@@ -698,7 +698,7 @@ object LudoGame : PlayzoGame {
                         Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(16.dp))
-                            .background(if (roll == 0) COLOURS[0].copy(alpha = 0.24f) else CardBg.copy(alpha = 0.5f))
+                            .background(if (roll == 0) COLOURS[0].a(0.24f) else CardBg.a(0.5f))
                             .padding(vertical = 18.dp),
                         contentAlignment = Alignment.Center
                     ) {

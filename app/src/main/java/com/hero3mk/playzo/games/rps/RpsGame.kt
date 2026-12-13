@@ -145,7 +145,7 @@ object RpsGame : PlayzoGame {
                                 .weight(1f)
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(
-                                    if (myPick == pick) Purple() else com.hero3mk.playzo.ui.CardBg.copy(alpha = 0.6f)
+                                    if (myPick == pick) Purple() else com.hero3mk.playzo.ui.CardBg.a(0.6f)
                                 ),
                             onClick = { vm.setMyField("pick$round", pick) },
                             tilt = false
@@ -222,7 +222,7 @@ object RpsGame : PlayzoGame {
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(18.dp))
-                                .background(com.hero3mk.playzo.ui.CardBg.copy(alpha = 0.6f)),
+                                .background(com.hero3mk.playzo.ui.CardBg.a(0.6f)),
                             onClick = {
                                 myPick = pick
                                 theirPick = RpsLogic.aiPick(pick)
@@ -246,4 +246,4 @@ object RpsGame : PlayzoGame {
     }
 }
 
-private fun Purple() = com.hero3mk.playzo.ui.Purple.copy(alpha = 0.35f)
+private fun Purple() = com.hero3mk.playzo.ui.Purple.a(0.35f)

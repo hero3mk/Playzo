@@ -116,7 +116,7 @@ object NhieGame : PlayzoGame {
                 if (myVote.isBlank()) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         TiltCard(
-                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(Mint.copy(alpha = 0.22f)),
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(Mint.a(0.22f)),
                             tilt = false,
                             onClick = { vm.setMyField("h$round", "y") }
                         ) {
@@ -125,7 +125,7 @@ object NhieGame : PlayzoGame {
                             }
                         }
                         TiltCard(
-                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(CardBg.copy(alpha = 0.6f)),
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(CardBg.a(0.6f)),
                             tilt = false,
                             onClick = { vm.setMyField("h$round", "n") }
                         ) {
@@ -143,7 +143,7 @@ object NhieGame : PlayzoGame {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     players.forEach { p ->
                         Column(
-                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(CardBg.copy(alpha = 0.45f)).padding(8.dp)
+                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(CardBg.a(0.45f)).padding(8.dp)
                         ) {
                             Text(p.name, style = Type.caption, color = Muted)
                             Text(
@@ -201,7 +201,7 @@ object NhieGame : PlayzoGame {
                 if (!answered) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         TiltCard(
-                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(Mint.copy(alpha = 0.22f)),
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(Mint.a(0.22f)),
                             tilt = false,
                             onClick = { yes += 1; answered = true }
                         ) {
@@ -210,7 +210,7 @@ object NhieGame : PlayzoGame {
                             }
                         }
                         TiltCard(
-                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(CardBg.copy(alpha = 0.6f)),
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(CardBg.a(0.6f)),
                             tilt = false,
                             onClick = { answered = true }
                         ) {
@@ -221,7 +221,7 @@ object NhieGame : PlayzoGame {
                     }
                 } else {
                     TiltCard(
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Cyan.copy(alpha = 0.24f)),
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Cyan.a(0.24f)),
                         tilt = false,
                         onClick = { round += 1; answered = false }
                     ) {

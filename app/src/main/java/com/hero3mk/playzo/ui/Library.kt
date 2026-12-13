@@ -79,7 +79,7 @@ fun GameCard(
                     .height(96.dp)
                     .background(
                         Brush.linearGradient(
-                            listOf(info.accent.copy(alpha = 0.55f), Purple.copy(alpha = 0.35f), Color(0xFF1B1130))
+                            listOf(info.accent.a(0.55f), Purple.a(0.35f), Color(0xFF1B1130))
                         )
                     )
             ) {
@@ -87,7 +87,7 @@ fun GameCard(
                     val r = size.minDimension * 0.85f
                     drawCircle(
                         brush = Brush.radialGradient(
-                            listOf(Color.White.copy(alpha = 0.22f), Color.Transparent),
+                            listOf(Color.White.a(0.22f), Color.Transparent),
                             center = Offset(size.width * 0.78f, size.height * 0.18f),
                             radius = r
                         ),
@@ -212,10 +212,10 @@ private fun Chip(label: String, active: Boolean, accent: Color, onClick: () -> U
     Box(
         Modifier
             .clip(RoundedCornerShape(50))
-            .background(if (active) accent.copy(alpha = 0.18f) else CardBg.copy(alpha = 0.55f))
+            .background(if (active) accent.a(0.18f) else CardBg.a(0.55f))
             .border(
                 1.dp,
-                if (active) accent.copy(alpha = 0.55f) else GlassBorderTop,
+                if (active) accent.a(0.55f) else GlassBorderTop,
                 RoundedCornerShape(50)
             )
             .clickable(

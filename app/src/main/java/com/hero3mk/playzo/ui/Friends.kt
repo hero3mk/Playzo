@@ -151,7 +151,7 @@ fun FriendsScreen(
                 GlassCard(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
-                    tint = NeonPurple.copy(alpha = 0.10f),
+                    tint = NeonPurple.a(0.10f),
                     elevation = 8.dp
                 ) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -222,7 +222,7 @@ fun FriendsScreen(
                         Box(
                             Modifier
                                 .clip(RoundedCornerShape(50))
-                                .background(Cyan.copy(alpha = 0.18f))
+                                .background(Cyan.a(0.18f))
                                 .clickable { onInvite(f.uid) }
                                 .padding(horizontal = 10.dp, vertical = 5.dp)
                         ) {
@@ -320,7 +320,7 @@ fun FriendsScreen(
                             Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(50))
-                                .background(Cyan.copy(alpha = 0.18f))
+                                .background(Cyan.a(0.18f))
                                 .clickable { onInvite(shown.uid); open = null }
                                 .padding(vertical = 10.dp),
                             contentAlignment = Alignment.Center

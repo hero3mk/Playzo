@@ -88,8 +88,8 @@ object GuessDrawingGame : PlayzoGame {
             modifier
                 .aspectRatio(1f)
                 .clip(RoundedCornerShape(20.dp))
-                .background(CardBg.copy(alpha = 0.55f))
-                .border(1.dp, accent.copy(alpha = 0.25f), RoundedCornerShape(20.dp))
+                .background(CardBg.a(0.55f))
+                .border(1.dp, accent.a(0.25f), RoundedCornerShape(20.dp))
                 .then(
                     if (onStroke == null) Modifier else Modifier.pointerInput(Unit) {
                         detectDragGestures(
@@ -206,7 +206,7 @@ object GuessDrawingGame : PlayzoGame {
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(14.dp))
-                                        .background(CardBg.copy(alpha = 0.5f)),
+                                        .background(CardBg.a(0.5f)),
                                     tilt = false,
                                     onClick = { vm.setMeta("draw", "") }
                                 ) {
@@ -218,7 +218,7 @@ object GuessDrawingGame : PlayzoGame {
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(14.dp))
-                                        .background(NeonPurple.copy(alpha = 0.28f)),
+                                        .background(NeonPurple.a(0.28f)),
                                     tilt = false,
                                     onClick = {
                                         vm.setMeta("letter", DrawLogic.pick(ar, (System.currentTimeMillis() / 1000).toInt()))
@@ -238,8 +238,8 @@ object GuessDrawingGame : PlayzoGame {
                                     Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(16.dp))
-                                        .background(CardBg.copy(alpha = 0.65f))
-                                        .border(1.dp, Cyan.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
+                                        .background(CardBg.a(0.65f))
+                                        .border(1.dp, Cyan.a(0.3f), RoundedCornerShape(16.dp))
                                         .padding(horizontal = 14.dp, vertical = 14.dp)
                                 ) {
                                     if (typed.isEmpty()) Text("…", style = Type.body, color = Muted)
@@ -260,7 +260,7 @@ object GuessDrawingGame : PlayzoGame {
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(16.dp))
-                                        .background(Cyan.copy(alpha = 0.26f)),
+                                        .background(Cyan.a(0.26f)),
                                     tilt = false,
                                     onClick = { if (typed.isNotBlank()) vm.setMyField("guess", typed) }
                                 ) {
@@ -330,9 +330,9 @@ object GuessDrawingGame : PlayzoGame {
                                         .clip(RoundedCornerShape(16.dp))
                                         .background(
                                             when {
-                                                right -> Mint.copy(alpha = 0.3f)
-                                                wrong -> NeonPurple.copy(alpha = 0.25f)
-                                                else -> CardBg.copy(alpha = 0.6f)
+                                                right -> Mint.a(0.3f)
+                                                wrong -> NeonPurple.a(0.25f)
+                                                else -> CardBg.a(0.6f)
                                             }
                                         ),
                                     tilt = false,
@@ -357,7 +357,7 @@ object GuessDrawingGame : PlayzoGame {
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
-                            .background(Cyan.copy(alpha = 0.26f)),
+                            .background(Cyan.a(0.26f)),
                         tilt = false,
                         onClick = {
                             round += 1

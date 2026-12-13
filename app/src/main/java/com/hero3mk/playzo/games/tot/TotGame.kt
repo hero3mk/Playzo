@@ -66,8 +66,8 @@ object TotGame : PlayzoGame {
         TiltCard(
             modifier = modifier
                 .clip(RoundedCornerShape(20.dp))
-                .background(if (chosen) accent.copy(alpha = 0.24f) else CardBg.copy(alpha = 0.6f))
-                .border(1.dp, if (chosen) accent.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.07f), RoundedCornerShape(20.dp)),
+                .background(if (chosen) accent.a(0.24f) else CardBg.a(0.6f))
+                .border(1.dp, if (chosen) accent.a(0.5f) else Color.White.a(0.07f), RoundedCornerShape(20.dp)),
             tilt = false,
             onClick = onClick
         ) {
@@ -144,7 +144,7 @@ object TotGame : PlayzoGame {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     players.forEach { p ->
                         Column(
-                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(CardBg.copy(alpha = 0.45f)).padding(8.dp)
+                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(CardBg.a(0.45f)).padding(8.dp)
                         ) {
                             Text(p.name, style = Type.caption, color = Muted)
                             Text("${totals[p.uid] ?: 0}", style = Type.number, color = Mint)
@@ -225,7 +225,7 @@ object TotGame : PlayzoGame {
                     WaitLine(if (ar) "اختار واحد" else "Pick one")
                 } else {
                     TiltCard(
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Cyan.copy(alpha = 0.24f)),
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Cyan.a(0.24f)),
                         tilt = false,
                         onClick = { round += 1; myPick = ""; theirPick = "" }
                     ) {

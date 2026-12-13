@@ -91,10 +91,10 @@ object CardGame : PlayzoGame {
             modifier = Modifier
                 .size(width = 62.dp, height = 88.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(if (playable) colour.copy(alpha = 0.85f) else colour.copy(alpha = 0.32f))
+                .background(if (playable) colour.a(0.85f) else colour.a(0.32f))
                 .border(
                     if (playable) 2.dp else 1.dp,
-                    if (playable) Color.White.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.12f),
+                    if (playable) Color.White.a(0.65f) else Color.White.a(0.12f),
                     RoundedCornerShape(10.dp)
                 ),
             tilt = false,
@@ -103,7 +103,7 @@ object CardGame : PlayzoGame {
             Box(Modifier.size(width = 62.dp, height = 88.dp), contentAlignment = Alignment.Center) {
                 Text(
                     card.label(),
-                    color = if (playable) Color(0xFF0B0912) else Color.White.copy(alpha = 0.75f),
+                    color = if (playable) Color(0xFF0B0912) else Color.White.a(0.75f),
                     fontSize = if (card.face >= 10) 13.sp else 22.sp,
                     fontWeight = FontWeight.Black
                 )
@@ -127,8 +127,8 @@ object CardGame : PlayzoGame {
                     Modifier
                         .size(width = 78.dp, height = 108.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(CardBg.copy(alpha = 0.9f))
-                        .border(1.dp, Color(CardLogic.uiColour(state.colour)).copy(alpha = 0.7f), RoundedCornerShape(12.dp)),
+                        .background(CardBg.a(0.9f))
+                        .border(1.dp, Color(CardLogic.uiColour(state.colour)).a(0.7f), RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -167,7 +167,7 @@ object CardGame : PlayzoGame {
                 TiltCard(
                     modifier = Modifier
                         .clip(RoundedCornerShape(14.dp))
-                        .background(if (legal.isEmpty()) Cyan.copy(alpha = 0.24f) else CardBg.copy(alpha = 0.5f)),
+                        .background(if (legal.isEmpty()) Cyan.a(0.24f) else CardBg.a(0.5f)),
                     tilt = false,
                     onClick = { if (legal.isEmpty()) onDraw() }
                 ) {
@@ -241,7 +241,7 @@ object CardGame : PlayzoGame {
                         Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(CardBg.copy(alpha = 0.45f))
+                            .background(CardBg.a(0.45f))
                             .padding(8.dp)
                     ) {
                         Text(p.name, style = Type.caption, color = Muted)
@@ -289,8 +289,8 @@ object CardGame : PlayzoGame {
                                     .weight(1f)
                                     .height(44.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(Color(CardLogic.uiColour(c)).copy(alpha = 0.85f))
-                                    .border(1.dp, Color.White.copy(alpha = 0.4f), RoundedCornerShape(12.dp)),
+                                    .background(Color(CardLogic.uiColour(c)).a(0.85f))
+                                    .border(1.dp, Color.White.a(0.4f), RoundedCornerShape(12.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 TiltCard(
@@ -376,7 +376,7 @@ object CardGame : PlayzoGame {
                             Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(if (players == k) Rose.copy(alpha = 0.22f) else CardBg.copy(alpha = 0.45f))
+                                .background(if (players == k) Rose.a(0.22f) else CardBg.a(0.45f))
                                 .padding(vertical = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -417,7 +417,7 @@ object CardGame : PlayzoGame {
                                     .weight(1f)
                                     .height(42.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(Color(CardLogic.uiColour(c)).copy(alpha = 0.85f)),
+                                    .background(Color(CardLogic.uiColour(c)).a(0.85f)),
                                 tilt = false,
                                 onClick = {
                                     val idx = wildIndex

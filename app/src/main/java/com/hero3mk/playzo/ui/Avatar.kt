@@ -37,13 +37,13 @@ fun PlayerAvatar(profile: Profile, size: Dp = 44.dp) {
             val r = this.size.minDimension / 2f
             drawCircle(
                 brush = Brush.linearGradient(
-                    listOf(base.copy(alpha = 0.95f), Purple.copy(alpha = 0.85f)),
+                    listOf(base.a(0.95f), Purple.a(0.85f)),
                     start = Offset(0f, 0f),
                     end = Offset(this.size.width, this.size.height)
                 ),
                 radius = r
             )
-            drawCircle(color = Color(0xFF0B0912).copy(alpha = 0.55f), radius = r * 0.78f)
+            drawCircle(color = Color(0xFF0B0912).a(0.55f), radius = r * 0.78f)
             when (profile.frame) {
                 1 -> drawCircle(color = NeonPurple, radius = r * 0.92f, style = Stroke(width = r * 0.09f))
                 2 -> {
@@ -78,7 +78,7 @@ fun PlayerAvatar(profile: Profile, size: Dp = 44.dp) {
                 5 -> {
                     for (k in 0 until 12) {
                         drawArc(
-                            color = NeonPurple.copy(alpha = 0.9f),
+                            color = NeonPurple.a(0.9f),
                             startAngle = k * 30f, sweepAngle = 16f, useCenter = false,
                             topLeft = Offset(r * 0.05f, r * 0.05f),
                             size = Size(r * 1.9f, r * 1.9f),
@@ -87,18 +87,18 @@ fun PlayerAvatar(profile: Profile, size: Dp = 44.dp) {
                     }
                 }
                 6 -> {
-                    drawCircle(color = Cyan.copy(alpha = 0.85f), radius = r * 0.96f, style = Stroke(width = r * 0.04f))
-                    drawCircle(color = NeonPurple.copy(alpha = 0.75f), radius = r * 0.86f, style = Stroke(width = r * 0.035f))
-                    drawCircle(color = Rose.copy(alpha = 0.65f), radius = r * 0.76f, style = Stroke(width = r * 0.03f))
+                    drawCircle(color = Cyan.a(0.85f), radius = r * 0.96f, style = Stroke(width = r * 0.04f))
+                    drawCircle(color = NeonPurple.a(0.75f), radius = r * 0.86f, style = Stroke(width = r * 0.035f))
+                    drawCircle(color = Rose.a(0.65f), radius = r * 0.76f, style = Stroke(width = r * 0.03f))
                 }
                 7 -> {
                     // A glow ring: three passes, wider and fainter outward.
-                    drawCircle(color = NeonPurple.copy(alpha = 0.16f), radius = r * 0.94f, style = Stroke(width = r * 0.26f))
-                    drawCircle(color = NeonPurple.copy(alpha = 0.38f), radius = r * 0.94f, style = Stroke(width = r * 0.14f))
-                    drawCircle(color = Color.White.copy(alpha = 0.85f), radius = r * 0.94f, style = Stroke(width = r * 0.045f))
+                    drawCircle(color = NeonPurple.a(0.16f), radius = r * 0.94f, style = Stroke(width = r * 0.26f))
+                    drawCircle(color = NeonPurple.a(0.38f), radius = r * 0.94f, style = Stroke(width = r * 0.14f))
+                    drawCircle(color = Color.White.a(0.85f), radius = r * 0.94f, style = Stroke(width = r * 0.045f))
                 }
                 8 -> {
-                    drawCircle(color = Cyan.copy(alpha = 0.35f), radius = r * 0.96f, style = Stroke(width = r * 0.03f))
+                    drawCircle(color = Cyan.a(0.35f), radius = r * 0.96f, style = Stroke(width = r * 0.03f))
                     for (k in 0 until 14) {
                         val a = k * (2f * PI.toFloat() / 14f)
                         drawCircle(
@@ -111,7 +111,7 @@ fun PlayerAvatar(profile: Profile, size: Dp = 44.dp) {
                 9 -> {
                     drawCircle(
                         brush = Brush.radialGradient(
-                            listOf(NeonPurple.copy(alpha = 0.45f), Color.Transparent),
+                            listOf(NeonPurple.a(0.45f), Color.Transparent),
                             center = Offset(r, r), radius = r
                         ),
                         radius = r, center = Offset(r, r)
@@ -123,7 +123,7 @@ fun PlayerAvatar(profile: Profile, size: Dp = 44.dp) {
                     )
                     drawCircle(color = Cyan, radius = r * 0.06f, center = Offset(r * 1.86f, r))
                 }
-                else -> drawCircle(color = base.copy(alpha = 0.55f), radius = r * 0.98f, style = Stroke(width = r * 0.05f))
+                else -> drawCircle(color = base.a(0.55f), radius = r * 0.98f, style = Stroke(width = r * 0.05f))
             }
         }
         Text(
@@ -144,8 +144,8 @@ fun NameAvatar(name: String, size: Dp = 40.dp) {
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size)) {
             val r = this.size.minDimension / 2f
-            drawCircle(color = color.copy(alpha = 0.85f), radius = r)
-            drawCircle(color = Color(0xFF0B0912).copy(alpha = 0.5f), radius = r * 0.78f)
+            drawCircle(color = color.a(0.85f), radius = r)
+            drawCircle(color = Color(0xFF0B0912).a(0.5f), radius = r * 0.78f)
         }
         Text(initial, color = Ink, fontSize = (size.value * 0.40f).sp, fontWeight = FontWeight.Bold)
     }

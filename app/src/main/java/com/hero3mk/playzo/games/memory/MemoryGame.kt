@@ -83,10 +83,10 @@ object MemoryGame : PlayzoGame {
                                 .weight(1f)
                                 .height(78.dp)
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(if (up) accent.copy(alpha = 0.22f) else CardBg.copy(alpha = 0.6f))
+                                .background(if (up) accent.a(0.22f) else CardBg.a(0.6f))
                                 .border(
                                     1.dp,
-                                    if (i in state.matched) accent.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.08f),
+                                    if (i in state.matched) accent.a(0.6f) else Color.White.a(0.08f),
                                     RoundedCornerShape(16.dp)
                                 ),
                             tilt = false,
@@ -115,7 +115,7 @@ object MemoryGame : PlayzoGame {
                     Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(CardBg.copy(alpha = 0.5f))
+                        .background(CardBg.a(0.5f))
                         .padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {

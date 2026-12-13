@@ -94,8 +94,8 @@ fun RoomChatOverlay(
                             Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(CardBg.copy(alpha = 0.65f))
-                                .border(1.dp, Cyan.copy(alpha = 0.28f), RoundedCornerShape(14.dp))
+                                .background(CardBg.a(0.65f))
+                                .border(1.dp, Cyan.a(0.28f), RoundedCornerShape(14.dp))
                                 .padding(horizontal = 12.dp, vertical = 12.dp)
                         ) {
                             if (draft.isEmpty()) {
@@ -121,7 +121,7 @@ fun RoomChatOverlay(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(Cyan.copy(alpha = 0.24f)),
+                                .background(Cyan.a(0.24f)),
                             tilt = false,
                             onClick = {
                                 if (draft.isNotBlank()) {
@@ -150,8 +150,8 @@ fun RoomChatOverlay(
             TiltCard(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(Cyan.copy(alpha = 0.22f))
-                    .border(1.dp, Cyan.copy(alpha = 0.35f), RoundedCornerShape(50)),
+                    .background(Cyan.a(0.22f))
+                    .border(1.dp, Cyan.a(0.35f), RoundedCornerShape(50)),
                 tilt = false,
                 onClick = {
                     open = !open

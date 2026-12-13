@@ -67,8 +67,8 @@ object WyrGame : PlayzoGame {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
-                .background(if (chosen) accent.copy(alpha = 0.26f) else CardBg.copy(alpha = 0.6f))
-                .border(1.dp, if (chosen) accent.copy(alpha = 0.6f) else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.08f), RoundedCornerShape(20.dp)),
+                .background(if (chosen) accent.a(0.26f) else CardBg.a(0.6f))
+                .border(1.dp, if (chosen) accent.a(0.6f) else androidx.compose.ui.graphics.Color.White.a(0.08f), RoundedCornerShape(20.dp)),
             tilt = false,
             onClick = onClick
         ) {
@@ -150,7 +150,7 @@ object WyrGame : PlayzoGame {
                             Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(CardBg.copy(alpha = 0.45f))
+                                .background(CardBg.a(0.45f))
                                 .padding(8.dp)
                         ) {
                             Column {
@@ -251,7 +251,7 @@ object WyrGame : PlayzoGame {
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
-                            .background(NeonPurple.copy(alpha = 0.3f)),
+                            .background(NeonPurple.a(0.3f)),
                         tilt = false,
                         onClick = { round += 1; myPick = ""; theirPick = "" }
                     ) {

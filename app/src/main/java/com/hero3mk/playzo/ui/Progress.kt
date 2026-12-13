@@ -102,7 +102,7 @@ fun ChallengesCard(
                         Box(
                             Modifier
                                 .clip(RoundedCornerShape(50))
-                                .background(Cyan.copy(alpha = 0.18f))
+                                .background(Cyan.a(0.18f))
                                 .clickable { onClaim(c) }
                                 .padding(horizontal = 10.dp, vertical = 5.dp)
                         ) {
@@ -133,7 +133,7 @@ fun LiveNowCard(
     val live = friends.filter { it.online && it.room.isNotBlank() }
     if (live.isEmpty()) return
     Spacer(Modifier.height(14.dp))
-    GlassCard(Modifier.fillMaxWidth(), tint = Mint.copy(alpha = 0.10f)) {
+    GlassCard(Modifier.fillMaxWidth(), tint = Mint.a(0.10f)) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PresenceDot(online = true, size = 9.dp)
@@ -163,7 +163,7 @@ fun LiveNowCard(
                     Box(
                         Modifier
                             .clip(RoundedCornerShape(50))
-                            .background(Cyan.copy(alpha = 0.18f))
+                            .background(Cyan.a(0.18f))
                             .clickable { onJoin(f) }
                             .padding(horizontal = 12.dp, vertical = 6.dp)
                     ) {
@@ -267,7 +267,7 @@ fun RanksScreen(
             if (ar) "الترتيب بيحسب الانتصارات الأول، وبعدين النقاط."
             else "Ranked by wins first, then points.",
             style = Type.caption,
-            color = Muted.copy(alpha = 0.7f)
+            color = Muted.a(0.7f)
         )
         Spacer(Modifier.height(14.dp))
     }
@@ -278,8 +278,8 @@ private fun Chip(label: String, active: Boolean, accent: Color, onClick: () -> U
     Box(
         Modifier
             .clip(RoundedCornerShape(50))
-            .background(if (active) accent.copy(alpha = 0.18f) else CardBg.copy(alpha = 0.55f))
-            .border(1.dp, if (active) accent.copy(alpha = 0.55f) else GlassBorderTop, RoundedCornerShape(50))
+            .background(if (active) accent.a(0.18f) else CardBg.a(0.55f))
+            .border(1.dp, if (active) accent.a(0.55f) else GlassBorderTop, RoundedCornerShape(50))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 7.dp)
     ) {

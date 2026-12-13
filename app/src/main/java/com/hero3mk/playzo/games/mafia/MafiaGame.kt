@@ -164,7 +164,7 @@ object MafiaGame : PlayzoGame {
             rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             // Your own role, and only your own role.
-            GlassCard(Modifier.fillMaxWidth(), tint = if (myRole == MafiaLogic.Role.Mafia) Rose.copy(alpha = 0.16f) else NeonPurple.copy(alpha = 0.12f)) {
+            GlassCard(Modifier.fillMaxWidth(), tint = if (myRole == MafiaLogic.Role.Mafia) Rose.a(0.16f) else NeonPurple.a(0.12f)) {
                 Column(Modifier.padding(16.dp)) {
                     Text(
                         if (ar) "دورك" else "Your role",
@@ -408,7 +408,7 @@ object MafiaGame : PlayzoGame {
                         Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(if (players == k) Rose.copy(alpha = 0.24f) else CardBg.copy(alpha = 0.45f))
+                            .background(if (players == k) Rose.a(0.24f) else CardBg.a(0.45f))
                             .clickable { players = k; seed = Random.nextInt() }
                             .padding(vertical = 8.dp),
                         contentAlignment = Alignment.Center
@@ -445,7 +445,7 @@ private fun PickRow(label: String, selected: Boolean, accent: Color, onClick: ()
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) accent.copy(alpha = 0.24f) else CardBg.copy(alpha = 0.55f))
+            .background(if (selected) accent.a(0.24f) else CardBg.a(0.55f))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {

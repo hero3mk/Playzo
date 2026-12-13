@@ -208,7 +208,7 @@ fun Confetti(modifier: Modifier = Modifier, trigger: Int, count: Int = 60) {
             val alpha = (1f - t * t).coerceIn(0f, 1f)
             rotate(c.spin * t, Offset(x, y)) {
                 drawRect(
-                    color = c.color.copy(alpha = alpha),
+                    color = c.color.a(alpha),
                     topLeft = Offset(x - c.size / 2f, y - c.size / 2f),
                     size = Size(c.size, c.size * 0.62f)
                 )
