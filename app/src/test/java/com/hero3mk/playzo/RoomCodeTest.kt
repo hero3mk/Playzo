@@ -58,4 +58,16 @@ class RoomCodeTest {
             assertFalse(RoomCode.looksLikePlayerId(code))
         }
     }
+
+    // The add-a-friend field has to find a player however the ID was written down.
+    @Test
+    fun aPlayerIdIsReadTheSameWayHoweverItIsTyped() {
+        assertEquals("PZ-3SAJ", RoomCode.normalisePid("PZ-3SAJ"))
+        assertEquals("PZ-3SAJ", RoomCode.normalisePid("pz-3saj"))
+        assertEquals("PZ-3SAJ", RoomCode.normalisePid("PZ3SAJ"))
+        assertEquals("PZ-3SAJ", RoomCode.normalisePid("3saj"))
+        assertEquals("PZ-3SAJ", RoomCode.normalisePid("  3-S-A-J "))
+        assertEquals("", RoomCode.normalisePid("ab"))
+        assertEquals("", RoomCode.normalisePid(""))
+    }
 }

@@ -237,7 +237,11 @@ class AccountStore(private val rooms: RoomStore) {
             onDone("empty")
             return
         }
-        val path = if (v.startsWith("PZ-", ignoreCase = true)) "pids/${v.uppercase()}" else "usernames/${v.lowercase()}"
+        // A player ID can be written with or without the dash and in any case: one function
+        // turns all of them into the key the index actually uses.
+        val asPid = RoomCode.normalisePid(v)
+        val path = if (asPid.isNotEmpty() && (v.startsWith("PZ", ignoreCase = true) || asPid.substring(3) == v.uppercase()))
+            "pids/$asPid" else "usernames/${v.lowercase()}"
         ref(path)?.addListenerForSingleValueEvent(object : ValueEventListener {
             override fun onDataChange(s: DataSnapshot) {
                 onDone(str(s.value))

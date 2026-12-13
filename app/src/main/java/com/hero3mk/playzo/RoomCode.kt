@@ -36,6 +36,19 @@ object RoomCode {
         return t.filter { it.isLetterOrDigit() }.take(4)
     }
 
+    /**
+     * Whatever was typed, as a player ID: uppercase, the PZ- prefix put back on, letters and
+     * digits only. So "pz3saj", "PZ-3SAJ" and " 3saj " all mean the same player, and the field
+     * that adds a friend can find them however they were written down. Empty when the input
+     * cannot be an ID at all.
+     */
+    fun normalisePid(raw: String): String {
+        var t = raw.trim().uppercase()
+        if (t.startsWith("PZ-")) t = t.substring(3) else if (t.startsWith("PZ")) t = t.substring(2)
+        val body = t.filter { it.isLetterOrDigit() }
+        return if (body.length == 4) "PZ-" + body else ""
+    }
+
     /** True when what was typed is a player ID rather than a room code. */
     fun looksLikePlayerId(raw: String): Boolean {
         val t = raw.trim().uppercase()
