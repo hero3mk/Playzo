@@ -366,6 +366,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         store.startGame(c, r.game.ifBlank { "stop" })
     }
 
+    fun sendChat(text: String) {
+        val c = code ?: return
+        store.sendChat(c, text)
+    }
+
     fun setMyField(key: String, value: String?) {
         val c = code ?: return
         store.setMyField(c, key, value)

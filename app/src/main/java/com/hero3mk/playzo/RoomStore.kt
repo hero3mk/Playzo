@@ -325,6 +325,22 @@ class RoomStore(private val ctx: Context) {
         }
         players.sortBy { it.seat }
 
+        val chat = ArrayList<ChatMsg>()
+        s.child("players").children.forEach { p ->
+            val u = p.key
+            val nm = p.child("name").getValue(String::class.java) ?: "?"
+            if (u != null) {
+                p.child("chat").children.forEach { m ->
+                    val text = m.child("t").getValue(String::class.java)
+                    if (!text.isNullOrBlank()) {
+                        val at = m.child("at").getValue(Long::class.java) ?: 0L
+                        chat.add(ChatMsg(u, nm, text, at))
+                    }
+                }
+            }
+        }
+        chat.sortBy { it.at }
+
         val answers = HashMap<String, List<String>>()
         s.child("answers").child(round.toString()).children.forEach { p ->
             val u = p.key
@@ -352,7 +368,7 @@ class RoomStore(private val ctx: Context) {
             }
         }
 
-        return Room(code, host, game, phase, round, rounds, letter, endsAt, players, answers, marks, draw)
+        return Room(code, host, game, phase, round, rounds, letter, endsAt, players, answers, marks, draw, chat)
     }
 
     fun submitAnswers(code: String, round: Int, answers: List<String>) {
@@ -389,6 +405,17 @@ class RoomStore(private val ctx: Context) {
         val ref = root ?: return
         val u = uid ?: return
         ref.child("rooms").child(code).child("players").child(u).child(key).setValue(value)
+    }
+
+    /** A chat line goes under the writer's own seat, so no new rule is needed for it. */
+    fun sendChat(code: String, text: String) {
+        val ref = root ?: return
+        val u = uid ?: return
+        val clean = text.trim().take(180)
+        if (clean.isEmpty()) return
+        val now = System.currentTimeMillis()
+        ref.child("rooms").child(code).child("players").child(u).child("chat").child(now.toString())
+            .setValue(mapOf("t" to clean, "at" to now))
     }
 
     /** The host writes a round's marks at the room root, where the rules allow it. */

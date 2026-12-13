@@ -105,6 +105,7 @@ fun PlayzoApp(vm: AppViewModel) {
     ) {
         AuroraBackground {
             val barVisible = overlay == null && gameId == null && solo == null
+            val roomNow = room
             AnimatedContent(
                 targetState = route,
                 transitionSpec = {
@@ -207,6 +208,15 @@ fun PlayzoApp(vm: AppViewModel) {
                 Box(Modifier.align(Alignment.BottomCenter)) {
                     PlayzoBottomBar(tab, t) { vm.setTab(it) }
                 }
+            }
+            if (roomNow != null) {
+                RoomChatOverlay(
+                    room = roomNow,
+                    myUid = vm.myUid,
+                    ar = lang == "ar",
+                    barVisible = barVisible,
+                    onSend = vm::sendChat
+                )
             }
         }
     }

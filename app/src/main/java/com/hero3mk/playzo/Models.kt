@@ -24,6 +24,9 @@ data class Player(
  *
  * phases: "lobby", "input", "review", "result"
  */
+/** One chat line. Written by its author, read by the room. */
+data class ChatMsg(val uid: String, val name: String, val text: String, val at: Long)
+
 data class Room(
     val code: String,
     val host: String,
@@ -37,7 +40,9 @@ data class Room(
     val answers: Map<String, List<String>>,
     val marks: Map<Int, Map<String, List<Int>>>,
     /** Free-form shared board data some games need, such as the drawing strokes. */
-    val draw: String = ""
+    val draw: String = "",
+    /** Room chat, oldest first. Each player's messages live under their own seat. */
+    val chat: List<ChatMsg> = emptyList()
 ) {
     fun player(uid: String?): Player? = players.firstOrNull { it.uid == uid }
 
