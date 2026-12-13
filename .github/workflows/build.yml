@@ -41,7 +41,9 @@ jobs:
           echo "Playzo ${BASE}.${GITHUB_RUN_NUMBER}"
 
       - name: Unit tests
-        run: gradle testDebugUnitTest --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          gradle testDebugUnitTest --no-daemon --stacktrace 2>&1 | tee build.log
 
       - name: Build APK
         env:
@@ -52,13 +54,23 @@ jobs:
           FB_APP_ID: ${{ vars.FB_APP_ID }}
           FB_PROJECT_ID: ${{ vars.FB_PROJECT_ID }}
           FB_DB_URL: ${{ vars.FB_DB_URL }}
-        run: gradle assembleRelease --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee -a build.log
 
       - name: Collect the APK
         run: |
           mkdir -p out
           cp app/build/outputs/apk/release/app-release.apk "out/Playzo-${VERSION_NAME}.apk"
           ls -l out
+
+      - name: Upload the build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
 
       - name: Publish to Releases
         uses: softprops/action-gh-release@v2

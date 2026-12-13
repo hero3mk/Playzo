@@ -148,12 +148,12 @@ fun PlayzoApp(vm: AppViewModel) {
                         )
                     }
                     kTab == Tab.Library -> LibraryScreen(t, lang) { vm.openGame(it) }
-                    kTab == Tab.Friends -> FriendsScreen(t, profile, vm.playerId, recent)
+                    kTab == Tab.Friends -> FriendsScreen(t, profile, vm.myPlayerId, recent)
                     kTab == Tab.Profile -> ProfileScreen(
                         t = t,
                         lang = lang,
                         profile = profile,
-                        pid = vm.playerId,
+                        pid = vm.myPlayerId,
                         history = history,
                         onUsername = vm::setUsername,
                         onAvatar = vm::setAvatar,

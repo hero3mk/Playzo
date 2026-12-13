@@ -20,27 +20,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val store = RoomStore(app.applicationContext)
     private val local = LocalStore(app.applicationContext)
 
-    init {
-        Words.load(app.applicationContext)
-        // The profile is the identity now; the old free-text name seeds it once.
-        val saved = local.profile()
-        if (saved.username.isBlank() && Prefs.name(app).isNotBlank()) {
-            val seeded = saved.copy(username = Prefs.name(app).trim())
-            local.saveProfile(seeded)
-        }
-        _profile.value = local.profile()
-        _name.value = _profile.value.username
-        _history.value = local.history()
-        _recent.value = local.recentPlayers()
-        _tab.value = runCatching { Tab.valueOf(local.tab().replaceFirstChar { it.uppercase() }) }
-            .getOrDefault(Tab.Home)
-        _gameId.value = local.game()
-        restoreRoom()
-    }
-
     val configured: Boolean = store.configured
     val myUid: String? get() = store.uid
-    val playerId: String get() = playerId(store.uid)
+    val myPlayerId: String get() = playerId(store.uid)
 
     // ---- navigation ----
 
@@ -368,6 +350,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val sb = StringBuilder()
         repeat(4) { sb.append(letters.random()) }
         return sb.toString()
+    }
+
+    init {
+        Words.load(app.applicationContext)
+        // The profile is the identity now; the old free-text name seeds it once.
+        val saved = local.profile()
+        if (saved.username.isBlank() && Prefs.name(app).isNotBlank()) {
+            val seeded = saved.copy(username = Prefs.name(app).trim())
+            local.saveProfile(seeded)
+        }
+        _profile.value = local.profile()
+        _name.value = _profile.value.username
+        _history.value = local.history()
+        _recent.value = local.recentPlayers()
+        _tab.value = runCatching { Tab.valueOf(local.tab().replaceFirstChar { it.uppercase() }) }
+            .getOrDefault(Tab.Home)
+        _gameId.value = local.game()
+        restoreRoom()
     }
 
     override fun onCleared() {
