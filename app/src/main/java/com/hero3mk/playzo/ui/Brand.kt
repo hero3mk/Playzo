@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hero3mk.playzo.R
 
 /**
  * The PLAYZO mark: the folded P, drawn by the designer and shipped as the same image

@@ -18,11 +18,9 @@ class PlayzoApp : Application() {
             } catch (e: Throwable) {
                 // nothing left to do
             }
-            // Keep the process alive when we can: a frozen screen the player can report beats
-            // a closed app nobody can see.
-            if (thread != Thread.currentThread() || t !is OutOfMemoryError) {
-                previous?.let { runCatching { it.uncaughtException(thread, t) } }
-            }
+            // Then let Android do what it always does, so the next launch is a clean start
+            // and the crash screen can show what happened.
+            runCatching { previous?.uncaughtException(thread, t) }
         }
     }
 }
