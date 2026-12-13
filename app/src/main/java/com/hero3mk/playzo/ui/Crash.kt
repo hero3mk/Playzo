@@ -59,7 +59,7 @@ fun CrashReportCard(ar: Boolean) {
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                shown.lines().takeLast(3).joinToString("\n"),
+                shown.lines().take(3).joinToString("\n"),
                 color = Muted,
                 fontSize = 10.sp
             )
@@ -131,7 +131,7 @@ fun CrashReportScreen(ar: Boolean, onContinue: () -> Unit) {
                     .background(CardBg)
                     .padding(12.dp)
             ) {
-                Text(text.takeLast(2000), color = Ink, fontSize = 10.sp)
+                Text(text.take(3000), color = Ink, fontSize = 10.sp)
             }
             Spacer(Modifier.height(16.dp))
             TextButton(onClick = onContinue) {

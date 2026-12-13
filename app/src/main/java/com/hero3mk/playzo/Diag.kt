@@ -31,6 +31,10 @@ object Diag {
     }
 
     /** Record a crash where the next run can read it, then keep going if we can. */
+    /** Depth and width of the window's view tree, measured once after the first frame. */
+    @Volatile
+    var viewTree: String? = null
+
     @Synchronized
     fun crash(t: Throwable) {
         val text = Log.getStackTraceString(t)
@@ -39,8 +43,18 @@ object Diag {
             ctx?.let { c -> runCatching { Prefs.setSafeMode(c, true) } }
             val f = ctx?.let { java.io.File(it.filesDir, CRASH_FILE) }
             if (f != null) {
-                val old = if (f.exists()) f.readText().takeLast(4000) else ""
-                f.writeText((old + "\n--- " + System.currentTimeMillis() + "\n" + text).takeLast(6000))
+                val old = if (f.exists()) f.readText().takeLast(2000) else ""
+                // The head of the trace carries the exception class, its message and our own
+                // innermost frames. That is the part worth keeping, so it goes first.
+                val head = buildString {
+                    append(t.javaClass.name)
+                    append(": ")
+                    append(t.message ?: "(no message)")
+                    append('\n')
+                    append(t.stackTrace.take(40).joinToString("\n") { "  at " + it })
+                    viewTree?.let { append("\nview tree: ").append(it) }
+                }
+                f.writeText(head + "\n--- " + System.currentTimeMillis() + "\n" + old)
             }
         } catch (e: Throwable) {
             Log.e(TAG, "crash-write: " + e.message)

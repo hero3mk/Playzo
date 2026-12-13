@@ -33,5 +33,26 @@ class MainActivity : ComponentActivity() {
             label.setPadding(40, 120, 40, 40)
             setContentView(label)
         }
+        // One cheap probe: how deep and how wide is the window Android actually gave us?
+        // If this ever reports a huge number, the view tree is the problem and we will see it.
+        window?.decorView?.post {
+            Diag.viewTree = runCatching {
+                val root = window?.decorView
+                var depth = 0
+                var widest = 0
+                var nodes = 0
+                fun walk(v: android.view.View, d: Int) {
+                    nodes++
+                    if (d > depth) depth = d
+                    if (nodes > 20000) return
+                    if (v is android.view.ViewGroup) {
+                        if (v.childCount > widest) widest = v.childCount
+                        for (i in 0 until v.childCount) walk(v.getChildAt(i), d + 1)
+                    }
+                }
+                root?.let { walk(it, 0) }
+                "depth=" + depth + " widest=" + widest + " nodes=" + nodes
+            }.getOrElse { "unreadable: " + it.javaClass.simpleName }
+        }
     }
 }
