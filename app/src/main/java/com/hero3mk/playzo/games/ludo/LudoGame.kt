@@ -418,19 +418,36 @@ object LudoGame : PlayzoGame {
                 val bx = blockCorners.minOf { it.first }
                 val by = blockCorners.minOf { it.second }
                 val pad = cell * 0.14f
+                // Whose turn it is reads from the whole yard, not from a label: the yard of the
+                // seat to move is lifted toward white and ringed in white, and the other three
+                // sink toward the board. No blur and no extra layer, two flat tones.
+                val active = state.winner < 0 && state.turn == c
+                val yardFill = when {
+                    active -> lerp(COLOURS[c], Color.White, 0.16f)
+                    else -> lerp(COLOURS[c], BOARD_BG, 0.26f)
+                }
                 drawRoundRect(
-                    color = lerp(COLOURS[c], PAWN_EDGE, 0.54f),
+                    color = lerp(yardFill, PAWN_EDGE, 0.40f),
                     topLeft = Offset(bx * cell + pad, by * cell + pad),
                     size = Size(6 * cell - pad * 2f, 6 * cell - pad * 2f),
                     cornerRadius = CornerRadius(cell * 0.48f)
                 )
                 drawRoundRect(
-                    color = COLOURS[c],
+                    color = yardFill,
                     topLeft = Offset(bx * cell + pad, by * cell + pad),
                     size = Size(6 * cell - pad * 2f, 6 * cell - pad * 2f),
                     cornerRadius = CornerRadius(cell * 0.48f),
-                    style = Stroke(width = line * 1.6f)
+                    style = Stroke(width = if (active) line * 2.8f else line * 1.6f)
                 )
+                if (active) {
+                    drawRoundRect(
+                        color = Color.White.a(0.55f),
+                        topLeft = Offset(bx * cell + pad, by * cell + pad),
+                        size = Size(6 * cell - pad * 2f, 6 * cell - pad * 2f),
+                        cornerRadius = CornerRadius(cell * 0.48f),
+                        style = Stroke(width = line * 1.1f)
+                    )
+                }
                 val panelX = bx * cell + cell * 0.72f
                 val panelY = by * cell + cell * 0.72f
                 val panelW = cell * 4.56f
@@ -632,8 +649,8 @@ object LudoGame : PlayzoGame {
                 val colour = COLOURS[seat.coerceIn(0, 3)]
                 Column(
                     Modifier
-                        .offset(x = cell * (left + 0.22f), y = cell * (top + 0.06f))
-                        .size(width = cell * 5.56f, height = cell * 0.92f)
+                        .offset(x = cell * (left + 0.17f), y = cell * (top + 0.17f))
+                        .size(width = cell * 5.66f, height = cell * 0.98f)
                         .clip(RoundedCornerShape(cell * 0.34f))
                         .background(if (turn) colour.a(0.30f) else Color(0xFF0B0912).a(0.55f))
                         .border(
