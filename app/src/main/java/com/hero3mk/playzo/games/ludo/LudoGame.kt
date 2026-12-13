@@ -835,39 +835,36 @@ object LudoGame : PlayzoGame {
                 }
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Die(
-                        face = if (tumbling) face else shownRoll,
-                        enabled = myTurn && myRoll == 0 && !tumbling,
-                        spin = if (tumbling) (System.currentTimeMillis() % 400L) / 400f else 0f,
-                        ar = ar
-                    ) {
-                        rollNow()
-                    }
-                    Spacer(Modifier.size(12.dp))
+                    // The die is the control. Its touch area is wider than the die itself so a
+                    // thumb can find it, and it sits on its own, clear of the board.
                     Box(
                         Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(
-                                if (myTurn && myRoll == 0) COLOURS[mySeat.coerceIn(0, 3)].a(0.26f)
-                                else CardBg.a(0.5f)
-                            )
-                            .clickable(enabled = myTurn && myRoll == 0 && !tumbling) { rollNow() }
-                            .padding(vertical = 18.dp),
+                            .size(92.dp)
+                            .clickable(enabled = myTurn && myRoll == 0 && !tumbling) { rollNow() },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            when {
-                                tumbling -> if (ar) "بيترمي…" else "Rolling…"
-                                myTurn && myRoll == 0 -> if (ar) "اضغط الزهر" else "Tap the die"
-                                myTurn -> if (ar) "اختار قطعة" else "Pick a pawn"
-                                else -> if (ar) "استنى دورك" else "Waiting for your turn"
-                            },
-                            style = Type.body,
-                            color = if (myTurn) Ink else Muted,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Die(
+                            face = if (tumbling) face else shownRoll,
+                            enabled = myTurn && myRoll == 0 && !tumbling,
+                            spin = if (tumbling) (System.currentTimeMillis() % 400L) / 400f else 0f,
+                            ar = ar
+                        ) {
+                            rollNow()
+                        }
                     }
+                    Spacer(Modifier.size(14.dp))
+                    Text(
+                        when {
+                            tumbling -> if (ar) "بيترمي…" else "Rolling…"
+                            myTurn && myRoll == 0 -> if (ar) "اضغط الزهر" else "Tap the die"
+                            myTurn -> if (ar) "اختار قطعة" else "Pick a pawn"
+                            else -> if (ar) "استنى دورك" else "Waiting for your turn"
+                        },
+                        style = Type.body,
+                        color = if (myTurn) Ink else Muted,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
                 if (!myTurn) {
                     WaitLine(if (ar) "استنى دورك" else "Waiting for your turn")
@@ -986,39 +983,44 @@ object LudoGame : PlayzoGame {
                 )
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Die(
-                        face = if (tumbling) face else roll,
-                        enabled = roll == 0 && !tumbling,
-                        spin = if (tumbling) (System.currentTimeMillis() % 400L) / 400f else 0f,
-                        ar = ar
-                    ) {
-                        if (roll == 0 && !tumbling) {
-                            // The value lands when the tumble ends, so pawns only light up after it.
-                            pending = Random.nextInt(1, 7)
-                            tumbling = true
-                            Sound.dice()
-                        }
-                    }
-                    Spacer(Modifier.size(12.dp))
                     Box(
                         Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(if (roll == 0) COLOURS[0].a(0.24f) else CardBg.a(0.5f))
-                            .padding(vertical = 18.dp),
+                            .size(92.dp)
+                            .clickable(enabled = roll == 0 && !tumbling) {
+                                if (roll == 0 && !tumbling) {
+                                    pending = Random.nextInt(1, 7)
+                                    tumbling = true
+                                    Sound.dice()
+                                }
+                            },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            when {
-                                tumbling -> if (ar) "بيترمي…" else "Rolling…"
-                                roll == 0 -> if (ar) "اضغط الزهر" else "Tap the die"
-                                else -> if (ar) "اختار قطعة" else "Pick a pawn"
-                            },
-                            style = Type.body,
-                            color = Ink,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Die(
+                            face = if (tumbling) face else roll,
+                            enabled = roll == 0 && !tumbling,
+                            spin = if (tumbling) (System.currentTimeMillis() % 400L) / 400f else 0f,
+                            ar = ar
+                        ) {
+                            if (roll == 0 && !tumbling) {
+                                // The value lands when the tumble ends, so pawns only light up after it.
+                                pending = Random.nextInt(1, 7)
+                                tumbling = true
+                                Sound.dice()
+                            }
+                        }
                     }
+                    Spacer(Modifier.size(14.dp))
+                    Text(
+                        when {
+                            tumbling -> if (ar) "بيترمي…" else "Rolling…"
+                            roll == 0 -> if (ar) "اضغط الزهر" else "Tap the die"
+                            else -> if (ar) "اختار قطعة" else "Pick a pawn"
+                        },
+                        style = Type.body,
+                        color = Ink,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
                 WaitLine(
                     if (ar) "لاعبين على نفس الموبايل" else "Pass the phone between players"
