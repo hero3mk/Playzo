@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.hero3mk.playzo.AppViewModel
 import com.hero3mk.playzo.Screen
 import com.hero3mk.playzo.Txt
+import com.hero3mk.playzo.games.GameRegistry
 import com.hero3mk.playzo.txt
 
 internal fun errorText(t: Txt, code: String?): String? = when (code) {
@@ -55,6 +56,7 @@ fun PlayzoApp(vm: AppViewModel) {
     val t = txt(lang)
     val dir = if (lang == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr
     var solo by remember { mutableStateOf(false) }
+    var splash by remember { mutableStateOf(true) }
 
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner) {
@@ -63,6 +65,11 @@ fun PlayzoApp(vm: AppViewModel) {
         }
         owner.lifecycle.addObserver(observer)
         onDispose { owner.lifecycle.removeObserver(observer) }
+    }
+
+    if (splash) {
+        SplashScreen { splash = false }
+        return
     }
 
     CompositionLocalProvider(LocalLayoutDirection provides dir) {
@@ -81,28 +88,28 @@ fun PlayzoApp(vm: AppViewModel) {
                     configured = vm.configured,
                     detail = detail,
                     onName = vm::setName,
-                    onCreate = vm::createRoom,
+                    onCreate = { vm.createRoom() },
                     onJoin = vm::joinRoom,
                     onSolo = { solo = true },
+                    onLibrary = vm::openLibrary,
                     onLang = vm::setLang,
                     onClearError = vm::clearError
                 )
+                Screen.Library -> LibraryScreen(
+                    t = t,
+                    lang = lang,
+                    onBack = vm::goHome,
+                    onCreateRoom = { id -> vm.createRoom(id) },
+                    onPlaySolo = { solo = true }
+                )
                 Screen.Lobby -> {
                     val r = room
-                    if (r == null) Busy() else LobbyScreen(t, r, vm.myUid, vm::startGame, vm::leave)
+                    if (r == null) Busy() else LobbyScreen(t, r, vm.myUid, lang, vm::startGame, vm::leave, vm::setRoomGame)
                 }
-                Screen.Stop -> {
+                Screen.Game -> {
                     val r = room
-                    if (r == null) Busy() else StopScreen(
-                        t = t,
-                        room = r,
-                        myUid = vm.myUid,
-                        onSubmit = vm::submit,
-                        onFinish = vm::finishRound,
-                        onNext = vm::nextRound,
-                        onAgain = vm::backToLobby,
-                        onLeave = vm::leave
-                    )
+                    val game = r?.let { GameRegistry.byId(it.game) }
+                    if (r == null || game == null) Busy() else game.Screen(t, vm, r, vm.myUid)
                 }
             }
         }

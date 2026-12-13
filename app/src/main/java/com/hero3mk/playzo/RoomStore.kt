@@ -115,7 +115,7 @@ class RoomStore(private val ctx: Context) {
         return m
     }
 
-    fun create(code: String, name: String, onDone: (String?) -> Unit) {
+    fun create(code: String, name: String, gameId: String, onDone: (String?) -> Unit) {
         val ref = root
         if (ref == null) {
             onDone("offline")
@@ -140,6 +140,7 @@ class RoomStore(private val ctx: Context) {
                     }
                     val meta = HashMap<String, Any>()
                     meta["host"] = u
+                    meta["game"] = gameId
                     meta["phase"] = "lobby"
                     meta["round"] = 1
                     meta["rounds"] = ROUNDS
@@ -169,6 +170,21 @@ class RoomStore(private val ctx: Context) {
                 }
             })
         }
+    }
+
+    fun setGame(code: String, gameId: String, onDone: (String?) -> Unit) {
+        val ref = root
+        if (ref == null) {
+            onDone("offline")
+            return
+        }
+        ref.child("rooms").child(code).child("meta").child("game").setValue(gameId)
+            .addOnCompleteListener { t ->
+                if (t.isSuccessful) onDone(null) else {
+                    lastError = describe("set-game", t.exception)
+                    onDone("network")
+                }
+            }
     }
 
     fun join(code: String, name: String, onDone: (String?) -> Unit) {
@@ -277,6 +293,7 @@ class RoomStore(private val ctx: Context) {
         val host = meta.child("host").getValue(String::class.java) ?: ""
         val round = meta.child("round").getValue(Long::class.java)?.toInt() ?: 1
         val rounds = meta.child("rounds").getValue(Long::class.java)?.toInt() ?: ROUNDS
+        val game = meta.child("game").getValue(String::class.java) ?: "stop"
         val letter = meta.child("letter").getValue(String::class.java) ?: ""
         val endsAt = meta.child("endsAt").getValue(Long::class.java) ?: 0L
 
@@ -318,7 +335,7 @@ class RoomStore(private val ctx: Context) {
             }
         }
 
-        return Room(code, host, phase, round, rounds, letter, endsAt, players, answers, marks)
+        return Room(code, host, game, phase, round, rounds, letter, endsAt, players, answers, marks)
     }
 
     fun submitAnswers(code: String, round: Int, answers: List<String>) {
@@ -329,12 +346,13 @@ class RoomStore(private val ctx: Context) {
         ref.child("rooms").child(code).child("answers").child(round.toString()).child(u).setValue(map)
     }
 
-    fun startGame(code: String) {
+    fun startGame(code: String, gameId: String) {
         val ref = root ?: return
         val room = ref.child("rooms").child(code)
         room.child("answers").removeValue()
         room.child("marks").removeValue()
         val updates = HashMap<String, Any>()
+        updates["meta/game"] = gameId
         updates["meta/phase"] = "input"
         updates["meta/round"] = 1
         updates["meta/letter"] = StopLogic.pickLetter()

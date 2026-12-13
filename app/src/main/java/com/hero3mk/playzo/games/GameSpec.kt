@@ -1,0 +1,54 @@
+package com.hero3mk.playzo.games
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import com.hero3mk.playzo.AppViewModel
+import com.hero3mk.playzo.Room
+import com.hero3mk.playzo.Txt
+import com.hero3mk.playzo.games.stop.StopGame
+import com.hero3mk.playzo.ui.Cyan
+
+enum class GameCategory { Classic, Party, Quiz, Words, Arcade, Drawing, Strategy, Social, Solo }
+
+/**
+ * Everything the shell needs to know about a game.
+ * Adding a game means a folder under games/ with a PlayzoGame, plus one line in GameRegistry.
+ */
+data class GameInfo(
+    val id: String,
+    val nameAr: String,
+    val nameEn: String,
+    val descAr: String,
+    val descEn: String,
+    val category: GameCategory,
+    val minPlayers: Int,
+    val maxPlayers: Int,
+    val accent: Color = Cyan,
+    /** True once the game is really playable. Only these appear in the library. */
+    val ready: Boolean = true
+)
+
+interface PlayzoGame {
+    val info: GameInfo
+
+    /** The whole game screen. The shell only calls this when the room's game id matches. */
+    @Composable
+    fun Screen(t: Txt, vm: AppViewModel, room: Room, myUid: String?)
+}
+
+object GameRegistry {
+
+    /** The one line that registers a game. */
+    val games: List<PlayzoGame> = listOf(
+        StopGame
+    )
+
+    fun ready(): List<PlayzoGame> = games.filter { it.info.ready }
+
+    fun byId(id: String): PlayzoGame? = ready().firstOrNull { it.info.id == id }
+
+    fun categories(): List<GameCategory> =
+        GameCategory.values().filter { c -> ready().any { it.info.category == c } }
+
+    fun byCategory(c: GameCategory): List<PlayzoGame> = ready().filter { it.info.category == c }
+}

@@ -23,6 +23,7 @@ data class Player(
 data class Room(
     val code: String,
     val host: String,
+    val game: String,
     val phase: String,
     val round: Int,
     val rounds: Int,

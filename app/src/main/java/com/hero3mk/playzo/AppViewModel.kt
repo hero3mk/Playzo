@@ -10,7 +10,7 @@ import androidx.lifecycle.AndroidViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-enum class Screen { Home, Lobby, Stop }
+enum class Screen { Home, Library, Lobby, Game }
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -75,7 +75,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _busy.value = false
     }
 
-    fun createRoom() {
+    fun createRoom(gameId: String = "stop") {
         clearError()
         val n = _name.value.trim()
         if (n.isEmpty()) {
@@ -93,11 +93,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         store.clearLastError()
         _busy.value = true
         val c = newCode()
-        createWithRetry(c, n, 1)
+        createWithRetry(c, n, gameId, 1)
     }
 
-    private fun createWithRetry(code: String, name: String, left: Int) {
-        store.create(code, name) { e ->
+    private fun createWithRetry(code: String, name: String, gameId: String, left: Int) {
+        store.create(code, name, gameId) { e ->
             if (e == null) {
                 enter(code)
                 return@create
@@ -105,7 +105,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (left > 0) {
                 Handler(Looper.getMainLooper()).postDelayed({
                     store.clearLastError()
-                    createWithRetry(code, name, left - 1)
+                    createWithRetry(code, name, gameId, left - 1)
                 }, 1500L)
             } else {
                 fail(e)
@@ -163,11 +163,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (r != null) {
                 _busy.value = false
                 clearError()
-                if (r.phase == "lobby") {
-                    _screen.value = Screen.Lobby
-                } else {
-                    _screen.value = Screen.Stop
-                }
+                _screen.value = if (r.phase == "lobby") Screen.Lobby else Screen.Game
             }
         }
     }
@@ -185,7 +181,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun startGame() {
         val c = code ?: return
-        store.startGame(c)
+        val r = _room.value ?: return
+        store.startGame(c, r.game.ifBlank { "stop" })
+    }
+
+    fun setRoomGame(gameId: String) {
+        val c = code ?: return
+        store.setGame(c, gameId) { e -> if (e != null) fail(e) }
+    }
+
+    fun openLibrary() {
+        _screen.value = Screen.Library
+    }
+
+    fun goHome() {
+        _screen.value = Screen.Home
     }
 
     fun submit(answers: List<String>) {

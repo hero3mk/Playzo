@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hero3mk.playzo.Room
 import com.hero3mk.playzo.Txt
+import com.hero3mk.playzo.games.GameRegistry
 
 private fun copyCode(ctx: Context, code: String) {
     val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -54,7 +56,15 @@ private fun shareCode(ctx: Context, code: String) {
 }
 
 @Composable
-fun LobbyScreen(t: Txt, room: Room, myUid: String?, onStart: () -> Unit, onLeave: () -> Unit) {
+fun LobbyScreen(
+    t: Txt,
+    room: Room,
+    myUid: String?,
+    lang: String,
+    onStart: () -> Unit,
+    onLeave: () -> Unit,
+    onPickGame: (String) -> Unit
+) {
     val ctx = LocalContext.current
     val isHost = myUid != null && room.host == myUid
     var copied by remember { mutableStateOf(false) }
@@ -65,7 +75,7 @@ fun LobbyScreen(t: Txt, room: Room, myUid: String?, onStart: () -> Unit, onLeave
     ) {
         Text(t.roomCode, color = Muted, fontSize = 14.sp)
         Spacer(Modifier.height(4.dp))
-        Text(room.code, color = Mint, fontSize = 46.sp, fontWeight = FontWeight.Bold, letterSpacing = 10.sp)
+        Text(room.code, color = Cyan, fontSize = 46.sp, fontWeight = FontWeight.Bold, letterSpacing = 10.sp)
         Spacer(Modifier.height(14.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = { copyCode(ctx, room.code); copied = true }) {
@@ -75,8 +85,8 @@ fun LobbyScreen(t: Txt, room: Room, myUid: String?, onStart: () -> Unit, onLeave
             Button(
                 onClick = { shareCode(ctx, room.code) },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Mint,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = Purple,
+                    contentColor = Ink
                 )
             ) {
                 Text(t.share)
@@ -105,15 +115,16 @@ fun LobbyScreen(t: Txt, room: Room, myUid: String?, onStart: () -> Unit, onLeave
                         fontWeight = if (p?.uid == myUid) FontWeight.Bold else FontWeight.Normal
                     )
                     if (p != null && p.uid == room.host) {
-                        Text(t.host, color = Gold, fontSize = 12.sp)
+                        Text(t.host, color = NeonPurple, fontSize = 12.sp)
                     } else if (p != null && p.uid == myUid) {
-                        Text(t.you, color = Mint, fontSize = 12.sp)
+                        Text(t.you, color = Cyan, fontSize = 12.sp)
                     }
                 }
             }
         }
 
         Spacer(Modifier.height(22.dp))
+        val game = GameRegistry.byId(room.game) ?: GameRegistry.ready().firstOrNull()
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -122,9 +133,39 @@ fun LobbyScreen(t: Txt, room: Room, myUid: String?, onStart: () -> Unit, onLeave
                 .padding(16.dp)
         ) {
             Column {
-                Text(t.gameName, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    if (game == null) t.gameName else if (lang == "ar") game.info.nameAr else game.info.nameEn,
+                    color = Ink,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold
+                )
                 Spacer(Modifier.height(6.dp))
-                Text(t.gameDesc, color = Muted, fontSize = 13.sp)
+                Text(
+                    if (game == null) t.gameDesc else if (lang == "ar") game.info.descAr else game.info.descEn,
+                    color = Muted,
+                    fontSize = 13.sp
+                )
+                if (isHost && GameRegistry.ready().size > 1) {
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        GameRegistry.ready().forEach { g ->
+                            val selected = g.info.id == room.game
+                            Box(
+                                Modifier
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(if (selected) Purple else CardHi)
+                                    .clickable { onPickGame(g.info.id) }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                            ) {
+                                Text(
+                                    if (lang == "ar") g.info.nameAr else g.info.nameEn,
+                                    color = if (selected) Ink else Muted,
+                                    fontSize = 12.sp
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -134,8 +175,8 @@ fun LobbyScreen(t: Txt, room: Room, myUid: String?, onStart: () -> Unit, onLeave
                 onClick = onStart,
                 modifier = Modifier.fillMaxWidth().height(54.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Mint,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = Purple,
+                    contentColor = Ink
                 )
             ) {
                 Text(t.start, fontSize = 17.sp, fontWeight = FontWeight.Bold)

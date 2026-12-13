@@ -6,26 +6,34 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-val Bg = Color(0xFF0B0F14)
-val CardBg = Color(0xFF151C24)
-val CardHi = Color(0xFF1D2731)
-val Mint = Color(0xFF7CFFCB)
-val Ink = Color(0xFFE8EEF5)
-val Muted = Color(0xFF8FA0B3)
-val Gold = Color(0xFFFFD166)
+// PLAYZO palette, exactly as specified: deep space background, purple as the accent,
+// cyan for the things that need to stand out. Nothing is allowed to glow at once.
+val Bg = Color(0xFF080710)
+val Bg2 = Color(0xFF141020)
+val CardBg = Color(0xFF201831)
+val CardHi = Color(0xFF2A2140)
+val Purple = Color(0xFF873BFF)
+val NeonPurple = Color(0xFFBD75FF)
+val Cyan = Color(0xFF36D9FF)
+val Ink = Color(0xFFF4F0FF)
+val Muted = Color(0xFF8B84A8)
+
+// Old names kept so every existing screen picks up the new palette without a rewrite.
+val Mint = Cyan
+val Gold = NeonPurple
 
 private val scheme = darkColorScheme(
-    primary = Mint,
-    onPrimary = Color(0xFF06231A),
-    secondary = Gold,
+    primary = Purple,
+    onPrimary = Ink,
+    secondary = Cyan,
     background = Bg,
     onBackground = Ink,
     surface = CardBg,
     onSurface = Ink,
     surfaceVariant = CardHi,
     onSurfaceVariant = Muted,
-    outline = Color(0xFF2A3644),
-    error = Color(0xFFFF8FA3)
+    outline = Color(0xFF3A2F55),
+    error = Color(0xFFFF6B8A)
 )
 
 @Composable

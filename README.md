@@ -1,20 +1,50 @@
 # Playzo
 
+ألعاب بتلعبها مع صحابك من تليفونك. تطبيق أندرويد، عربي وإنجليزي.
+
 Games you play with your friends on your phones. Android app, Arabic and English.
 
-**v0.1** ships the room shell (create a room, join with a 4-letter code, share on WhatsApp)
-and the first game, **اسم حيوان نبات** (Name, Animal, Plant).
+**الحالي / Current:** الأساس كامل — اللوجو والأيقونة، الألوان، شاشة البداية، الهوم، مكتبة الألعاب بالتصنيفات،
+والرومات الأونلاين بكود ٤ حروف. أول لعبة شغالة: **اسم حيوان نبات** (`stop`) أونلاين + جولة تدريب لوحدك.
 
-Rooms and moves go through Firebase Realtime Database on the free plan: no server of ours,
-no card on file, and no way for this app to run up a bill.
+## البنية / Structure
 
-## Build
+```
+app/src/main/java/com/hero3mk/playzo/
+  MainActivity.kt         نقطة البداية
+  AppViewModel.kt         الحالة: الشاشة، الروم، الاسم، اللغة
+  Models.kt               Room / Player / RoomStore (قراءة وكتابة Firebase)
+  RoomStore.kt            كل كتابة على قاعدة البيانات + التشخيص
+  Txt.kt                  كل نص في التطبيق، عربي وإنجليزي
+  ui/
+    Theme.kt              ألوان PLAYZO
+    Brand.kt              المارك، الوردمارك، الأفاتار
+    Splash.kt             شاشة البداية
+    Home.kt               الهوم
+    Library.kt            مكتبة الألعاب بالتصنيفات
+    Lobby.kt              الروم قبل ما اللعبة تبدأ
+    App.kt                التوجيه بين الشاشات
+    StopScreen.kt         شاشة لعبة اسم حيوان نبات
+    Solo.kt               جولة تدريب لوحدك
+  games/
+    GameSpec.kt           GameInfo / PlayzoGame / GameRegistry
+    stop/StopGame.kt      لعبة اسم حيوان نبات
+```
 
-GitHub Actions builds and signs the release APK on every push to `main`.
-Download the newest APK from [Releases](https://github.com/hero3mk/Playzo/releases).
+إضافة لعبة = مجلد + سطر واحد في `GameRegistry`. التفاصيل في [GAMES.md](GAMES.md).
 
-## Next
+## البيانات / Backend
 
-Ludo, then cards (UNO-style), then more.
+Firebase Realtime Database على الخطة المجانية (Spark): مفيش سيرفر بتاعنا، مفيش كارت على الحساب،
+ومفيش طريقة التطبيق يعمل فاتورة. القواعد في `firebase-rules.json` والتجهيز في `FIREBASE.md`.
+
+## البناء / Build
+
+GitHub Actions بيبني ويوقّع الـ APK على كل push لـ `main`، والاختبارات بتشتغل قبل البناء.
+أحدث نسخة من صفحة [Releases](https://github.com/hero3mk/Playzo/releases).
+
+## الجاي / Next
+
+لودو، وبعده ورق (أونو)، وكل لعبة تظهر في المكتبة لما تبقى جاهزة ومتجرّبة.
 
 Built by [uv.rs](https://instagram.com/uv.rs).

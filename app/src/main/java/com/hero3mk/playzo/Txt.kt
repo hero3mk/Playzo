@@ -54,7 +54,16 @@ data class Txt(
     val badJunk: String,
     val badLetter: String,
     val unknownTmpl: String,
-    val errNoNet: String
+    val errNoNet: String,
+    val library: String,
+    val libraryNote: String,
+    val libraryMore: String,
+    val back: String,
+    val cancel: String,
+    val playersWord: String,
+    val quickPlay: String,
+    val quickPlayNote: String,
+    val greetingTmpl: String
 )
 
 val AR = Txt(
@@ -110,7 +119,16 @@ val AR = Txt(
     badJunk = "دي مش كلمة",
     badLetter = "لازم تبدأ بحرف الجولة",
     unknownTmpl = "مش في قايمة %s، اكتب كلمة حقيقية",
-    errNoNet = "مفيش نت على التليفون"
+    errNoNet = "مفيش نت على التليفون",
+    library = "مكتبة الألعاب",
+    libraryNote = "كل لعبة هنا شغالة فعلاً. مفيش ألعاب شكلية.",
+    libraryMore = "بنضيف ألعاب جديدة كل فترة، وكل واحدة بتظهر هنا أول ما تبقى جاهزة.",
+    back = "رجوع",
+    cancel = "إلغاء",
+    playersWord = "لاعب",
+    quickPlay = "العب بسرعة",
+    quickPlayNote = "جولة تدريب لوحدك، من غير أونلاين",
+    greetingTmpl = "أهلاً %s"
 )
 
 val EN = Txt(
@@ -166,7 +184,16 @@ val EN = Txt(
     badJunk = "That is not a word",
     badLetter = "Must start with the round letter",
     unknownTmpl = "Not in the %s list. Type a real word",
-    errNoNet = "No internet on the phone"
+    errNoNet = "No internet on the phone",
+    library = "Game library",
+    libraryNote = "Every game here actually works. No placeholder games.",
+    libraryMore = "New games appear here as soon as they are ready.",
+    back = "Back",
+    cancel = "Cancel",
+    playersWord = "players",
+    quickPlay = "Quick play",
+    quickPlayNote = "A practice round on your own",
+    greetingTmpl = "Hi %s"
 )
 
 fun txt(lang: String): Txt = if (lang == "ar") AR else EN

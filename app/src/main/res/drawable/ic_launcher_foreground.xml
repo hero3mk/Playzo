@@ -1,22 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Playzo mark: the P sits inside an open portal. Same shape as PlayzoMark in ui/Brand.kt. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#7CFFCB"
-        android:pathData="M44,34m-9,0a9,9 0,1 1,18 0a9,9 0,1 1,-18 0" />
+        android:strokeColor="#36D9FF"
+        android:strokeWidth="3.2"
+        android:strokeAlpha="0.85"
+        android:fillColor="#00000000"
+        android:pathData="M54,54m-27,0a27,27 0,1 1,54 0a27,27 0,1 1,-54 0" />
     <path
-        android:fillColor="#FFD166"
-        android:pathData="M64,34m-9,0a9,9 0,1 1,18 0a9,9 0,1 1,-18 0" />
+        android:fillColor="#BD75FF"
+        android:pathData="M42,33H52V75H42Z" />
     <path
-        android:fillColor="#7FB2FF"
-        android:pathData="M44,54m-9,0a9,9 0,1 1,18 0a9,9 0,1 1,-18 0" />
+        android:fillColor="#873BFF"
+        android:pathData="M52,33H61A12,12 0 0 1 61,57H52Z" />
     <path
-        android:fillColor="#FF8FA3"
-        android:pathData="M64,54m-9,0a9,9 0,1 1,18 0a9,9 0,1 1,-18 0" />
-    <path
-        android:fillColor="#E8EEF5"
-        android:pathData="M54,78m-6,0a6,6 0,1 1,12 0a6,6 0,1 1,-12 0" />
+        android:fillColor="#36D9FF"
+        android:pathData="M55,42H61A4,4 0 0 1 61,50H55Z" />
 </vector>
