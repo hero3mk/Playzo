@@ -81,7 +81,13 @@ object LudoGame : PlayzoGame {
         )
     )
 
-    private val COLOURS = listOf(Color(0xFF873BFF), Color(0xFF36D9FF), Color(0xFF3BD9A0), Color(0xFFFFB13B))
+    /** Four player colours that are obviously different from each other, inside his palette. */
+    private val COLOURS = listOf(
+        Color(0xFFFF5C6C), // red
+        Color(0xFFFFC24B), // amber
+        Color(0xFF3BD9A0), // green
+        Color(0xFF3BA9FF)  // blue
+    )
 
     @Composable
     private fun Board(
@@ -108,25 +114,32 @@ object LudoGame : PlayzoGame {
                 val ox = if (c == 0 || c == 3) 0 else 9
                 val oy = if (c == 0 || c == 1) 0 else 9
                 drawRoundRect(
-                    color = COLOURS[c].copy(alpha = 0.16f),
+                    color = COLOURS[c].copy(alpha = 0.26f),
                     topLeft = Offset(ox * cell, oy * cell),
                     size = Size(6 * cell, 6 * cell),
                     cornerRadius = androidx.compose.ui.geometry.CornerRadius(cell * 0.5f)
+                )
+                drawRoundRect(
+                    color = COLOURS[c].copy(alpha = 0.55f),
+                    topLeft = Offset(ox * cell, oy * cell),
+                    size = Size(6 * cell, 6 * cell),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(cell * 0.5f),
+                    style = Stroke(width = 2.5f)
                 )
             }
 
             // The shared track
             LudoLogic.TRACK_CELLS.forEachIndexed { i, c ->
                 drawRect(
-                    color = if (i in LudoLogic.SAFE) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.07f),
+                    color = if (i in LudoLogic.SAFE) Color.White.copy(alpha = 0.30f) else Color.White.copy(alpha = 0.13f),
                     topLeft = Offset(c.first * cell, c.second * cell),
                     size = Size(cell, cell)
                 )
                 drawRect(
-                    color = Color.White.copy(alpha = 0.05f),
+                    color = Color.White.copy(alpha = 0.12f),
                     topLeft = Offset(c.first * cell, c.second * cell),
                     size = Size(cell, cell),
-                    style = Stroke(width = 1f)
+                    style = Stroke(width = 1.5f)
                 )
             }
 
@@ -134,7 +147,7 @@ object LudoGame : PlayzoGame {
             for (c in 0 until players.coerceAtMost(4)) {
                 LudoLogic.HOME_COLUMNS[c].forEach { hc ->
                     drawRect(
-                        color = COLOURS[c].copy(alpha = 0.30f),
+                        color = COLOURS[c].copy(alpha = 0.62f),
                         topLeft = Offset(hc.first * cell, hc.second * cell),
                         size = Size(cell, cell)
                     )
