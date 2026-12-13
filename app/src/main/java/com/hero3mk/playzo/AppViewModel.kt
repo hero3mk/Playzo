@@ -335,6 +335,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         local.setLastRoom(c)
         _busy.value = true
         store.watch(c) { r ->
+            try {
             _room.value = r
             if (r != null) {
                 _busy.value = false
@@ -363,21 +364,37 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     leave()
                 }
             }
+            } catch (t: Throwable) {
+                // A bad room snapshot must never take the app down: log it and keep the app.
+                Diag.crash(t)
+            }
         }
     }
 
     /** Rejoin the room we were in before the app was killed, if it still exists. */
     private fun restoreRoom() {
-        val c = local.lastRoom() ?: return
-        if (!configured) return
-        store.prepare { err ->
-            if (err != null) return@prepare
-            enter(c)
+        try {
+            val c = local.lastRoom() ?: return
+            if (!configured) return
+            store.prepare { err ->
+                if (err != null) return@prepare
+                try {
+                    enter(c)
+                } catch (t: Throwable) {
+                    Diag.crash(t)
+                    local.setLastRoom(null)
+                }
+            }
+        } catch (t: Throwable) {
+            // A saved room that no longer exists must not stop the app from starting.
+            Diag.crash(t)
+            local.setLastRoom(null)
         }
     }
 
     /** One write per finished match, and only for the player themselves. */
     private fun recordResult(r: Room) {
+        try {
         val me = store.uid ?: return
         if (!r.players.any { it.uid == me }) return
         if (!recorded.add(r.code)) return
@@ -402,6 +419,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         local.rememberPlayers(r.players, me)
         _history.value = local.history()
         _recent.value = local.recentPlayers()
+        } catch (t: Throwable) {
+            Diag.crash(t)
+        }
     }
 
     /** Step out of the room view without leaving the room; the Home card brings it back. */
@@ -545,7 +565,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             .getOrDefault(Tab.Home)
         _gameId.value = local.game()
         restoreRoom()
-        if (configured) {
+        if (configured) try {
             account.goOnline { err -> if (err != null) _server.value = err }
             account.setFriendsSink { list -> _friends.value = list }
             account.onInvites = { list -> _invites.value = list }
@@ -553,6 +573,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             account.watchFriends { list -> _friends.value = list }
             account.watchRequests { list -> _requests.value = list }
             syncProfile()
+        } catch (t: Throwable) {
+            // Firebase is a network extra: if it misbehaves the app still opens.
+            Diag.crash(t)
         }
     }
 
