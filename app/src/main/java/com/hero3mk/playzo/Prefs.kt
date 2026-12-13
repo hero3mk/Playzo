@@ -20,6 +20,13 @@ object Prefs {
         sp(ctx).edit().putBoolean("splash_ok", value).apply()
     }
 
+    /** After a crash, start with the plainest possible Home so the app is usable. */
+    fun safeMode(ctx: Context): Boolean = sp(ctx).getBoolean("safe_mode", false)
+
+    fun setSafeMode(ctx: Context, value: Boolean) {
+        sp(ctx).edit().putBoolean("safe_mode", value).apply()
+    }
+
     fun sound(ctx: Context): Boolean = sp(ctx).getBoolean("sound", true)
 
     fun setSound(ctx: Context, value: Boolean) {

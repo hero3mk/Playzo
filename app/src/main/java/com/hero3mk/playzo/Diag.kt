@@ -36,6 +36,7 @@ object Diag {
         val text = Log.getStackTraceString(t)
         log("CRASH " + (t.message ?: t.javaClass.simpleName))
         try {
+            ctx?.let { c -> runCatching { Prefs.setSafeMode(c, true) } }
             val f = ctx?.let { java.io.File(it.filesDir, CRASH_FILE) }
             if (f != null) {
                 val old = if (f.exists()) f.readText().takeLast(4000) else ""

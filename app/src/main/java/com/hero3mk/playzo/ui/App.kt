@@ -42,6 +42,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 
@@ -97,6 +102,7 @@ fun PlayzoApp(vm: AppViewModel) {
 
     // A crash on the last run leads: it is the only evidence we get back from a phone.
     var showCrash by remember { mutableStateOf(com.hero3mk.playzo.Diag.crashes() != null) }
+    var safeMode by remember { mutableStateOf(com.hero3mk.playzo.Prefs.safeMode(appContext)) }
     if (showCrash) {
         CrashReportScreen(ar = lang == "ar") { showCrash = false }
         return
@@ -104,6 +110,44 @@ fun PlayzoApp(vm: AppViewModel) {
 
     if (splash) {
         SplashScreen { splash = false }
+        return
+    }
+
+    if (safeMode) {
+        // The plainest screen in the app: no cards, no layers, no lists. If this one holds,
+        // the app is usable and we know the crash lives in the full Home.
+        Box(
+            Modifier.fillMaxSize().background(Bg),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                PlayzoWordmark(30)
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    if (lang == "ar") "وضع الأمان" else "Safe mode",
+                    color = Muted,
+                    fontSize = 13.sp
+                )
+                Spacer(Modifier.height(18.dp))
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Cyan.copy(alpha = 0.20f))
+                        .clickable {
+                            com.hero3mk.playzo.Prefs.setSafeMode(appContext, false)
+                            safeMode = false
+                        }
+                        .padding(horizontal = 22.dp, vertical = 12.dp)
+                ) {
+                    Text(
+                        if (lang == "ar") "افتح التطبيق كامل" else "Open the full app",
+                        color = Ink,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
         return
     }
 

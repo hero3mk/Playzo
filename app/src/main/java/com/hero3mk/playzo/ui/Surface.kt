@@ -143,7 +143,6 @@ fun GlassCard(
     content: @Composable BoxScope.() -> Unit
 ) {
     val base = modifier
-        .shadow(elevation, shape, clip = false)
         .clip(shape)
         .background(tint)
         .background(Brush.verticalGradient(listOf(GlassTop, GlassBottom)))
