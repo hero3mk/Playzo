@@ -247,7 +247,7 @@ class BasraLogicTest {
     fun theGroundLeftAtTheEndGoesToTheLastPlayerWhoCapturedAndIsNotABasra() {
         val s = st(
             listOf(c(5, BasraLogic.CLUBS), c(8)),
-            listOf(listOf(c(5, BasraLogic.HEARTS), c(3)), listOf(c(9), c(2, BasraLogic.DIAMONDS))),
+            listOf(listOf(c(5, BasraLogic.HEARTS), c(3)), listOf(c(9), c(10, BasraLogic.DIAMONDS))),
             deck = emptyList(),
             turn = 0
         )
@@ -256,19 +256,21 @@ class BasraLogicTest {
         cur = BasraLogic.apply(cur, BasraLogic.Move(0, 3, BasraLogic.SPADES, 1)) // takes nothing
         cur = BasraLogic.apply(cur, BasraLogic.Move(1, 9, BasraLogic.SPADES, 2)) // takes nothing
         assertEquals(0, cur.basras[0])
-        cur = BasraLogic.apply(cur, BasraLogic.Move(1, 2, BasraLogic.DIAMONDS, 3)) // last card, hand over
-        // Two cards taken, then the four left on the ground, and no basra for any of it.
-        assertEquals(6, cur.pile(0))
-        assertEquals(0, cur.pile(1))
+        cur = BasraLogic.apply(cur, BasraLogic.Move(1, 10, BasraLogic.DIAMONDS, 3)) // last card, hand over
+        // Seat 0 took two cards early, then collected the four left on the ground, one of which
+        // is the ten of diamonds, worth three. Thirty for the most cards plus those three.
+        // Had the leftovers gone to seat 1 it would be the one scoring them.
+        assertEquals(33, cur.handPoints[0])
+        assertEquals(0, cur.handPoints[1])
+        assertEquals(33, cur.totals[0])
+        assertEquals(0, cur.totals[1])
+        // No basra was scored by anyone: the ground went at the end, which never counts.
         assertEquals(0, cur.basras[0])
         assertEquals(0, cur.basras[1])
-        // Most cards is thirty, and nothing else scored.
-        assertEquals(30, cur.handPoints[0])
-        assertEquals(30, cur.totals[0])
-        assertEquals(0, cur.totals[1])
-        // A new hand was dealt.
+        // A new hand was dealt, so the piles start empty again.
         assertEquals(1, cur.handNo)
         assertEquals(4, cur.ground.size)
+        assertEquals(0, cur.pile(0))
     }
 
     @Test
