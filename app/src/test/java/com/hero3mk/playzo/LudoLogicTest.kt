@@ -35,7 +35,11 @@ class LudoLogicTest {
         // colour 0 landing on the safe start square captures nobody
         assertTrue(LudoLogic.captured(0, safe, all).isEmpty())
         val open = (0..50).first { (LudoLogic.STARTS[0] + it) % LudoLogic.TRACK !in LudoLogic.SAFE }
-        val all2 = mapOf(0 to listOf(open), 1 to listOf(open))
+        // a token's position is counted from its own colour's start, so the opponent's
+        // position for the same cell is offset by the difference between the two starts
+        val absoluteCell = (LudoLogic.STARTS[0] + open) % LudoLogic.TRACK
+        val theirs = Math.floorMod(absoluteCell - LudoLogic.STARTS[1], LudoLogic.TRACK)
+        val all2 = mapOf(0 to listOf(open), 1 to listOf(theirs))
         assertEquals(listOf(1 to 0), LudoLogic.captured(0, open, all2))
     }
 
@@ -54,8 +58,9 @@ class LudoLogicTest {
         )
         val st = LudoLogic.replay(2, log)
         assertEquals(3, st.moves)
-        assertEquals(0, st.tokens[0][0])
-        assertEquals(3, st.tokens[0][1])
+        // token zero moved twice, so it sits three cells along; token one never moved
+        assertEquals(3, st.tokens[0][0])
+        assertEquals(LudoLogic.BASE, st.tokens[0][1])
         assertEquals(0, st.tokens[1][2])
     }
 
