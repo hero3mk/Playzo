@@ -46,7 +46,9 @@ data class Room(
     /** When a countdown to the match ends, 0 when none is running. */
     val countdown: Long = 0L,
     /** Players the host has removed; their own client takes them out of the room. */
-    val kicked: Set<String> = emptySet()
+    val kicked: Set<String> = emptySet(),
+    /** Hash of the room password, empty when the room is open. */
+    val pass: String = ""
 ) {
     fun player(uid: String?): Player? = players.firstOrNull { it.uid == uid }
 

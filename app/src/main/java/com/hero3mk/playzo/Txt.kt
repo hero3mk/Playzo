@@ -3,6 +3,7 @@ package com.hero3mk.playzo
 /** Every string the UI shows, in both languages. */
 data class Txt(
     val tagline: String,
+    val errPass: String = "",
     val nameLabel: String,
     val nameHint: String,
     val createRoom: String,

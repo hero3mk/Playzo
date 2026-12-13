@@ -64,7 +64,7 @@ fun HomeScreen(
     room: Room?,
     history: List<MatchEntry>,
     onCreate: () -> Unit,
-    onJoin: (String) -> Unit,
+    onJoin: (String, String) -> Unit,
     onSolo: () -> Unit,
     onLibrary: () -> Unit,
     onLang: (String) -> Unit,
@@ -74,6 +74,7 @@ fun HomeScreen(
     onResumeRoom: () -> Unit
 ) {
     var code by remember { mutableStateOf("") }
+    var pass by remember { mutableStateOf("") }
     var showLog by remember { mutableStateOf(false) }
     val ar = lang == "ar"
     val recentIds = history.map { it.game }.distinct().take(3)
@@ -207,12 +208,24 @@ fun HomeScreen(
             )
             Spacer(Modifier.width(10.dp))
             Button(
-                onClick = { onJoin(code) },
+                onClick = { onJoin(code, pass) },
                 enabled = !busy,
                 colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Bg),
                 modifier = Modifier.height(54.dp)
             ) { Text(t.join, fontWeight = FontWeight.Bold) }
         }
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = pass,
+            onValueChange = { pass = it.take(20); onClearError() },
+            label = { Text(if (t.isAr) "قفل الروم (لو فيه)" else "Room password (if any)") },
+            singleLine = true,
+            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                keyboardType = androidx.compose.ui.text.input.KeyboardType.Password
+            ),
+            modifier = Modifier.fillMaxWidth()
+        )
 
         val shown = errorText(t, error)
         if (shown != null) {

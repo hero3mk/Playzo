@@ -51,6 +51,7 @@ internal fun errorText(t: Txt, code: String?): String? = when (code) {
     "exists" -> t.errExists
     "offline" -> t.errOffline
     "nonet" -> t.errNoNet
+    "pass" -> if (t.errPass.isBlank()) t.errCode else t.errPass
     else -> t.errNetwork
 }
 
@@ -166,7 +167,8 @@ fun PlayzoApp(vm: AppViewModel) {
                             onPickGame = vm::setRoomGame,
                             onReady = vm::setReady,
                             onKick = vm::kick,
-                            onCountdown = { vm.beginCountdown(3) }
+                            onCountdown = { vm.beginCountdown(3) },
+                            onPass = vm::setPass
                         )
                     }
                     kOverlay == "game" -> {

@@ -199,6 +199,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _busy.value = false
     }
 
+    /** Salted hash so a room password is never readable out of the database. */
+    fun hashPass(raw: String): String {
+        if (raw.isBlank()) return ""
+        val md = java.security.MessageDigest.getInstance("SHA-256")
+        val bytes = md.digest(("playzo:" + raw.trim()).toByteArray())
+        return bytes.joinToString("") { "%02x".format(it) }.take(24)
+    }
+
+    fun setPass(raw: String) {
+        val c = code ?: return
+        store.setPass(c, hashPass(raw))
+    }
+
     fun createRoom(gameId: String = "stop") {
         clearError()
         val n = _profile.value.username.trim()
@@ -237,7 +250,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun joinRoom(raw: String) {
+    fun joinRoom(raw: String, pass: String = "") {
         clearError()
         val n = _profile.value.username.trim()
         if (n.isEmpty()) {
@@ -259,11 +272,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         store.clearLastError()
         _busy.value = true
-        joinWithRetry(c, n, 1)
+        joinWithRetry(c, n, hashPass(pass), 1)
     }
 
-    private fun joinWithRetry(code: String, name: String, left: Int) {
-        store.join(code, name) { e ->
+    private fun joinWithRetry(code: String, name: String, passHash: String, left: Int) {
+        store.join(code, name, passHash) { e ->
             if (e == null) {
                 enter(code)
                 return@join
@@ -271,7 +284,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (left > 0) {
                 Handler(Looper.getMainLooper()).postDelayed({
                     store.clearLastError()
-                    joinWithRetry(code, name, left - 1)
+                    joinWithRetry(code, name, passHash, left - 1)
                 }, 1500L)
             } else {
                 fail(e)

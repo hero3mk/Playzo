@@ -68,7 +68,8 @@ fun LobbyScreen(
     onPickGame: (String) -> Unit,
     onReady: (Boolean) -> Unit = {},
     onKick: (String) -> Unit = {},
-    onCountdown: () -> Unit = {}
+    onCountdown: () -> Unit = {},
+    onPass: (String) -> Unit = {}
 ) {
     val ctx = LocalContext.current
     val isHost = myUid != null && room.host == myUid
@@ -206,6 +207,37 @@ fun LobbyScreen(
                             }
                         }
                     }
+                }
+            }
+        }
+
+        if (isHost) {
+            Spacer(Modifier.height(14.dp))
+            var lock by remember { mutableStateOf("") }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = lock,
+                    onValueChange = { lock = it.take(20) },
+                    label = { Text(if (lang == "ar") "قفل الروم" else "Room lock") },
+                    placeholder = { Text(if (lang == "ar") "سيبه فاضي ومفتوح" else "Leave empty to stay open") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (room.pass.isBlank()) CardHi.copy(alpha = 0.6f) else Mint.copy(alpha = 0.22f))
+                        .clickable { onPass(lock) }
+                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                ) {
+                    Text(
+                        if (room.pass.isBlank()) (if (lang == "ar") "اقفل" else "Lock")
+                        else (if (lang == "ar") "مقفول" else "Locked"),
+                        color = if (room.pass.isBlank()) Muted else Mint,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }

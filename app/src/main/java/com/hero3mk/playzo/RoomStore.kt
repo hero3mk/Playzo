@@ -193,7 +193,7 @@ class RoomStore(private val ctx: Context) {
             }
     }
 
-    fun join(code: String, name: String, onDone: (String?) -> Unit) {
+    fun join(code: String, name: String, passHash: String = "", onDone: (String?) -> Unit) {
         val ref = root
         if (ref == null) {
             onDone("offline")
@@ -214,6 +214,11 @@ class RoomStore(private val ctx: Context) {
                 override fun onDataChange(metaSnap: DataSnapshot) {
                     if (!metaSnap.exists()) {
                         onDone("notfound")
+                        return
+                    }
+                    val need = metaSnap.child("pass").getValue(String::class.java) ?: ""
+                    if (need.isNotBlank() && need != passHash) {
+                        onDone("pass")
                         return
                     }
                     room.child("players").addListenerForSingleValueEvent(object : ValueEventListener {
@@ -303,6 +308,7 @@ class RoomStore(private val ctx: Context) {
         val letter = meta.child("letter").getValue(String::class.java) ?: ""
         val draw = meta.child("draw").getValue(String::class.java) ?: ""
         val countdown = meta.child("countdown").getValue(Long::class.java) ?: 0L
+        val pass = meta.child("pass").getValue(String::class.java) ?: ""
         val endsAt = meta.child("endsAt").getValue(Long::class.java) ?: 0L
 
         val players = ArrayList<Player>()
@@ -375,7 +381,7 @@ class RoomStore(private val ctx: Context) {
             }
         }
 
-        return Room(code, host, game, phase, round, rounds, letter, endsAt, players, answers, marks, draw, chat, countdown, kicked)
+        return Room(code, host, game, phase, round, rounds, letter, endsAt, players, answers, marks, draw, chat, countdown, kicked, pass)
     }
 
     fun submitAnswers(code: String, round: Int, answers: List<String>) {
@@ -412,6 +418,12 @@ class RoomStore(private val ctx: Context) {
         val ref = root ?: return
         val u = uid ?: return
         ref.child("rooms").child(code).child("players").child(u).child(key).setValue(value)
+    }
+
+    /** A password is stored hashed; the room rules already limit meta writes to the host. */
+    fun setPass(code: String, hash: String) {
+        val ref = root ?: return
+        ref.child("rooms").child(code).child("meta").child("pass").setValue(hash)
     }
 
     /** Ready is the player's own flag, so it lives in their own seat. */
