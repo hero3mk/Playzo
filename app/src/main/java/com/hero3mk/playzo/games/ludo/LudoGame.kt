@@ -122,7 +122,13 @@ object LudoGame : PlayzoGame {
     private val START_DIR = listOf(Offset(1f, 0f), Offset(0f, 1f), Offset(-1f, 0f), Offset(0f, -1f))
 
     /** One pawn to draw, and the cell it stands on. */
-    private class Tok(val seat: Int, val cell: Pair<Int, Int>, val legal: Boolean, val landing: Pair<Int, Int>?)
+    private class Tok(
+        val seat: Int,
+        val index: Int,
+        val cell: Pair<Int, Int>,
+        val legal: Boolean,
+        val landing: Pair<Int, Int>?
+    )
 
     /**
      * A Ludo pawn, not a ball: flared foot, narrow neck, round head, a shadow underneath and
@@ -214,6 +220,45 @@ object LudoGame : PlayzoGame {
     ) {
         val count = players.coerceIn(1, 4)
         val all = (0 until count).associateWith { state.tokens[it] }
+
+        // One hop per move, not a teleport: each pawn remembers the cell it came from, the
+        // move in flight is drawn between the two, and a capture or a home arrival gets a beat.
+        class Hop(val from: Pair<Int, Int>, val to: Pair<Int, Int>, val start: Long, val kind: Int)
+        val hops = remember { HashMap<String, Hop>() }
+        val prevCells = remember { HashMap<String, Pair<Int, Int>>() }
+        var tick by remember { mutableStateOf(0) }
+        LaunchedEffect(state.moves, state.tokens) {
+            var moving = false
+            for (seat in 0 until 4) {
+                val positions = state.tokens.getOrNull(seat) ?: List(LudoLogic.TOKENS) { LudoLogic.BASE }
+                positions.forEachIndexed { idx, pos ->
+                    val key = seat.toString() + "-" + idx
+                    val cell = LudoLogic.cellFor(seat, pos, idx)
+                    val old = prevCells[key]
+                    if (old != null && cell != null && old != cell) {
+                        val toYard = LudoLogic.yardCells(seat).contains(cell)
+                        val fromYard = LudoLogic.yardCells(seat).contains(old)
+                        val kind = when {
+                            pos == LudoLogic.HOME -> 2
+                            toYard && !fromYard -> 1
+                            else -> 0
+                        }
+                        hops[key] = Hop(old, cell, System.currentTimeMillis(), kind)
+                        moving = true
+                    }
+                    if (cell != null) prevCells[key] = cell
+                }
+            }
+            if (moving) {
+                val start = System.currentTimeMillis()
+                while (System.currentTimeMillis() - start < 360L) {
+                    tick++
+                    delay(16)
+                }
+                hops.clear()
+                tick++
+            }
+        }
         val legalNow = if (showMoves && roll in 1..6 && mySeat >= 0) LudoLogic.legalFor(mySeat, roll, all) else emptyList()
         Canvas(
             Modifier
@@ -236,6 +281,8 @@ object LudoGame : PlayzoGame {
                     }
                 }
         ) {
+            // Reading the frame counter here is what keeps a pawn hop redrawing while it moves.
+            val frame = tick
             // One cell size for the whole board, so no column can be wider than another.
             val cell = size.minDimension / 15f
             val line = (cell * 0.045f).coerceAtLeast(1f)
@@ -354,7 +401,7 @@ object LudoGame : PlayzoGame {
                 positions.forEachIndexed { idx, pos ->
                     val cp = LudoLogic.cellFor(seat, pos, idx) ?: return@forEachIndexed
                     val to = if (pos == LudoLogic.BASE) 0 else pos + roll
-                    allTokens.add(Tok(seat, cp, seat == mySeat && idx in legalNow, LudoLogic.cellFor(seat, to, idx)))
+                    allTokens.add(Tok(seat, idx, cp, seat == mySeat && idx in legalNow, LudoLogic.cellFor(seat, to, idx)))
                 }
             }
             val byCell = LinkedHashMap<String, MutableList<Tok>>()
@@ -366,9 +413,31 @@ object LudoGame : PlayzoGame {
                 list.forEachIndexed { j, tk ->
                     val depth = (n - 1 - j).toFloat()
                     val base = centreOf(tk.cell)
-                    val spot = Offset(base.x + depth * cell * 0.14f, base.y - depth * cell * 0.14f)
+                    var spot = Offset(base.x + depth * cell * 0.14f, base.y - depth * cell * 0.14f)
                     val scale = if (n == 1) 1f else 1f - depth * 0.16f
+                    // A pawn in flight is drawn between the two cells, on a small arc.
+                    val key = tk.seat.toString() + "-" + tk.index
+                    val hop = hops[key]
+                    if (hop != null) {
+                        val q = ((System.currentTimeMillis() - hop.start).toFloat() / 340f).coerceIn(0f, 1f)
+                        if (frame >= 0) Unit
+                        val a = centreOf(hop.from)
+                        val b = centreOf(hop.to)
+                        val lift = sin(q * PI.toFloat()) * cell * 0.55f
+                        spot = Offset(a.x + (b.x - a.x) * q, a.y + (b.y - a.y) * q - lift)
+                        if (q < 1f) {
+                            // the cell it left, fading
+                            drawCircle(COLOURS[tk.seat].a(0.18f * (1f - q)), cell * 0.44f, a)
+                        }
+                    }
                     pawn(spot, cell * 0.94f, COLOURS[tk.seat], scale, tk.legal)
+                    if (hop != null && hop.kind != 0) {
+                        val q = ((System.currentTimeMillis() - hop.start).toFloat() / 340f).coerceIn(0f, 1f)
+                        val at = centreOf(hop.to)
+                        val r = cell * (0.45f + 0.5f * q)
+                        val c = if (hop.kind == 2) Color(0xFFFFD54A) else COLOURS[tk.seat]
+                        drawCircle(c.a(0.75f * (1f - q)), r, at, style = Stroke(width = cell * 0.07f))
+                    }
                 }
             }
 
