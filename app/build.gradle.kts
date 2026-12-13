@@ -7,6 +7,12 @@ plugins {
 
 // The release key is not in this repository. CI writes it from an Actions secret and passes
 // its path and passwords in the environment.
+// One place for the version: version.properties holds the base, the CI run number is the build.
+val baseVersion: String = Properties().apply {
+    val f = rootProject.file("version.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}.getProperty("base") ?: "0.1"
+
 val ksPath: String? = System.getenv("RELEASE_KEYSTORE_PATH")
 val ksPass: String? = System.getenv("RELEASE_STORE_PASSWORD")
 val kAlias: String? = System.getenv("RELEASE_KEY_ALIAS")
@@ -36,7 +42,7 @@ android {
         minSdk = 24
         targetSdk = 34
         versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1)
-        versionName = "0.2." + versionCode
+        versionName = "$baseVersion.$versionCode"
         buildConfigField("String", "FB_API_KEY", "\"${cfg("FB_API_KEY")}\"")
         buildConfigField("String", "FB_APP_ID", "\"${cfg("FB_APP_ID")}\"")
         buildConfigField("String", "FB_PROJECT_ID", "\"${cfg("FB_PROJECT_ID")}\"")

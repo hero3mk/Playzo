@@ -34,6 +34,12 @@ jobs:
           printf '%s' "$KS" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
+      - name: Read the version
+        run: |
+          BASE="$(sed -n 's/^base=//p' version.properties)"
+          echo "VERSION_NAME=${BASE}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          echo "Playzo ${BASE}.${GITHUB_RUN_NUMBER}"
+
       - name: Unit tests
         run: gradle testDebugUnitTest --no-daemon --stacktrace
 
@@ -51,15 +57,22 @@ jobs:
       - name: Collect the APK
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/release/app-release.apk "out/Playzo-0.1.${GITHUB_RUN_NUMBER}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "out/Playzo-${VERSION_NAME}.apk"
           ls -l out
 
       - name: Publish to Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.${{ github.run_number }}
-          name: Playzo 0.1.${{ github.run_number }}
+          tag_name: v${{ env.VERSION_NAME }}
+          name: Playzo ${{ env.VERSION_NAME }}
           body: |
-            Playzo build ${{ github.run_number }}
-            Arabic + English. Rooms by 4-letter code. Game: Name, Animal, Plant (Stop).
-          files: out/Playzo-0.1.${{ github.run_number }}.apk
+            Playzo ${{ env.VERSION_NAME }}
+
+            The foundation: new logo and app icon, the PLAYZO palette, a splash screen,
+            a home screen, and a game library with categories.
+
+            Games: Name, Animal, Plant (Stop), online rooms plus a solo practice round.
+            Arabic and English in the app.
+
+            Adding a game is one folder and one line in GameRegistry, see GAMES.md.
+          files: out/Playzo-${{ env.VERSION_NAME }}.apk
