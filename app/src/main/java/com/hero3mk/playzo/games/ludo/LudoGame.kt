@@ -130,9 +130,9 @@ object LudoGame : PlayzoGame {
     )
 
     private val PAWN_EDGE = Color(0xFF0B0918)
-    private val CELL_FACE = Color(0xFFE7E3F0)
-    private val CELL_SAFE = Color(0xFFF8F6FD)
-    private val CELL_LINE = Color(0xFF3A3152)
+    private val CELL_FACE = Color(0xFFFDFCFF)
+    private val CELL_SAFE = Color(0xFFFFFFFF)
+    private val CELL_LINE = Color(0xFFC3C7D4)
     private val BOARD_BG = Color(0xFF16111F)
 
     /** Which way each colour's start arrow points, the way that colour travels. */
@@ -423,11 +423,11 @@ object LudoGame : PlayzoGame {
                 // sink toward the board. No blur and no extra layer, two flat tones.
                 val active = state.winner < 0 && state.turn == c
                 val yardFill = when {
-                    active -> lerp(COLOURS[c], Color.White, 0.16f)
-                    else -> lerp(COLOURS[c], BOARD_BG, 0.26f)
+                    active -> COLOURS[c]
+                    else -> lerp(COLOURS[c], BOARD_BG, 0.22f)
                 }
                 drawRoundRect(
-                    color = lerp(yardFill, PAWN_EDGE, 0.40f),
+                    color = lerp(yardFill, PAWN_EDGE, 0.28f),
                     topLeft = Offset(bx * cell + pad, by * cell + pad),
                     size = Size(6 * cell - pad * 2f, 6 * cell - pad * 2f),
                     cornerRadius = CornerRadius(cell * 0.48f)
@@ -452,7 +452,7 @@ object LudoGame : PlayzoGame {
                 val panelY = by * cell + cell * 0.72f
                 val panelW = cell * 4.56f
                 drawRoundRect(
-                    color = lerp(COLOURS[c], PAWN_EDGE, 0.34f),
+                    color = Color(0xFFF6F5FA),
                     topLeft = Offset(panelX, panelY),
                     size = Size(panelW, panelW),
                     cornerRadius = CornerRadius(cell * 0.40f)
@@ -461,21 +461,14 @@ object LudoGame : PlayzoGame {
                 // lighter floor under the sockets. Two flat tones, no blur.
                 clipRect(panelX, panelY, panelX + panelW, panelY + panelW) {
                     drawRect(
-                        color = PAWN_EDGE.a(0.22f),
+                        color = Color(0xFFDDE0E9).a(0.55f),
                         topLeft = Offset(panelX, panelY),
-                        size = Size(panelW, cell * 0.30f)
-                    )
-                    drawRoundRect(
-                        color = lerp(COLOURS[c], Color.White, 0.10f).a(0.30f),
-                        topLeft = Offset(panelX + cell * 0.10f, panelY + cell * 0.46f),
-                        size = Size(panelW - cell * 0.20f, panelW - cell * 0.60f),
-                        cornerRadius = CornerRadius(cell * 0.34f)
+                        size = Size(panelW, cell * 0.26f)
                     )
                 }
                 LudoLogic.yardCells(c).forEach { socket ->
                     val p = centreOf(socket)
-                    drawCircle(CELL_FACE.a(0.16f), cell * 0.58f, p)
-                    drawCircle(COLOURS[c].a(0.9f), cell * 0.58f, p, style = Stroke(width = line))
+                    drawCircle(Color(0xFFD9DCE5), cell * 0.60f, p)
                 }
             }
 
@@ -484,7 +477,12 @@ object LudoGame : PlayzoGame {
                 val safe = i in LudoLogic.SAFE
                 drawRect(if (safe) CELL_SAFE else CELL_FACE, topLeft(c), box())
                 drawRect(CELL_LINE, topLeft(c), box(), style = Stroke(width = line))
-                if (safe) star(centreOf(c), cell * 0.30f, CELL_LINE.a(0.55f))
+                if (safe) {
+                    // A filled star, in the colour that owns the cell: the four start cells
+                    // belong to a player, the other four are neutral.
+                    val owner = if (i % 13 == 0) COLOURS[(i / 13).coerceIn(0, 3)] else CELL_LINE.a(0.85f)
+                    star(centreOf(c), cell * 0.32f, owner)
+                }
             }
 
             // Start cells: the player's colour, with an arrow the way they travel.
@@ -513,8 +511,12 @@ object LudoGame : PlayzoGame {
             for (c in 0 until 4) {
                 LudoLogic.HOME_COLUMNS[c].forEach { hc ->
                     drawRect(COLOURS[c], topLeft(hc), box())
-                    drawRect(COLOURS[c].a(0.14f), topLeft(hc), box())
-                    drawRect(CELL_LINE, topLeft(hc), box(), style = Stroke(width = line))
+                    drawRect(
+                        lerp(COLOURS[c], PAWN_EDGE, 0.35f),
+                        topLeft(hc),
+                        box(),
+                        style = Stroke(width = line)
+                    )
                 }
             }
 
@@ -538,9 +540,6 @@ object LudoGame : PlayzoGame {
                 drawPath(tri, COLOURS[owner])
             }
             drawRect(CELL_LINE, origin, Size(3 * cell, 3 * cell), style = Stroke(width = line))
-            // A small cap where the four triangles meet, so the middle reads as a destination.
-            drawCircle(CELL_FACE, cell * 0.30f, mid)
-            drawCircle(CELL_LINE, cell * 0.30f, mid, style = Stroke(width = line * 0.8f))
 
             // No destination preview: he wants to choose the pawn himself, not be shown where
             // it will land.
@@ -738,7 +737,7 @@ object LudoGame : PlayzoGame {
         val scale = 1f + 0.10f * lift
         Canvas(
             Modifier
-                .size(66.dp)
+                .size(84.dp)
                 .graphicsLayer {
                     rotationZ = p * 720f
                     rotationX = 18f * lift
@@ -920,12 +919,27 @@ object LudoGame : PlayzoGame {
                     Text(tapLine, color = Muted, fontSize = 10.sp, maxLines = 2)
                 }
                 Spacer(Modifier.height(12.dp))
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    // The die is the control. Its touch area is wider than the die itself so a
-                    // thumb can find it, and it sits on its own, clear of the board.
+                // One die, alone, centred under the board: it is the only control, so nothing
+                // sits beside it. Its state is a line above it, not a button next to it.
+                Text(
+                    when {
+                        tumbling -> if (ar) "بيترمي…" else "Rolling…"
+                        myTurn && myRoll == 0 -> if (ar) "اضغط الزهر" else "Tap the die"
+                        myTurn -> if (ar) "اختار قطعة" else "Pick a pawn"
+                        else -> if (ar) "استنى دورك" else "Waiting for your turn"
+                    },
+                    style = Type.body,
+                    color = if (myTurn) Ink else Muted,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+                Spacer(Modifier.height(8.dp))
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    // The touch area is wider than the die itself so a thumb can find it.
                     Box(
                         Modifier
-                            .size(92.dp)
+                            .size(110.dp)
                             .clickable(enabled = myTurn && myRoll == 0 && !tumbling) { rollNow() },
                         contentAlignment = Alignment.Center
                     ) {
@@ -938,19 +952,6 @@ object LudoGame : PlayzoGame {
                             rollNow()
                         }
                     }
-                    Spacer(Modifier.size(14.dp))
-                    Text(
-                        when {
-                            tumbling -> if (ar) "بيترمي…" else "Rolling…"
-                            myTurn && myRoll == 0 -> if (ar) "اضغط الزهر" else "Tap the die"
-                            myTurn -> if (ar) "اختار قطعة" else "Pick a pawn"
-                            else -> if (ar) "استنى دورك" else "Waiting for your turn"
-                        },
-                        style = Type.body,
-                        color = if (myTurn) Ink else Muted,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f)
-                    )
                 }
                 if (!myTurn) {
                     WaitLine(if (ar) "استنى دورك" else "Waiting for your turn")
@@ -1075,13 +1076,13 @@ object LudoGame : PlayzoGame {
                     Board(
                         state = state,
                         players = players,
-                        mySeat = state.turn,
+                        mySeat = 0,
                         roll = roll,
                         showMoves = !tumbling,
                         onToken = { play(it) },
                         arText = ar
                     )
-                    YardHeads(state, seats, emptyMap(), state.turn)
+                    YardHeads(state, seats, emptyMap(), 0)
                 }
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
