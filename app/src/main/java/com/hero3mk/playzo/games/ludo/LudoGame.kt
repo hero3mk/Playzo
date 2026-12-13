@@ -1,8 +1,11 @@
 package com.hero3mk.playzo.games.ludo
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,10 +28,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,58 +48,155 @@ import com.hero3mk.playzo.games.GameInfo
 import com.hero3mk.playzo.games.PlayzoGame
 import com.hero3mk.playzo.ui.Bg2
 import com.hero3mk.playzo.ui.CardBg
-import com.hero3mk.playzo.ui.Cyan
 import com.hero3mk.playzo.ui.GameResult
 import com.hero3mk.playzo.ui.GameShell
 import com.hero3mk.playzo.ui.Ink
-import com.hero3mk.playzo.ui.Mint
 import com.hero3mk.playzo.ui.Muted
-import com.hero3mk.playzo.ui.NeonPurple
 import com.hero3mk.playzo.ui.PlayerBar
-import com.hero3mk.playzo.ui.Rose
 import com.hero3mk.playzo.ui.TiltCard
 import com.hero3mk.playzo.ui.Type
 import com.hero3mk.playzo.ui.WaitLine
-import kotlin.random.Random
-import androidx.compose.ui.graphics.Path
+import kotlinx.coroutines.delay
+import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
-import androidx.compose.ui.graphics.drawscope.DrawScope
+import kotlin.random.Random
 
-/** Ludo: four tokens each, one die, first player home wins. */
+/** Ludo: four pawns each, one die, first player home wins. */
 object LudoGame : PlayzoGame {
 
     override val info = GameInfo(
         id = "ludo",
         nameAr = "لودو",
         nameEn = "Ludo",
-        descAr = "٤ قطع، زهر واحد، وأول واحد يوصّل قطعه البيت يكسب. ٦ بيدي دور تاني.",
-        descEn = "Four tokens, one die, and the first player home wins. A six rolls again.",
+        descAr = "٤ قطع، زهر واحد، وأول واحد يوصّل قطعه البيت يكسب.",
+        descEn = "Four pawns, one die, and the first player home wins.",
         category = GameCategory.Strategy,
         minPlayers = 2,
         maxPlayers = 4,
-        accent = Mint,
+        accent = Color(0xFFE63946),
         rulesAr = listOf(
-            "٦ لازم تخرج بيه قطعة من البيت.",
-            "اللي يقف على قطعة خصم يرجّعها بيتها، إلا على الخانات الآمنة.",
-            "٦ أو أكل قطعة بيديك دور تاني.",
-            "أول واحد يوصّل أربع قطع للنهاية يكسب."
+            "٦ بس هو اللي بيطلّع القطعة من البيت.",
+            "الحركة بالعدد بالظبط: ٣ معناه ٣ خانات.",
+            "بعد لفة كاملة القطعة تدخل عمود لونك، والبيت محتاج الرقم بالظبط. الزيادة مش مسموحة.",
+            "الوقوف على قطعة خصم واحدة بترجّعها بيتها، وصاحبها يخسر دوره اللي بعده.",
+            "الخانات الآمنة وخانات البداية الملوّنة مش فيها أكل.",
+            "قطعتين من نفس اللون على خانة = سد، الخصم مابيعديهاش ولا ينزل عليها.",
+            "٦ تديك دور تاني، لكن ٣ ستات ورا بعض تضيّع الدور.",
+            "لو مفيش قطعة تتحرك، الدور بيعدي وبيقولهالك.",
+            "أول واحد يوصّل الأربع قطع للبيت يكسب، والباقي بترتيب القطع اللي وصلت."
         ),
         rulesEn = listOf(
-            "You need a six to bring a token out of your yard.",
-            "Landing on an opponent sends it home, except on the safe squares.",
-            "A six, or a capture, gives you another roll.",
-            "First player to bring all four tokens home wins."
+            "Only a six brings a pawn out of the yard.",
+            "Movement is exact: a three moves three cells.",
+            "After a full lap a pawn enters its own colour column, and home needs the exact number. Overshooting is refused.",
+            "Landing on a single opponent pawn sends it back to the yard and costs that player their next turn.",
+            "The safe squares and the coloured start squares never capture.",
+            "Two pawns of one colour on a cell block opponents: they cannot pass or land there.",
+            "A six gives another roll, but three sixes in a row forfeit the turn.",
+            "If nothing can move, the turn passes and the player is told why.",
+            "First player with all four pawns home wins; the rest are ranked by pawns home."
         )
     )
 
-    /** Four player colours that are obviously different from each other, inside his palette. */
+    /** Classic Ludo colours at full strength, on the dark board. */
     private val COLOURS = listOf(
-        Color(0xFFFF5C6C), // red
-        Color(0xFFFFC24B), // amber
-        Color(0xFF3BD9A0), // green
-        Color(0xFF3BA9FF)  // blue
+        Color(0xFFE63946), // red
+        Color(0xFF22C55E), // green
+        Color(0xFFF7C600), // yellow
+        Color(0xFF2F7BFF)  // blue
     )
+
+    private val PAWN_EDGE = Color(0xFF0B0918)
+    private val CELL_FACE = Color(0xFFF4F0FB)
+    private val CELL_SAFE = Color(0xFFFFFFFF)
+    private val CELL_LINE = Color(0xFF3A3152)
+    private val BOARD_BG = Color(0xFF16111F)
+
+    /** Which way each colour's start arrow points, the way that colour travels. */
+    private val START_DIR = listOf(Offset(1f, 0f), Offset(0f, 1f), Offset(-1f, 0f), Offset(0f, -1f))
+
+    /** One pawn to draw, and the cell it stands on. */
+    private class Tok(val seat: Int, val cell: Pair<Int, Int>, val legal: Boolean, val landing: Pair<Int, Int>?)
+
+    /**
+     * A Ludo pawn, not a ball: flared foot, narrow neck, round head, a shadow underneath and
+     * a highlight on the head. [height] is the whole piece from foot to crown.
+     */
+    private fun DrawScope.pawn(
+        centre: Offset,
+        height: Float,
+        colour: Color,
+        scale: Float = 1f,
+        glow: Boolean = false
+    ) {
+        val h = height * scale
+        val w = h * 0.82f
+        val cx = centre.x
+        val cy = centre.y
+        val headR = w * 0.31f
+        val headY = cy - h * 0.26f
+        val neck = w * 0.20f
+        val baseHalf = w * 0.47f
+        val baseY = cy + h * 0.21f
+        val footY = cy + h * 0.40f
+        val edge = (h * 0.06f).coerceAtLeast(1.4f)
+
+        if (glow) drawCircle(Color.White.copy(alpha = 0.30f), baseHalf * 1.45f, Offset(cx, cy + h * 0.04f))
+        drawOval(
+            color = Color(0x66000000),
+            topLeft = Offset(cx - baseHalf * 1.32f, footY - h * 0.02f),
+            size = Size(baseHalf * 2.64f, h * 0.15f)
+        )
+
+        val body = Path()
+        body.moveTo(cx - neck, headY + headR * 0.30f)
+        body.cubicTo(
+            cx - neck * 1.10f, headY + headR * 1.60f,
+            cx - baseHalf * 0.50f, cy + h * 0.01f,
+            cx - baseHalf, baseY
+        )
+        body.cubicTo(
+            cx - baseHalf * 1.03f, footY,
+            cx + baseHalf * 1.03f, footY,
+            cx + baseHalf, baseY
+        )
+        body.cubicTo(
+            cx + baseHalf * 0.50f, cy + h * 0.01f,
+            cx + neck * 1.10f, headY + headR * 1.60f,
+            cx + neck, headY + headR * 0.30f
+        )
+        body.close()
+        drawPath(body, colour)
+        drawPath(body, PAWN_EDGE, style = Stroke(width = edge))
+
+        drawOval(
+            color = Color.White.copy(alpha = 0.22f),
+            topLeft = Offset(cx - baseHalf * 0.70f, cy + h * 0.03f),
+            size = Size(baseHalf * 0.42f, h * 0.17f)
+        )
+        drawCircle(PAWN_EDGE, headR + edge * 0.85f, Offset(cx, headY))
+        drawCircle(colour, headR, Offset(cx, headY))
+        drawCircle(
+            Color.White.copy(alpha = 0.55f),
+            headR * 0.30f,
+            Offset(cx - headR * 0.34f, headY - headR * 0.36f)
+        )
+    }
+
+    /** A small five point star, used for the safe squares. */
+    private fun DrawScope.star(centre: Offset, radius: Float, colour: Color) {
+        val path = Path()
+        for (k in 0 until 10) {
+            val ang = -PI / 2 + k * PI / 5
+            val rr = if (k % 2 == 0) radius else radius * 0.45f
+            val x = centre.x + (cos(ang) * rr).toFloat()
+            val y = centre.y + (sin(ang) * rr).toFloat()
+            if (k == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        path.close()
+        drawPath(path, colour)
+    }
 
     @Composable
     private fun Board(
@@ -99,234 +204,224 @@ object LudoGame : PlayzoGame {
         players: Int,
         mySeat: Int,
         roll: Int,
+        showMoves: Boolean,
         onToken: (Int) -> Unit
     ) {
-        val legalNow = if (roll in 1..6 && mySeat >= 0) LudoLogic.legal(state.tokens[mySeat], roll) else emptyList()
+        val count = players.coerceIn(1, 4)
+        val all = (0 until count).associateWith { state.tokens[it] }
+        val legalNow = if (showMoves && roll in 1..6 && mySeat >= 0) LudoLogic.legalFor(mySeat, roll, all) else emptyList()
         Canvas(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(22.dp))
         ) {
+            // One cell size for the whole board, so no column can be wider than another.
             val cell = size.minDimension / 15f
+            val line = (cell * 0.045f).coerceAtLeast(1f)
+            val inset = cell * 0.035f
+            fun topLeft(c: Pair<Int, Int>) = Offset(c.first * cell + inset, c.second * cell + inset)
+            fun box() = Size(cell - inset * 2f, cell - inset * 2f)
             fun centreOf(c: Pair<Int, Int>) = Offset((c.first + 0.5f) * cell, (c.second + 0.5f) * cell)
 
-            // The board itself: a dark surface with a light frame, so it reads as an object.
-            drawRoundRect(
-                color = Color(0xFF120E1F),
-                topLeft = Offset(0f, 0f),
-                size = Size(size.width, size.height),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(cell * 0.8f)
-            )
+            drawRoundRect(BOARD_BG, Offset.Zero, Size(size.width, size.height), CornerRadius(cell * 0.5f))
 
-            // Four yards, each with a rounded panel, a coloured border and four sockets.
-            for (c in 0 until players.coerceAtMost(4)) {
+            // Yards: a light tint of the colour, a coloured border, four sockets in a centred 2x2.
+            for (c in 0 until count) {
                 val ox = if (c == 0 || c == 3) 0 else 9
                 val oy = if (c == 0 || c == 1) 0 else 9
-                val corner = androidx.compose.ui.geometry.CornerRadius(cell * 0.7f)
+                val pad = cell * 0.14f
                 drawRoundRect(
-                    color = COLOURS[c].copy(alpha = 0.16f),
-                    topLeft = Offset(ox * cell + 3f, oy * cell + 3f),
-                    size = Size(6 * cell - 6f, 6 * cell - 6f),
-                    cornerRadius = corner
+                    color = COLOURS[c].copy(alpha = 0.22f),
+                    topLeft = Offset(ox * cell + pad, oy * cell + pad),
+                    size = Size(6 * cell - pad * 2f, 6 * cell - pad * 2f),
+                    cornerRadius = CornerRadius(cell * 0.48f)
                 )
                 drawRoundRect(
-                    color = COLOURS[c].copy(alpha = 0.75f),
-                    topLeft = Offset(ox * cell + 3f, oy * cell + 3f),
-                    size = Size(6 * cell - 6f, 6 * cell - 6f),
-                    cornerRadius = corner,
-                    style = Stroke(width = 3f)
+                    color = COLOURS[c],
+                    topLeft = Offset(ox * cell + pad, oy * cell + pad),
+                    size = Size(6 * cell - pad * 2f, 6 * cell - pad * 2f),
+                    cornerRadius = CornerRadius(cell * 0.48f),
+                    style = Stroke(width = line * 1.6f)
+                )
+                drawRoundRect(
+                    color = CELL_FACE.copy(alpha = 0.16f),
+                    topLeft = Offset(ox * cell + cell * 0.9f, oy * cell + cell * 0.9f),
+                    size = Size(cell * 4.2f, cell * 4.2f),
+                    cornerRadius = CornerRadius(cell * 0.34f)
                 )
                 LudoLogic.yardCells(c).forEach { socket ->
                     val p = centreOf(socket)
-                    drawCircle(Color(0xFF0B0918), cell * 0.62f, p)
-                    drawCircle(COLOURS[c].copy(alpha = 0.85f), cell * 0.62f, p, style = Stroke(width = 3f))
+                    drawCircle(CELL_FACE.copy(alpha = 0.16f), cell * 0.58f, p)
+                    drawCircle(COLOURS[c].copy(alpha = 0.9f), cell * 0.58f, p, style = Stroke(width = line))
                 }
             }
 
-            // The shared path: light cells with a thin dark border.
+            // The shared path: light cells, a thin border on every one, stars on the safes.
             LudoLogic.TRACK_CELLS.forEachIndexed { i, c ->
-                val topLeft = Offset(c.first * cell + 1.5f, c.second * cell + 1.5f)
-                val cellSize = Size(cell - 3f, cell - 3f)
-                drawRect(color = Color(0xFFEFEAF8), topLeft = topLeft, size = cellSize)
-                drawRect(color = Color(0xFF2A2438), topLeft = topLeft, size = cellSize, style = Stroke(width = 2f))
-                if (i in LudoLogic.SAFE) {
-                    star(centreOf(c), cell * 0.34f, Color(0xFF6C6183))
-                }
+                val safe = i in LudoLogic.SAFE
+                drawRect(if (safe) CELL_SAFE else CELL_FACE, topLeft(c), box())
+                drawRect(CELL_LINE, topLeft(c), box(), style = Stroke(width = line))
+                if (safe) star(centreOf(c), cell * 0.30f, CELL_LINE.copy(alpha = 0.55f))
             }
 
-            // Start cells in each player's colour, with an arrow pointing into the board.
-            for (c in 0 until players.coerceAtMost(4)) {
-                val cellPos = LudoLogic.TRACK_CELLS[LudoLogic.STARTS[c]]
-                drawRect(
-                    color = COLOURS[c],
-                    topLeft = Offset(cellPos.first * cell + 1.5f, cellPos.second * cell + 1.5f),
-                    size = Size(cell - 3f, cell - 3f)
-                )
-                val mid = centreOf(cellPos)
-                val dir = when (c) {
-                    0 -> 1f
-                    1 -> -1f
-                    2 -> -1f
-                    else -> 1f
-                }
+            // Start cells: the player's colour, with an arrow the way they travel.
+            for (c in 0 until count) {
+                val pos = LudoLogic.TRACK_CELLS[LudoLogic.STARTS[c]]
+                drawRect(COLOURS[c], topLeft(pos), box())
+                drawRect(CELL_LINE, topLeft(pos), box(), style = Stroke(width = line))
+                val mid = centreOf(pos)
+                val d = START_DIR[c]
+                val along = cell * 0.24f
+                val across = cell * 0.18f
+                val tip = Offset(mid.x + d.x * along, mid.y + d.y * along)
+                val back = Offset(mid.x - d.x * along * 0.75f, mid.y - d.y * along * 0.75f)
+                val side = Offset(-d.y * across, d.x * across)
                 val tri = Path().apply {
-                    if (c == 0 || c == 2) {
-                        moveTo(mid.x - cell * 0.18f * dir, mid.y - cell * 0.20f)
-                        lineTo(mid.x + cell * 0.22f * dir, mid.y)
-                        lineTo(mid.x - cell * 0.18f * dir, mid.y + cell * 0.20f)
-                    } else {
-                        moveTo(mid.x - cell * 0.20f, mid.y - cell * 0.18f * dir)
-                        lineTo(mid.x, mid.y + cell * 0.22f * dir)
-                        lineTo(mid.x + cell * 0.20f, mid.y - cell * 0.18f * dir)
-                    }
+                    moveTo(tip.x, tip.y)
+                    lineTo(back.x + side.x, back.y + side.y)
+                    lineTo(back.x - side.x, back.y - side.y)
                     close()
                 }
-                drawPath(tri, Color(0xFF120E1F))
+                drawPath(tri, PAWN_EDGE.copy(alpha = 0.85f))
             }
 
-            // Home columns: five cells in the player's colour running in to the centre.
-            for (c in 0 until players.coerceAtMost(4)) {
-                LudoLogic.HOME_COLUMNS[c].take(5).forEach { hc ->
-                    val topLeft = Offset(hc.first * cell + 1.5f, hc.second * cell + 1.5f)
-                    drawRect(color = COLOURS[c], topLeft = topLeft, size = Size(cell - 3f, cell - 3f))
-                    drawRect(color = Color(0xFF2A2438), topLeft = topLeft, size = Size(cell - 3f, cell - 3f), style = Stroke(width = 2f))
+            // Home columns: exactly five coloured cells on the inner edge of each arm.
+            for (c in 0 until count) {
+                LudoLogic.HOME_COLUMNS[c].forEach { hc ->
+                    drawRect(COLOURS[c], topLeft(hc), box())
+                    drawRect(CELL_LINE, topLeft(hc), box(), style = Stroke(width = line))
                 }
             }
 
-            // The centre: four triangles pointing in, one per player.
-            val cx0 = 6 * cell
-            val cy0 = 6 * cell
-            val cx3 = 9 * cell
-            val cy3 = 9 * cell
-            drawRect(Color(0xFFEFEAF8), Offset(cx0, cy0), Size(3 * cell, 3 * cell))
-            val mid = Offset((cx0 + cx3) / 2f, (cy0 + cy3) / 2f)
-            val tris = listOf(
-                0 to Path().apply { moveTo(cx0, cy0); lineTo(cx3, cy0); lineTo(mid.x, mid.y); close() },
-                1 to Path().apply { moveTo(cx3, cy0); lineTo(cx3, cy3); lineTo(mid.x, mid.y); close() },
-                2 to Path().apply { moveTo(cx3, cy3); lineTo(cx0, cy3); lineTo(mid.x, mid.y); close() },
-                3 to Path().apply { moveTo(cx0, cy3); lineTo(cx0, cy0); lineTo(mid.x, mid.y); close() }
-            )
-            tris.forEach { (c, path) ->
-                if (c < players) drawPath(path, COLOURS[c].copy(alpha = 0.9f))
+            // The centre: a light 3x3 split into four triangles, one per colour.
+            val origin = Offset(6 * cell, 6 * cell)
+            val far = Offset(9 * cell, 9 * cell)
+            val mid = Offset(7.5f * cell, 7.5f * cell)
+            val corners = listOf(origin, Offset(far.x, origin.y), far, Offset(origin.x, far.y))
+            drawRect(CELL_FACE, origin, Size(3 * cell, 3 * cell))
+            for (c in 0 until 4) {
+                val a = corners[c]
+                val b = corners[(c + 1) % 4]
+                // Triangle 0 is the top arm, and the top arm belongs to colour 1.
+                val owner = (c + 1) % 4
+                val tri = Path().apply {
+                    moveTo(a.x, a.y)
+                    lineTo(b.x, b.y)
+                    lineTo(mid.x, mid.y)
+                    close()
+                }
+                drawPath(tri, if (owner < count) COLOURS[owner] else CELL_FACE)
             }
-            drawRect(Color(0xFF2A2438), Offset(cx0, cy0), Size(3 * cell, 3 * cell), style = Stroke(width = 2f))
+            drawRect(CELL_LINE, origin, Size(3 * cell, 3 * cell), style = Stroke(width = line))
 
-            // Tokens, with a dark outline, a highlight, and an offset when they share a cell.
-            for (seat in 0 until players.coerceAtMost(4)) {
-                val used = HashMap<String, Int>()
+            // Where each legal pawn would land, so the choice is visible before the tap.
+            if (legalNow.isNotEmpty() && mySeat >= 0) {
+                state.tokens[mySeat].forEachIndexed { idx, pos ->
+                    if (idx !in legalNow) return@forEachIndexed
+                    val to = if (pos == LudoLogic.BASE) 0 else pos + roll
+                    val target = LudoLogic.cellFor(mySeat, to, idx) ?: return@forEachIndexed
+                    val p = centreOf(target)
+                    drawCircle(COLOURS[mySeat].copy(alpha = 0.30f), cell * 0.46f, p)
+                    drawCircle(COLOURS[mySeat], cell * 0.46f, p, style = Stroke(width = line * 2.2f))
+                }
+            }
+
+            // Pawns, back to front so a shared cell reads as a stack.
+            val allTokens = ArrayList<Tok>()
+            for (seat in 0 until count) {
                 state.tokens[seat].forEachIndexed { idx, pos ->
-                    val cellPos = LudoLogic.cellFor(seat, pos, idx) ?: return@forEachIndexed
-                    val key = "${cellPos.first},${cellPos.second}"
-                    val stack = used.getOrDefault(key, 0)
-                    used[key] = stack + 1
-                    val base = centreOf(cellPos)
-                    val centre = Offset(base.x + stack * cell * 0.16f, base.y - stack * cell * 0.16f)
-                    val canTap = seat == mySeat && idx in legalNow
-                    val r = cell * 0.34f
-                    if (canTap) {
-                        drawCircle(Color.White.copy(alpha = 0.30f), r + cell * 0.14f, centre)
-                    }
-                    drawCircle(Color(0xFF0B0918), r + 2.5f, centre)
-                    drawCircle(COLOURS[seat], r, centre)
-                    drawCircle(
-                        Color.White.copy(alpha = 0.45f),
-                        r * 0.32f,
-                        Offset(centre.x - r * 0.28f, centre.y - r * 0.30f)
-                    )
+                    val cp = LudoLogic.cellFor(seat, pos, idx) ?: return@forEachIndexed
+                    val to = if (pos == LudoLogic.BASE) 0 else pos + roll
+                    allTokens.add(Tok(seat, cp, seat == mySeat && idx in legalNow, LudoLogic.cellFor(seat, to, idx)))
+                }
+            }
+            val byCell = LinkedHashMap<String, MutableList<Tok>>()
+            allTokens.forEach { tk ->
+                byCell.getOrPut("${tk.cell.first},${tk.cell.second}") { ArrayList() }.add(tk)
+            }
+            byCell.values.forEach { list ->
+                val n = list.size
+                list.forEachIndexed { j, tk ->
+                    val depth = (n - 1 - j).toFloat()
+                    val base = centreOf(tk.cell)
+                    val spot = Offset(base.x + depth * cell * 0.14f, base.y - depth * cell * 0.14f)
+                    val scale = if (n == 1) 1f else 1f - depth * 0.16f
+                    pawn(spot, cell * 0.94f, COLOURS[tk.seat], scale, tk.legal)
                 }
             }
 
             // The frame on top, so nothing bleeds over the edge.
             drawRoundRect(
-                color = Color.White.copy(alpha = 0.18f),
+                color = Color.White.copy(alpha = 0.16f),
                 topLeft = Offset(0f, 0f),
                 size = Size(size.width, size.height),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(cell * 0.8f),
-                style = Stroke(width = 2.5f)
+                cornerRadius = CornerRadius(cell * 0.5f),
+                style = Stroke(width = line * 1.6f)
             )
         }
     }
 
-    /** A small five point star, used for the safe squares. */
-    private fun androidx.compose.ui.graphics.drawscope.DrawScope.star(centre: Offset, radius: Float, colour: Color) {
-        val path = Path()
-        for (k in 0 until 10) {
-            val ang = -Math.PI / 2 + k * Math.PI / 5
-            val rr = if (k % 2 == 0) radius else radius * 0.45f
-            val x = centre.x + (Math.cos(ang) * rr).toFloat()
-            val y = centre.y + (Math.sin(ang) * rr).toFloat()
-            if (k == 0) path.moveTo(x, y) else path.lineTo(x, y)
-        }
-        path.close()
-        drawPath(path, colour)
-    }
-
-    private fun tokensFor(state: LudoLogic.State, players: Int): Map<Int, List<Int>> =
-        (0 until players.coerceAtMost(4)).associateWith { state.tokens[it] }
-
+    /** A real die face: pips, a bevel, and a tumble while it is being thrown. */
     @Composable
-    private fun DiceRow(
-        roll: Int,
-        canRoll: Boolean,
+    private fun Die(
+        face: Int,
+        enabled: Boolean,
+        spin: Float,
         ar: Boolean,
         onRoll: () -> Unit
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            // A real die face: pips, not a number in a box.
-            Canvas(
-                Modifier
-                    .size(66.dp)
-                    .clip(RoundedCornerShape(14.dp))
-            ) {
-                val face = if (roll in 1..6) roll else 0
-                drawRoundRect(
-                    color = Color(0xFFEFEAF8),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.minDimension * 0.22f)
-                )
-                drawRoundRect(
-                    color = Color(0xFF2A2438),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.minDimension * 0.22f),
-                    style = Stroke(width = 2.5f)
-                )
-                val w = size.width
-                val r = w * 0.085f
-                val near = w * 0.28f
-                val far = w * 0.72f
-                val pip = Color(0xFF120E1F)
-                val spots = when (face) {
-                    1 -> listOf(0.5f to 0.5f)
-                    2 -> listOf(0.28f to 0.28f, 0.72f to 0.72f)
-                    3 -> listOf(0.28f to 0.28f, 0.5f to 0.5f, 0.72f to 0.72f)
-                    4 -> listOf(0.28f to 0.28f, 0.72f to 0.28f, 0.28f to 0.72f, 0.72f to 0.72f)
-                    5 -> listOf(0.28f to 0.28f, 0.72f to 0.28f, 0.5f to 0.5f, 0.28f to 0.72f, 0.72f to 0.72f)
-                    6 -> listOf(0.28f to 0.28f, 0.72f to 0.28f, 0.28f to 0.5f, 0.72f to 0.5f, 0.28f to 0.72f, 0.72f to 0.72f)
-                    else -> emptyList()
+        val scale = 1f + 0.12f * sin(spin * PI.toFloat()).toFloat()
+        Canvas(
+            Modifier
+                .size(66.dp)
+                .graphicsLayer {
+                    rotationZ = spin * 360f * 2f
+                    scaleX = scale
+                    scaleY = scale
                 }
-                if (spots.isEmpty()) {
-                    drawCircle(pip.copy(alpha = 0.35f), r * 0.8f, Offset(w / 2f, w / 2f))
-                } else {
-                    spots.forEach { (fx, fy) -> drawCircle(pip, r, Offset(w * fx, w * fy)) }
+                .clickable(enabled = enabled) {
+                    if (enabled) onRoll()
                 }
+        ) {
+            val w = size.minDimension
+            val r = w * 0.20f
+            // Bevel: a darker face under a lighter top plate.
+            drawRoundRect(Color(0xFFBFB6D2), cornerRadius = CornerRadius(r))
+            drawRoundRect(
+                Color(0xFFFBF9FF),
+                topLeft = Offset(w * 0.05f, w * 0.05f),
+                size = Size(w * 0.90f, w * 0.90f),
+                cornerRadius = CornerRadius(r * 0.85f)
+            )
+            drawRoundRect(
+                Color.White.copy(alpha = 0.55f),
+                topLeft = Offset(w * 0.10f, w * 0.10f),
+                size = Size(w * 0.80f, w * 0.34f),
+                cornerRadius = CornerRadius(r * 0.7f)
+            )
+            drawRoundRect(
+                Color(0xFF2A2438),
+                cornerRadius = CornerRadius(r),
+                style = Stroke(width = 2.5f)
+            )
+            val pip = Color(0xFF16111F)
+            val pr = w * 0.078f
+            val near = 0.29f
+            val far = 0.71f
+            val spots = when (face) {
+                1 -> listOf(0.5f to 0.5f)
+                2 -> listOf(near to near, far to far)
+                3 -> listOf(near to near, 0.5f to 0.5f, far to far)
+                4 -> listOf(near to near, far to near, near to far, far to far)
+                5 -> listOf(near to near, far to near, 0.5f to 0.5f, near to far, far to far)
+                6 -> listOf(near to near, far to near, near to 0.5f, far to 0.5f, near to far, far to far)
+                else -> emptyList()
             }
-            Spacer(Modifier.size(12.dp))
-            TiltCard(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(if (canRoll) Mint.copy(alpha = 0.26f) else CardBg.copy(alpha = 0.5f)),
-                tilt = false,
-                onClick = { if (canRoll) onRoll() }
-            ) {
-                Box(Modifier.fillMaxWidth().padding(vertical = 18.dp), contentAlignment = Alignment.Center) {
-                    Text(
-                        if (roll in 1..6) (if (ar) "اختار قطعة" else "Pick a token")
-                        else (if (ar) "ارمي الزهر" else "Roll the die"),
-                        style = Type.body,
-                        color = if (canRoll) Ink else Muted,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+            if (spots.isEmpty()) {
+                drawCircle(pip.copy(alpha = 0.25f), pr * 0.9f, Offset(w / 2f, w / 2f))
+            } else {
+                spots.forEach { (fx, fy) -> drawCircle(pip, pr, Offset(w * fx, w * fy)) }
             }
         }
     }
@@ -339,43 +434,86 @@ object LudoGame : PlayzoGame {
         val mySeat = players.indexOfFirst { it.uid == myUid }
         val logs = players.map { LudoLogic.decode(it.get("ludo"), players.indexOf(it)) }
         val state = LudoLogic.replay(n, LudoLogic.merge(logs))
-        var roll by remember { mutableStateOf(0) }
         val myTurn = state.winner < 0 && state.turn == mySeat
+        val all = (0 until n).associateWith { state.tokens[it] }
+        val shownRoll = LudoLogic.rollValue(state, players.getOrNull(state.turn)?.get("roll"))
+        val myRoll = if (myTurn) shownRoll else 0
+        val legal = if (myTurn && myRoll in 1..6) LudoLogic.legalFor(mySeat, myRoll, all) else emptyList()
+        var tumbling by remember { mutableStateOf(false) }
+        var face by remember { mutableStateOf(0) }
+
+        // The die tumbles for about half a second, then the value it landed on stays.
+        LaunchedEffect(tumbling) {
+            if (!tumbling) return@LaunchedEffect
+            val start = System.currentTimeMillis()
+            while (System.currentTimeMillis() - start < 520L) {
+                face = Random.nextInt(1, 7)
+                delay(70)
+            }
+            tumbling = false
+        }
+
+        fun stamp(): Int {
+            val mine = logs.getOrNull(mySeat) ?: emptyList()
+            return maxOf(System.currentTimeMillis(), (mine.lastOrNull()?.at ?: 0) + 1)
+        }
+
+        fun rollNow() {
+            if (!myTurn || myRoll != 0 || tumbling) return
+            val v = Random.nextInt(1, 7)
+            tumbling = true
+            Sound.dice()
+            vm.setMyField("roll", LudoLogic.encodeRoll(v, state.moves))
+        }
 
         fun play(token: Int) {
-            if (!myTurn || roll !in 1..6) return
+            if (!myTurn || myRoll !in 1..6 || tumbling) return
             val mine = logs.getOrNull(mySeat) ?: emptyList()
-            val next = mine + LudoLogic.Move(mySeat, roll, token, state.moves)
-            vm.setMyField("ludo", LudoLogic.encode(next))
-            roll = 0
+            vm.setMyField("ludo", LudoLogic.encode(mine + LudoLogic.Move(mySeat, myRoll, token, stamp())))
+            vm.setMyField("roll", "")
             Sound.tap()
+        }
+
+        // Nothing can move: say why, then pass the turn so the game never stalls.
+        LaunchedEffect(myTurn, myRoll, tumbling, legal.size) {
+            if (!myTurn || tumbling || myRoll !in 1..6 || legal.isNotEmpty()) return@LaunchedEffect
+            delay(1600)
+            val mine = logs.getOrNull(mySeat) ?: emptyList()
+            vm.setMyField(
+                "ludo",
+                LudoLogic.encode(mine + LudoLogic.Move(mySeat, myRoll, LudoLogic.PASS, stamp()))
+            )
+            vm.setMyField("roll", "")
         }
 
         GameShell(
             title = if (ar) "لودو" else "Ludo",
             subtitle = when {
                 state.winner >= 0 -> if (ar) "خلصت" else "Match over"
-                myTurn -> if (ar) "دورك" else "Your turn"
+                myTurn -> if (myRoll in 1..6) {
+                    if (legal.isEmpty()) {
+                        if (ar) "مفيش قطعة تتحرك بالرقم ده، الدور بيعدي" else "Nothing can move on that, passing your turn"
+                    } else if (ar) "اختار قطعة" else "Pick a pawn"
+                } else if (ar) "ارمي الزهر" else "Roll the die"
                 else -> if (ar) "دور ${players.getOrNull(state.turn)?.name ?: ""}" else "${players.getOrNull(state.turn)?.name ?: ""}'s turn"
             },
             onExit = vm::leave,
-            accent = Mint,
+            accent = COLOURS[mySeat.coerceIn(0, 3)],
             rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             PlayerBar(players, myUid, players.getOrNull(state.turn)?.uid)
             Spacer(Modifier.height(12.dp))
 
             if (state.winner >= 0) {
-                val w = players.getOrNull(state.winner)
+                val order = LudoLogic.ranking(state.tokens)
                 GameResult(
-                    title = w?.name ?: (if (ar) "خلصت" else "Finished"),
-                    detail = if (ar) "وصّل الأربع قطع" else "All four tokens home",
-                    accent = Mint,
-                    canRematch = room.host == myUid,
-                    onRematch = {
-                        players.forEach { p -> if (p.uid == myUid) vm.setMyField("ludo", "") }
-                        vm.backToLobby()
+                    title = players.getOrNull(state.winner)?.name ?: (if (ar) "خلصت" else "Finished"),
+                    detail = order.joinToString("  ·  ") { i ->
+                        "${i + 1}. ${players.getOrNull(it)?.name ?: "?"} (${LudoLogic.homeCount(state.tokens[it])}/4)"
                     },
+                    accent = COLOURS[state.winner.coerceIn(0, 3)],
+                    canRematch = room.host == myUid,
+                    onRematch = vm::backToLobby,
                     onExit = vm::leave,
                     ar = ar,
                     style = "tokens"
@@ -384,23 +522,51 @@ object LudoGame : PlayzoGame {
                 Board(
                     state = state,
                     players = n,
-                    mySeat = if (myTurn) mySeat else -1,
-                    roll = roll,
+                    mySeat = mySeat,
+                    roll = myRoll,
+                    showMoves = !tumbling && myTurn,
                     onToken = { play(it) }
                 )
                 Spacer(Modifier.height(12.dp))
-                DiceRow(
-                    roll = roll,
-                    canRoll = myTurn && roll == 0,
-                    ar = ar
-                ) {
-                    roll = Random.nextInt(1, 7)
-                    Sound.dice()
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Die(
+                        face = if (tumbling) face else shownRoll,
+                        enabled = myTurn && myRoll == 0 && !tumbling,
+                        spin = if (tumbling) (System.currentTimeMillis() % 400L) / 400f else 0f,
+                        ar = ar
+                    ) {
+                        rollNow()
+                    }
+                    Spacer(Modifier.size(12.dp))
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(
+                                if (myTurn && myRoll == 0) COLOURS[mySeat.coerceIn(0, 3)].copy(alpha = 0.26f)
+                                else CardBg.copy(alpha = 0.5f)
+                            )
+                            .clickable(enabled = myTurn && myRoll == 0 && !tumbling) { rollNow() }
+                            .padding(vertical = 18.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            when {
+                                tumbling -> if (ar) "بيترمي…" else "Rolling…"
+                                myTurn && myRoll == 0 -> if (ar) "اضغط الزهر" else "Tap the die"
+                                myTurn -> if (ar) "اختار قطعة" else "Pick a pawn"
+                                else -> if (ar) "استنى دورك" else "Waiting for your turn"
+                            },
+                            style = Type.body,
+                            color = if (myTurn) Ink else Muted,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
                 if (!myTurn) {
                     WaitLine(if (ar) "استنى دورك" else "Waiting for your turn")
-                } else if (roll in 1..6 && LudoLogic.legal(state.tokens[mySeat], roll).isEmpty()) {
-                    WaitLine(if (ar) "مفيش قطعة تتحرك بالرقم ده، ارمي تاني" else "Nothing can move on that, roll again")
+                } else if (state.sixes >= 2) {
+                    WaitLine(if (ar) "ستة تالتة هتضيّع الدور" else "A third six loses the turn")
                 }
             }
         }
@@ -412,32 +578,62 @@ object LudoGame : PlayzoGame {
         var players by remember { mutableStateOf(2) }
         var log by remember { mutableStateOf(emptyList<LudoLogic.Move>()) }
         var roll by remember { mutableStateOf(0) }
+        var tumbling by remember { mutableStateOf(false) }
+        var face by remember { mutableStateOf(0) }
+        var pending by remember { mutableStateOf(0) }
         val state = LudoLogic.replay(players, log)
-        val myTurn = state.winner < 0
+        val all = (0 until players).associateWith { state.tokens[it] }
+        val legal = if (roll in 1..6) LudoLogic.legalFor(state.turn, roll, all) else emptyList()
+
+        LaunchedEffect(tumbling) {
+            if (!tumbling) return@LaunchedEffect
+            val start = System.currentTimeMillis()
+            while (System.currentTimeMillis() - start < 520L) {
+                face = Random.nextInt(1, 7)
+                delay(70)
+            }
+            roll = pending
+            tumbling = false
+        }
+
+        fun stamp(): Int = maxOf(System.currentTimeMillis(), (log.lastOrNull()?.at ?: 0) + 1)
 
         fun play(token: Int) {
-            if (roll !in 1..6) return
-            val mv = LudoLogic.Move(state.turn, roll, token, state.moves)
-            log = log + mv
+            if (roll !in 1..6 || tumbling) return
+            log = log + LudoLogic.Move(state.turn, roll, token, stamp())
             roll = 0
             Sound.tap()
+        }
+
+        // Pass automatically when the roll cannot move anything, exactly like online.
+        LaunchedEffect(roll, tumbling, legal.size) {
+            if (roll !in 1..6 || tumbling || legal.isNotEmpty()) return@LaunchedEffect
+            delay(1600)
+            log = log + LudoLogic.Move(state.turn, roll, LudoLogic.PASS, stamp())
+            roll = 0
         }
 
         GameShell(
             title = if (ar) "لودو" else "Ludo",
             subtitle = when {
                 state.winner >= 0 -> if (ar) "خلصت" else "Match over"
+                roll in 1..6 -> if (legal.isEmpty()) {
+                    if (ar) "مفيش قطعة تتحرك، الدور بيعدي" else "Nothing can move, passing"
+                } else if (ar) "اختار قطعة" else "Pick a pawn"
                 else -> if (ar) "دور اللاعب ${state.turn + 1}" else "Player ${state.turn + 1}'s turn"
             },
             onExit = onExit,
-            accent = Mint,
+            accent = COLOURS[state.turn.coerceIn(0, 3)],
             rules = if (ar) info.rulesAr else info.rulesEn
         ) {
             if (state.winner >= 0) {
+                val order = LudoLogic.ranking(state.tokens)
                 GameResult(
                     title = if (ar) "اللاعب ${state.winner + 1} كسب" else "Player ${state.winner + 1} wins",
-                    detail = if (ar) "وصّل الأربع قطع" else "All four tokens home",
-                    accent = Mint,
+                    detail = order.joinToString("  ·  ") { i ->
+                        "${i + 1}. ${if (ar) "لاعب ${it + 1}" else "Player ${it + 1}"} (${LudoLogic.homeCount(state.tokens[it])}/4)"
+                    },
+                    accent = COLOURS[state.winner.coerceIn(0, 3)],
                     canRematch = true,
                     onRematch = {
                         log = emptyList()
@@ -454,7 +650,7 @@ object LudoGame : PlayzoGame {
                             Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(if (players == k) Mint.copy(alpha = 0.22f) else CardBg.copy(alpha = 0.45f))
+                                .background(if (players == k) COLOURS[0].copy(alpha = 0.24f) else CardBg.copy(alpha = 0.45f))
                                 .clickable {
                                     players = k
                                     log = emptyList()
@@ -478,12 +674,44 @@ object LudoGame : PlayzoGame {
                     players = players,
                     mySeat = state.turn,
                     roll = roll,
+                    showMoves = !tumbling,
                     onToken = { play(it) }
                 )
                 Spacer(Modifier.height(12.dp))
-                DiceRow(roll = roll, canRoll = roll == 0, ar = ar) {
-                    roll = Random.nextInt(1, 7)
-                    Sound.dice()
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Die(
+                        face = if (tumbling) face else roll,
+                        enabled = roll == 0 && !tumbling,
+                        spin = if (tumbling) (System.currentTimeMillis() % 400L) / 400f else 0f,
+                        ar = ar
+                    ) {
+                        if (roll == 0 && !tumbling) {
+                            // The value lands when the tumble ends, so pawns only light up after it.
+                            pending = Random.nextInt(1, 7)
+                            tumbling = true
+                            Sound.dice()
+                        }
+                    }
+                    Spacer(Modifier.size(12.dp))
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(if (roll == 0) COLOURS[0].copy(alpha = 0.24f) else CardBg.copy(alpha = 0.5f))
+                            .padding(vertical = 18.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            when {
+                                tumbling -> if (ar) "بيترمي…" else "Rolling…"
+                                roll == 0 -> if (ar) "اضغط الزهر" else "Tap the die"
+                                else -> if (ar) "اختار قطعة" else "Pick a pawn"
+                            },
+                            style = Type.body,
+                            color = Ink,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
                 WaitLine(
                     if (ar) "لاعبين على نفس الموبايل" else "Pass the phone between players"

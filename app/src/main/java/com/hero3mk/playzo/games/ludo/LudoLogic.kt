@@ -1,13 +1,17 @@
 package com.hero3mk.playzo.games.ludo
 
 /**
- * Rules and board geometry for Ludo. Pure Kotlin so the rules can be unit tested.
+ * Rules and board geometry for Ludo. Pure Kotlin so every rule can be unit tested.
  *
- * Position of one token:
+ * Position of one token, counted for the colour that owns it:
  *   BASE (-1)          still in its yard
- *   0..50              on the shared 52-cell track, counting from the colour's own start
- *   51..56             in the colour's six-cell home column
- *   HOME (57)          finished
+ *   0..51              the whole 52-cell track, 0 being its own start cell
+ *   52..56             its own five-cell home column, entered after a full lap
+ *   57 (HOME)          the centre: finished
+ *
+ * The track is 52 cells; every colour enters exactly 13 cells after the one before it. A pawn
+ * walks all 52 cells and then turns into its own column, so it can never wrap past its entry
+ * into another player's arm.
  */
 object LudoLogic {
 
@@ -17,10 +21,13 @@ object LudoLogic {
     const val TOKENS = 4
     const val COLOURS = 4
 
-    /** Track index each colour starts from. */
+    /** The token value of a move that only passes the turn because nothing could move. */
+    const val PASS = -1
+
+    /** Track index each colour starts from, exactly 13 apart. */
     val STARTS = listOf(0, 13, 26, 39)
 
-    /** The eight squares nobody can be captured on. */
+    /** The eight squares nobody can be captured on, including the four coloured starts. */
     val SAFE = setOf(0, 8, 13, 21, 26, 34, 39, 47)
 
     /** The 52 track cells as (x, y) on a 15x15 board, clockwise. */
@@ -40,15 +47,18 @@ object LudoLogic {
         0 to 6
     )
 
-    /** Six home-column cells per colour, outermost first. */
+    /** Exactly five home-column cells per colour, on the inner edge of its arm. */
     val HOME_COLUMNS: List<List<Pair<Int, Int>>> = listOf(
-        listOf(1 to 7, 2 to 7, 3 to 7, 4 to 7, 5 to 7, 6 to 7),
-        listOf(7 to 1, 7 to 2, 7 to 3, 7 to 4, 7 to 5, 7 to 6),
-        listOf(13 to 7, 12 to 7, 11 to 7, 10 to 7, 9 to 7, 8 to 7),
-        listOf(7 to 13, 7 to 12, 7 to 11, 7 to 10, 7 to 9, 7 to 8)
+        listOf(1 to 7, 2 to 7, 3 to 7, 4 to 7, 5 to 7),
+        listOf(7 to 1, 7 to 2, 7 to 3, 7 to 4, 7 to 5),
+        listOf(13 to 7, 12 to 7, 11 to 7, 10 to 7, 9 to 7),
+        listOf(7 to 13, 7 to 12, 7 to 11, 7 to 10, 7 to 9)
     )
 
-    /** The four yard squares, one 6x6 block per colour. */
+    /** Where a finished token sits: the centre cell facing its own arm. */
+    val HOME_CELLS: List<Pair<Int, Int>> = listOf(6 to 7, 7 to 6, 8 to 7, 7 to 8)
+
+    /** The four yard sockets, one centred 2x2 block per colour. */
     fun yardCells(colour: Int): List<Pair<Int, Int>> {
         val ox = if (colour == 0 || colour == 3) 0 else 9
         val oy = if (colour == 0 || colour == 1) 0 else 9
@@ -58,17 +68,22 @@ object LudoLogic {
         )
     }
 
+    /** The shared track index a token of [colour] at [pos] stands on, or null off the track. */
     fun absolute(colour: Int, pos: Int): Int? =
-        if (pos in 0..50) (STARTS[colour] + pos) % TRACK else null
+        if (pos in 0..51) Math.floorMod(STARTS[colour] + pos, TRACK) else null
 
     fun cellFor(colour: Int, pos: Int, tokenIndex: Int): Pair<Int, Int>? = when {
         pos == BASE -> yardCells(colour).getOrNull(tokenIndex)
-        pos in 0..50 -> TRACK_CELLS[(STARTS[colour] + pos) % TRACK]
-        pos in 51..56 -> HOME_COLUMNS[colour].getOrNull(pos - 51)
+        pos in 0..51 -> TRACK_CELLS[absolute(colour, pos) ?: return null]
+        pos in 52..56 -> HOME_COLUMNS[colour].getOrNull(pos - 52)
+        pos == HOME -> HOME_CELLS.getOrNull(colour)
         else -> null
     }
 
-    /** Token indexes the current player may move with this roll. */
+    /**
+     * Token indexes that may move with [roll], ignoring other players. Used for the simple
+     * checks; the board uses [legalFor], which also knows about blocks.
+     */
     fun legal(tokens: List<Int>, roll: Int): List<Int> =
         tokens.indices.filter { i ->
             val p = tokens[i]
@@ -79,6 +94,42 @@ object LudoLogic {
             }
         }
 
+    /**
+     * How many tokens of other colours stand on the same track cell, which is what makes a
+     * block: two or more of one colour stop everyone else passing or landing.
+     */
+    private fun opponentsOn(cell: Int, seat: Int, all: Map<Int, List<Int>>): Int {
+        var n = 0
+        for ((other, tokens) in all) {
+            if (other == seat) continue
+            tokens.forEach { p -> if (absolute(other, p) == cell) n++ }
+        }
+        return n
+    }
+
+    /** True when a block of two or more opponents sits anywhere from the step after [from] to [to]. */
+    fun blocked(seat: Int, from: Int, to: Int, all: Map<Int, List<Int>>): Boolean {
+        if (from == BASE) return false
+        val a = from + 1
+        val b = minOf(to, 51)
+        if (a > b) return false
+        for (p in a..b) {
+            val cell = absolute(seat, p) ?: continue
+            if (opponentsOn(cell, seat, all) >= 2) return true
+        }
+        return false
+    }
+
+    /** Legal tokens for [seat] with [roll] on the real board, blocks included. */
+    fun legalFor(seat: Int, roll: Int, all: Map<Int, List<Int>>): List<Int> {
+        val tokens = all[seat] ?: return emptyList()
+        return legal(tokens, roll).filter { i ->
+            val from = tokens[i]
+            val to = if (from == BASE) 0 else from + roll
+            !blocked(seat, from, to, all)
+        }
+    }
+
     fun move(tokens: List<Int>, index: Int, roll: Int): List<Int> {
         val out = tokens.toMutableList()
         out[index] = if (tokens[index] == BASE) 0 else tokens[index] + roll
@@ -87,7 +138,8 @@ object LudoLogic {
 
     /**
      * Opponent tokens sent back to their yard by a token of [colour] landing on [pos].
-     * Safe squares and home columns never capture.
+     * Safe squares never capture, and a cell holding two or more of one colour is a block
+     * that cannot be landed on at all, so it never captures either.
      */
     fun captured(
         colour: Int,
@@ -103,10 +155,20 @@ object LudoLogic {
                 if (absolute(other, p) == abs) hits.add(other to i)
             }
         }
-        return hits
+        return if (hits.size > 1) emptyList() else hits
     }
 
     fun hasWon(tokens: List<Int>): Boolean = tokens.all { it == HOME }
+
+    /** How many of a colour's tokens are home, which is how the losers are ranked. */
+    fun homeCount(tokens: List<Int>): Int = tokens.count { it == HOME }
+
+    /** Seats in finishing order: pawns home first, then how far the rest got. */
+    fun ranking(tokens: List<List<Int>>): List<Int> =
+        tokens.indices.sortedWith(
+            compareByDescending<Int> { homeCount(tokens[it]) }
+                .thenByDescending { seat -> tokens[seat].sumOf { p -> if (p == BASE) 0 else p } }
+        )
 
     /** Next colour in play order that still has a token to move. */
     fun nextColour(current: Int, all: Map<Int, List<Int>>): Int {
@@ -119,9 +181,23 @@ object LudoLogic {
         return current
     }
 
+    private fun advance(turn: Int, all: Map<Int, List<Int>>, skip: MutableSet<Int>): Int {
+        var c = nextColour(turn, all)
+        var guard = 0
+        while (c in skip && guard < COLOURS * 2) {
+            skip.remove(c)
+            c = nextColour(c, all)
+            guard++
+        }
+        return c
+    }
+
     // ---- a match as a log of moves, so every phone rebuilds the same board ----
 
-    /** One turn: which seat rolled, what it rolled, which token moved, and when. */
+    /**
+     * One turn: which seat rolled, what it rolled, which token moved, and when.
+     * A [token] of [PASS] means the seat rolled and had nothing legal to move.
+     */
     data class Move(val seat: Int, val roll: Int, val token: Int, val at: Int)
 
     data class State(
@@ -129,7 +205,11 @@ object LudoLogic {
         val turn: Int,
         val winner: Int,
         val lastRoll: Int,
-        val moves: Int
+        val moves: Int,
+        /** Consecutive sixes for the seat that is playing, for the three-six forfeit. */
+        val sixes: Int = 0,
+        /** Seats that lose their next turn because a token of theirs was captured. */
+        val skip: Set<Int> = emptySet()
     )
 
     fun fresh(players: Int): State =
@@ -150,12 +230,28 @@ object LudoLogic {
         var winner = -1
         var lastRoll = 0
         var count = 0
+        var sixes = 0
+        val skip = LinkedHashSet<Int>()
+
+        fun board(): Map<Int, List<Int>> = tokens.withIndex().associate { it.index to it.value }
+
         log.forEach { mv ->
             if (winner >= 0) return@forEach
             if (mv.seat != turn) return@forEach
             if (mv.roll !in 1..6) return@forEach
             val mine = tokens[turn]
-            if (mv.token !in legal(mine, mv.roll)) return@forEach
+
+            if (mv.token == PASS) {
+                // Nothing could move. A six still counts toward the three-six forfeit.
+                sixes = if (mv.roll == 6) sixes + 1 else 0
+                lastRoll = mv.roll
+                count++
+                if (sixes >= 3) sixes = 0
+                turn = advance(turn, board(), skip)
+                return@forEach
+            }
+
+            if (mv.token !in legalFor(turn, mv.roll, board())) return@forEach
             val moved = move(mine, mv.token, mv.roll)
             val all = tokens.toMutableList()
             all[turn] = moved
@@ -165,17 +261,23 @@ object LudoLogic {
                 val row = all[other].toMutableList()
                 row[idx] = BASE
                 all[other] = row
+                skip.add(other)
             }
             tokens = all
             lastRoll = mv.roll
             count++
-            if (hasWon(moved)) {
-                winner = turn
-            } else if (mv.roll != 6 && hits.isEmpty()) {
-                turn = nextColour(turn, all.withIndex().associate { it.index to it.value })
+            sixes = if (mv.roll == 6) sixes + 1 else 0
+            when {
+                hasWon(moved) -> winner = turn
+                sixes >= 3 -> {
+                    sixes = 0
+                    turn = advance(turn, tokens.withIndex().associate { it.index to it.value }, skip)
+                }
+                mv.roll == 6 || hits.isNotEmpty() -> Unit // another roll for the same seat
+                else -> turn = advance(turn, tokens.withIndex().associate { it.index to it.value }, skip)
             }
         }
-        return State(tokens, turn, winner, lastRoll, count)
+        return State(tokens, turn, winner, lastRoll, count, sixes, skip.toSet())
     }
 
     fun encode(log: List<Move>): String = log.joinToString(",") { "${it.at}:${it.roll}:${it.token}" }
@@ -188,4 +290,23 @@ object LudoLogic {
             val token = bits.getOrNull(2)?.toIntOrNull()
             if (at == null || roll == null || token == null) null else Move(seat, roll, token, at)
         }
+
+    /**
+     * A roll is only live for the turn it was made on, so a stale value left behind by a
+     * dropped phone can never move a pawn on somebody else's turn.
+     */
+    fun parseRoll(raw: String?): Pair<Int, Int>? {
+        val bits = (raw ?: "").split(":")
+        val v = bits.getOrNull(0)?.toIntOrNull() ?: return null
+        val at = bits.getOrNull(1)?.toIntOrNull() ?: return null
+        return if (v in 1..6) v to at else null
+    }
+
+    /** The live roll value for the seat that is playing, 0 when there is none. */
+    fun rollValue(state: State, raw: String?): Int {
+        val r = parseRoll(raw) ?: return 0
+        return if (r.second == state.moves) r.first else 0
+    }
+
+    fun encodeRoll(value: Int, at: Int): String = "$value:$at"
 }

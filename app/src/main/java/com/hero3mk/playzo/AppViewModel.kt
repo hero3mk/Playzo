@@ -303,6 +303,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 clearError()
                 if (!minimized) _screen.value = if (r.phase == "lobby") Screen.Lobby else Screen.Game
                 if (r.phase == "result") recordResult(r)
+                // Back in the lobby means the last match is over: each phone clears its own
+                // play log and its own die, so the next match starts on a fresh board.
+                val mine = r.player(store.uid)
+                if (r.phase == "lobby" && mine != null && mine.get("ludo").isNotEmpty()) {
+                    store.setMyField(c, "ludo", "")
+                    store.setMyField(c, "roll", "")
+                }
             } else {
                 if (code == c && _room.value != null) {
                     // The room disappeared (host left or it was cleared).

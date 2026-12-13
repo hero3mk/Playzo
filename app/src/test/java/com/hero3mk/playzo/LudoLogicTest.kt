@@ -3,91 +3,240 @@ package com.hero3mk.playzo
 import com.hero3mk.playzo.games.ludo.LudoLogic
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * One test per rule in the in-game rules text. If a rule changes in [LudoLogic], the matching
+ * test here has to change with it, which is the point.
+ */
 class LudoLogicTest {
 
+    // Rule 1: the track is 52 cells, entries are 13 apart, and a token never wraps into
+    // somebody else's arm.
     @Test
-    fun aTokenLeavesTheYardOnlyOnASix() {
+    fun trackIs52DistinctCellsAndEntriesAre13Apart() {
+        assertEquals(52, LudoLogic.TRACK_CELLS.size)
+        assertEquals(52, LudoLogic.TRACK_CELLS.distinct().size)
+        assertEquals(52, LudoLogic.TRACK)
+        assertEquals(4, LudoLogic.STARTS.size)
+        for (i in 0 until 4) {
+            val next = LudoLogic.STARTS[(i + 1) % 4]
+            val gap = Math.floorMod(next - LudoLogic.STARTS[i], LudoLogic.TRACK)
+            assertEquals("entry gap", 13, gap)
+        }
+    }
+
+    @Test
+    fun aTokenNeverPassesItsOwnEntryOnTheTrack() {
+        // position 51 is the cell just before the colour's own entry, then the column starts
+        for (c in 0 until 4) {
+            val last = LudoLogic.absolute(c, 51)
+            assertEquals(Math.floorMod(LudoLogic.STARTS[c] - 1, LudoLogic.TRACK), last)
+            assertEquals(LudoLogic.STARTS[c], LudoLogic.absolute(c, 0))
+        }
+        // position 52 is off the shared track entirely: it is the home column
+        assertNull(LudoLogic.absolute(0, 52))
+        assertNull(LudoLogic.absolute(0, LudoLogic.HOME))
+    }
+
+    // Rule 2: only a six brings a pawn out of the yard.
+    @Test
+    fun aPawnLeavesTheYardOnlyOnASix() {
         val yard = List(LudoLogic.TOKENS) { LudoLogic.BASE }
         assertTrue(LudoLogic.legal(yard, 6).isNotEmpty())
-        assertTrue(LudoLogic.legal(yard, 3).isEmpty())
+        for (r in 1..5) assertTrue("roll $r", LudoLogic.legal(yard, r).isEmpty())
+    }
+
+    // Rule 3: movement is exact, never counting the cell it stands on.
+    @Test
+    fun movementIsExact() {
+        assertEquals(3, LudoLogic.move(listOf(10, 0, 0, 0), 0, 3)[0])
+        assertEquals(11, LudoLogic.move(listOf(10, 0, 0, 0), 0, 1)[0])
+        // from the yard a six lands on the start cell, position 0, not 6
+        assertEquals(0, LudoLogic.move(List(LudoLogic.TOKENS) { LudoLogic.BASE }, 0, 6)[0])
+    }
+
+    // Rule 4: a full lap leads into the colour's own column, and home needs the exact number.
+    @Test
+    fun theHomeColumnComesAfterAFullLapAndNeedsAnExactRoll() {
+        assertEquals(5, LudoLogic.HOME_COLUMNS[0].size)
+        for (c in 0 until 4) assertEquals(5, LudoLogic.HOME_COLUMNS[c].size)
+        // the column is in the owner's colour arm, never on the shared track
+        for (c in 0 until 4) {
+            LudoLogic.HOME_COLUMNS[c].forEach { cell ->
+                assertFalse("column cell on the track", cell in LudoLogic.TRACK_CELLS)
+            }
+        }
+        // the whole track is walked, then 52..56 is the column and 57 is home
+        assertEquals(listOf(0), LudoLogic.legal(listOf(50, 0, 0, 0), 1))
+        assertEquals(listOf(0), LudoLogic.legal(listOf(51, 0, 0, 0), 6))
+        // overshooting home is refused, not wrapped
+        assertTrue(LudoLogic.legal(listOf(52, 0, 0, 0), 6).isEmpty())
+        assertTrue(LudoLogic.legal(listOf(56, 0, 0, 0), 6).isEmpty())
+        assertEquals(listOf(0), LudoLogic.legal(listOf(55, 0, 0, 0), 2))
+        assertTrue(LudoLogic.legal(listOf(55, 0, 0, 0), 3).isEmpty())
+        assertTrue(LudoLogic.legal(listOf(LudoLogic.HOME, 0, 0, 0), 3).isEmpty())
+    }
+
+    // Rule 5: capture a single opponent, never on a safe or start cell, never a block.
+    @Test
+    fun landingOnOneOpponentSendsItHome() {
+        val all = mapOf(0 to listOf(14, 0, 0, 0), 1 to listOf(1, 0, 0, 0))
+        // seat 0 at track cell 14, seat 1 also on track cell 14
+        assertEquals(14, LudoLogic.absolute(0, 14))
+        assertEquals(14, LudoLogic.absolute(1, 1))
+        assertEquals(listOf(1 to 0), LudoLogic.captured(0, 14, all))
     }
 
     @Test
-    fun aTokenCannotOvershootHome() {
-        val tokens = listOf(55, 56, LudoLogic.HOME, LudoLogic.BASE)
-        assertEquals(listOf(0), LudoLogic.legal(tokens, 2))
-        assertEquals(listOf(0, 1), LudoLogic.legal(tokens, 1))
+    fun safeAndStartCellsNeverCapture() {
+        for (c in 0 until 4) {
+            val startCell = LudoLogic.STARTS[c]
+            val theirs = Math.floorMod(startCell - LudoLogic.STARTS[(c + 1) % 4], LudoLogic.TRACK)
+            val all = mapOf(c to listOf(startCell), (c + 1) % 4 to listOf(theirs))
+            assertTrue("start $c", LudoLogic.captured(c, startCell, all).isEmpty())
+        }
+        for (safe in LudoLogic.SAFE) {
+            val mine = Math.floorMod(safe - LudoLogic.STARTS[0], LudoLogic.TRACK)
+            val theirs = Math.floorMod(safe - LudoLogic.STARTS[1], LudoLogic.TRACK)
+            val all = mapOf(0 to listOf(mine), 1 to listOf(theirs))
+            assertTrue("safe $safe", LudoLogic.captured(0, mine, all).isEmpty())
+        }
     }
 
     @Test
-    fun movingFromTheYardLandsOnTheStartCell() {
-        val out = LudoLogic.move(List(LudoLogic.TOKENS) { LudoLogic.BASE }, 0, 6)
-        assertEquals(0, out[0])
+    fun aStackIsNeverCaptured() {
+        val all = mapOf(0 to listOf(14, 0, 0, 0), 1 to listOf(1, 1, 0, 0))
+        assertTrue(LudoLogic.captured(0, 14, all).isEmpty())
     }
 
-    @Test
-    fun landingOnAnOpponentSendsItHomeButNotOnASafeCell() {
-        val safe = LudoLogic.SAFE.first()
-        val all = mapOf(0 to listOf(safe, 4), 1 to listOf(safe))
-        // colour 0 landing on the safe start square captures nobody
-        assertTrue(LudoLogic.captured(0, safe, all).isEmpty())
-        val open = (0..50).first { (LudoLogic.STARTS[0] + it) % LudoLogic.TRACK !in LudoLogic.SAFE }
-        // a token's position is counted from its own colour's start, so the opponent's
-        // position for the same cell is offset by the difference between the two starts
-        val absoluteCell = (LudoLogic.STARTS[0] + open) % LudoLogic.TRACK
-        val theirs = Math.floorMod(absoluteCell - LudoLogic.STARTS[1], LudoLogic.TRACK)
-        val all2 = mapOf(0 to listOf(open), 1 to listOf(theirs))
-        assertEquals(listOf(1 to 0), LudoLogic.captured(0, open, all2))
-    }
-
-    @Test
-    fun fourTokensHomeIsAWinner() {
-        assertTrue(LudoLogic.hasWon(List(LudoLogic.TOKENS) { LudoLogic.HOME }))
-        assertFalse(LudoLogic.hasWon(listOf(57, 57, 57, 56)))
-    }
-
-    @Test
-    fun replayFollowsTheLogAndKeepsTurnsInOrder() {
-        val log = listOf(
-            LudoLogic.Move(0, 6, 0, 0),
-            LudoLogic.Move(0, 3, 0, 1),
-            LudoLogic.Move(1, 6, 2, 2)
-        )
-        val st = LudoLogic.replay(2, log)
-        assertEquals(3, st.moves)
-        // token zero moved twice, so it sits three cells along; token one never moved
-        assertEquals(3, st.tokens[0][0])
-        assertEquals(LudoLogic.BASE, st.tokens[0][1])
-        assertEquals(0, st.tokens[1][2])
-    }
-
-    @Test
-    fun aMoveOutOfTurnOrOffTheRulesIsSkipped() {
-        val log = listOf(
-            LudoLogic.Move(1, 6, 0, 0),   // seat 1 moving first is out of turn
-            LudoLogic.Move(0, 2, 0, 1),   // cannot leave the yard on a two
-            LudoLogic.Move(0, 6, 0, 2)
-        )
-        val st = LudoLogic.replay(2, log)
-        assertEquals(1, st.moves)
-        assertEquals(0, st.tokens[0][0])
-    }
-
+    // Rule 6: a six gives another roll, three sixes in a row forfeit the turn.
     @Test
     fun aSixGivesAnotherRoll() {
-        val st = LudoLogic.replay(2, listOf(LudoLogic.Move(0, 6, 0, 0)))
+        val st = LudoLogic.replay(2, listOf(LudoLogic.Move(0, 6, 0, 1)))
         assertEquals(0, st.turn)
+        assertEquals(1, st.sixes)
     }
 
     @Test
-    fun theLogSurvivesTheRoundTrip() {
-        val log = listOf(LudoLogic.Move(0, 6, 0, 0), LudoLogic.Move(1, 4, 1, 1))
-        val back = LudoLogic.decode(LudoLogic.encode(log), 0)
-        assertEquals(2, back.size)
-        assertEquals(6, back[0].roll)
-        assertEquals(1, back[1].token)
+    fun threeSixesInARowForfeitTheTurn() {
+        val log = listOf(
+            LudoLogic.Move(0, 6, 0, 1),
+            LudoLogic.Move(0, 6, 0, 2),
+            LudoLogic.Move(0, 6, 0, 3)
+        )
+        val st = LudoLogic.replay(2, log)
+        assertEquals(1, st.turn)
+        assertEquals(0, st.sixes)
+    }
+
+    // Rule 7: two pawns of one colour block the cell and the path through it.
+    @Test
+    fun twoPawnsOfOneColourBlockThePath() {
+        val all = mapOf(0 to listOf(10, 0, 0, 0), 1 to listOf(1, 1, LudoLogic.BASE, LudoLogic.BASE))
+        // seat 0 at cell 10, two seat 1 pawns on cell 14: a roll of 4 would have to pass them
+        assertEquals(10, LudoLogic.absolute(0, 10))
+        assertEquals(14, LudoLogic.absolute(1, 1))
+        assertTrue(LudoLogic.blocked(0, 10, 14, all))
+        assertTrue(LudoLogic.legalFor(0, 4, all).isEmpty())
+        // one pawn alone is not a block, it is a capture
+        val single = mapOf(0 to listOf(10, 0, 0, 0), 1 to listOf(1, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE))
+        assertFalse(LudoLogic.blocked(0, 10, 14, single))
+        assertEquals(listOf(0), LudoLogic.legalFor(0, 4, single))
+    }
+
+    // Rule 8: when nothing can move, the turn passes and the log records why.
+    @Test
+    fun aPassMovesTheTurnOn() {
+        val st = LudoLogic.replay(2, listOf(LudoLogic.Move(0, 3, LudoLogic.PASS, 1)))
+        assertEquals(1, st.turn)
+        assertEquals(1, st.moves)
+        assertEquals(3, st.lastRoll)
+        // every pawn still in its yard: nothing changed on the board
+        assertEquals(List(LudoLogic.TOKENS) { LudoLogic.BASE }, st.tokens[0])
+    }
+
+    @Test
+    fun aCaptureCostsTheVictimTheirNextTurn() {
+        val log = listOf(
+            LudoLogic.Move(0, 6, 0, 1),  // out of the yard
+            LudoLogic.Move(0, 1, 0, 2),  // to cell 1
+            LudoLogic.Move(1, 6, 0, 3),  // seat 1 out of the yard
+            LudoLogic.Move(1, 1, 0, 4),  // seat 1 to cell 14
+            LudoLogic.Move(0, 6, 0, 5),  // seat 0 to cell 7
+            LudoLogic.Move(0, 6, 0, 6),  // seat 0 to cell 13
+            LudoLogic.Move(0, 1, 0, 7)   // seat 0 to cell 14: capture
+        )
+        val st = LudoLogic.replay(2, log)
+        assertEquals(LudoLogic.BASE, st.tokens[1][0])
+        assertEquals(14, st.tokens[0][0])
+        // the capture keeps seat 0 rolling, and seat 1 loses the turn after that
+        assertEquals(0, st.turn)
+        val after = LudoLogic.replay(2, log + LudoLogic.Move(0, 2, 0, 8))
+        assertEquals(0, after.turn)
+        assertEquals(16, after.tokens[0][0])
+    }
+
+    // Rule 9: all four pawns home wins, and the rest are ranked by pawns home.
+    @Test
+    fun fourPawnsHomeIsAWinner() {
+        assertTrue(LudoLogic.hasWon(List(LudoLogic.TOKENS) { LudoLogic.HOME }))
+        assertFalse(LudoLogic.hasWon(listOf(LudoLogic.HOME, LudoLogic.HOME, LudoLogic.HOME, 55)))
+    }
+
+    @Test
+    fun theLosersAreRankedByPawnsHome() {
+        val tokens = listOf(
+            listOf(LudoLogic.HOME, LudoLogic.HOME, 30, 30), // 2 home
+            listOf(LudoLogic.HOME, LudoLogic.HOME, LudoLogic.HOME, LudoLogic.HOME), // 4 home
+            listOf(LudoLogic.HOME, 10, 10, 10), // 1 home
+            listOf(LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE) // 0
+        )
+        assertEquals(listOf(1, 0, 2, 3), LudoLogic.ranking(tokens))
+    }
+
+    // Rule 10: a phone that drops and returns rebuilds the exact board, and a stale roll
+    // from another turn can never be used.
+    @Test
+    fun replayIsDeterministicAndRollsExpireWithTheTurn() {
+        val log = listOf(
+            LudoLogic.Move(0, 6, 0, 1),
+            LudoLogic.Move(0, 3, 0, 2),
+            LudoLogic.Move(1, 6, 2, 3)
+        )
+        val a = LudoLogic.replay(2, log)
+        val b = LudoLogic.replay(2, log)
+        assertEquals(a, b)
+        assertEquals(3, a.moves)
+        assertEquals(6, LudoLogic.rollValue(a, LudoLogic.encodeRoll(6, 3)))
+        assertEquals(0, LudoLogic.rollValue(a, LudoLogic.encodeRoll(6, 2)))
+        assertNull(LudoLogic.parseRoll("7:3"))
+        assertNull(LudoLogic.parseRoll(""))
+    }
+
+    @Test
+    fun theLogSurvivesEncodeAndDecode() {
+        val log = listOf(
+            LudoLogic.Move(0, 6, 0, 11),
+            LudoLogic.Move(0, 3, 2, 12),
+            LudoLogic.Move(0, 2, LudoLogic.PASS, 13)
+        )
+        assertEquals(log, LudoLogic.decode(LudoLogic.encode(log), 0))
+    }
+
+    @Test
+    fun theBoardIsASymmetrical15By15Cross() {
+        // every track cell inside the board, and the cross is symmetric under a 180 turn
+        LudoLogic.TRACK_CELLS.forEach { (x, y) ->
+            assertTrue("$x,$y", x in 0..14 && y in 0..14)
+            assertTrue("$x,$y", (14 - x to 14 - y) in LudoLogic.TRACK_CELLS)
+        }
+        // the arms are three cells wide and the centre is a 3x3 hole
+        assertFalse((7 to 7) in LudoLogic.TRACK_CELLS)
+        assertFalse((6 to 6) in LudoLogic.TRACK_CELLS)
+        assertEquals(13 to 13, LudoLogic.yardCells(2).last())
+        assertEquals(1 to 1, LudoLogic.yardCells(0).first())
     }
 }
