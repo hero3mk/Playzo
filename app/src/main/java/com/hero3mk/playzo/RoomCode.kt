@@ -23,14 +23,23 @@ object RoomCode {
         return sb.toString()
     }
 
-    /** Whatever was typed, as the code it means: uppercase, letters and digits, four of them. */
-    fun normalise(raw: String): String =
-        raw.uppercase().filter { it.isLetterOrDigit() }.take(4)
+    /**
+     * Whatever was typed, as the code it means: the PZ- prefix dropped if it is there, the dash
+     * ignored, uppercase, letters and digits kept, four of them. A real code that happens to
+     * start with PZ keeps its letters, because only a prefix with a dash or a longer string is
+     * treated as a player ID.
+     */
+    fun normalise(raw: String): String {
+        var t = raw.trim().uppercase()
+        if (t.startsWith("PZ-")) t = t.substring(3)
+        else if (t.startsWith("PZ") && t.count { it.isLetterOrDigit() } > 4) t = t.substring(2)
+        return t.filter { it.isLetterOrDigit() }.take(4)
+    }
 
     /** True when what was typed is a player ID rather than a room code. */
     fun looksLikePlayerId(raw: String): Boolean {
         val t = raw.trim().uppercase()
-        if (t.startsWith("PZ-") || t.startsWith("PZ")) return true
+        if (t.startsWith("PZ-")) return true
         return t.count { it.isLetterOrDigit() } > 4
     }
 }
