@@ -47,7 +47,6 @@ import com.hero3mk.playzo.Txt
 import com.hero3mk.playzo.games.GameRegistry
 import com.hero3mk.playzo.levelFor
 import com.hero3mk.playzo.levelProgress
-import com.hero3mk.playzo.winRate
 import com.hero3mk.playzo.xpForLevel
 
 private fun gameName(id: String, lang: String): String {
@@ -328,6 +327,3 @@ fun ProfileScreen(
         Spacer(Modifier.height(14.dp))
     }
 }
-
-internal fun StatBox(label: String, value: String, modifier: Modifier = Modifier) =
-    StatTile(label, value, Ink, modifier)

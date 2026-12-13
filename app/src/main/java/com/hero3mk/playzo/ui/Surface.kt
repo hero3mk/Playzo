@@ -26,9 +26,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -220,8 +223,8 @@ fun StatTile(
 /** Progress bar that fills from zero when it appears. */
 @Composable
 fun XpBar(progress: Float, modifier: Modifier = Modifier, height: Dp = 7.dp) {
-    var started by remember { androidx.compose.runtime.mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(Unit) { started = true }
+    var started by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { started = true }
     val fill by animateFloatAsState(
         targetValue = if (started) progress.coerceIn(0f, 1f) else 0f,
         animationSpec = tween(900),
