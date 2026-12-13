@@ -34,7 +34,10 @@ object Sound {
             "dice" to R.raw.dice,
             "win" to R.raw.win,
             "lose" to R.raw.lose,
-            "join" to R.raw.join
+            "join" to R.raw.join,
+            "whoosh" to R.raw.whoosh,
+            "impact" to R.raw.impact,
+            "shimmer" to R.raw.shimmer
         ).forEach { (name, res) ->
             ids[name] = p.load(ctx, res, 1)
         }
