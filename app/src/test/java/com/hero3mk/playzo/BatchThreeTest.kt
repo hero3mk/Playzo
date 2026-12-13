@@ -108,8 +108,10 @@ class BatchThreeTest {
 
     @Test
     fun sixWrongLettersLoseAndFiveDoNot() {
-        assertFalse(HangmanLogic.lost("PLANET", "BCDEG"))
-        assertTrue(HangmanLogic.lost("PLANET", "BCDEGH"))
+        // E is in PLANET, so it is not one of the wrong ones
+        assertEquals(4, HangmanLogic.wrongCount("PLANET", "BCDEG"))
+        assertFalse(HangmanLogic.lost("PLANET", "BCDFG"))
+        assertTrue(HangmanLogic.lost("PLANET", "BCDFGH"))
         assertEquals(6, HangmanLogic.MAX_WRONG)
     }
 
