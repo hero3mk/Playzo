@@ -35,7 +35,9 @@ data class Room(
     val endsAt: Long,
     val players: List<Player>,
     val answers: Map<String, List<String>>,
-    val marks: Map<Int, Map<String, List<Int>>>
+    val marks: Map<Int, Map<String, List<Int>>>,
+    /** Free-form shared board data some games need, such as the drawing strokes. */
+    val draw: String = ""
 ) {
     fun player(uid: String?): Player? = players.firstOrNull { it.uid == uid }
 

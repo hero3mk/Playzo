@@ -301,6 +301,7 @@ class RoomStore(private val ctx: Context) {
         val rounds = meta.child("rounds").getValue(Long::class.java)?.toInt() ?: ROUNDS
         val game = meta.child("game").getValue(String::class.java) ?: "stop"
         val letter = meta.child("letter").getValue(String::class.java) ?: ""
+        val draw = meta.child("draw").getValue(String::class.java) ?: ""
         val endsAt = meta.child("endsAt").getValue(Long::class.java) ?: 0L
 
         val players = ArrayList<Player>()
@@ -351,7 +352,7 @@ class RoomStore(private val ctx: Context) {
             }
         }
 
-        return Room(code, host, game, phase, round, rounds, letter, endsAt, players, answers, marks)
+        return Room(code, host, game, phase, round, rounds, letter, endsAt, players, answers, marks, draw)
     }
 
     fun submitAnswers(code: String, round: Int, answers: List<String>) {
