@@ -62,15 +62,21 @@ fun AuroraBackground(
         label = "drift"
     )
     Box(modifier.fillMaxSize().background(Bg)) {
-        Canvas(Modifier.fillMaxSize()) {
-            val p = phase.value
+        // Drawn once, then only its transform moves: the glow drifts without repainting.
+        Canvas(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val p = phase.value
+                    translationX = (p - 0.5f) * size.width * 0.06f
+                    translationY = (p - 0.5f) * size.height * 0.03f
+                }
+        ) {
             val w = size.width
             val h = size.height
-            val shift = (p - 0.5f)
-
-            // Purple identity glow, upper left, breathing slowly.
-            val px = w * 0.18f + shift * w * 0.06f
-            val py = h * 0.14f + shift * h * 0.03f
+            // Purple identity glow, upper left.
+            val px = w * 0.18f
+            val py = h * 0.14f
             val pr = w * 1.15f
             drawCircle(
                 brush = Brush.radialGradient(
@@ -82,9 +88,9 @@ fun AuroraBackground(
                 center = Offset(px, py)
             )
 
-            // Cyan action glow, lower right, counter-drift so the two never sit still together.
-            val cx = w * 0.92f - shift * w * 0.05f
-            val cy = h * 0.78f + shift * h * 0.04f
+            // Cyan action glow, lower right.
+            val cx = w * 0.92f
+            val cy = h * 0.78f
             val cr = w * 0.78f
             drawCircle(
                 brush = Brush.radialGradient(
