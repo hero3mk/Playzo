@@ -13,7 +13,6 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.ripple.rememberRipple
@@ -86,10 +85,14 @@ fun PlayzoApp(vm: AppViewModel) {
     val busy by vm.busy.collectAsState()
     val detail by vm.detail.collectAsState()
     val t = txt(lang)
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val dir = if (lang == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr
     var solo by rememberSaveable { mutableStateOf<String?>(null) }
     var ranks by rememberSaveable { mutableStateOf(false) }
-    var splash by rememberSaveable { mutableStateOf(true) }
+    // If the last run never got past the splash, do not show it again: go straight in.
+    var splash by rememberSaveable {
+        mutableStateOf(com.hero3mk.playzo.Prefs.splashOk(appContext))
+    }
 
     if (splash) {
         SplashScreen { splash = false }
@@ -119,7 +122,6 @@ fun PlayzoApp(vm: AppViewModel) {
         LocalLayoutDirection provides dir,
         LocalIndication provides ripple
     ) {
-        CrashGuard(ar = lang == "ar") {
         AuroraBackground {
             val barVisible = overlay == null && gameId == null && solo == null
             val roomNow = room
@@ -322,7 +324,6 @@ fun PlayzoApp(vm: AppViewModel) {
                     onSend = vm::sendChat
                 )
             }
-        }
         }
     }
 }

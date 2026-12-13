@@ -13,6 +13,13 @@ object Prefs {
         sp(ctx).edit().putString("name", value).apply()
     }
 
+    /** False means the previous run never finished the splash, so skip it this time. */
+    fun splashOk(ctx: Context): Boolean = sp(ctx).getBoolean("splash_ok", true)
+
+    fun setSplashOk(ctx: Context, value: Boolean) {
+        sp(ctx).edit().putBoolean("splash_ok", value).apply()
+    }
+
     fun sound(ctx: Context): Boolean = sp(ctx).getBoolean("sound", true)
 
     fun setSound(ctx: Context, value: Boolean) {

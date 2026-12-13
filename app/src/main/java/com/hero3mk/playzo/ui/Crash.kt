@@ -1,19 +1,20 @@
 package com.hero3mk.playzo.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,71 +30,91 @@ import androidx.compose.ui.unit.sp
 import com.hero3mk.playzo.Diag
 
 /**
- * A screen in front of a failure, instead of a closed app. Whatever throws while a screen is
- * being composed lands here, is written to the crash file, and the player can carry on.
+ * If the last run died, the next run says so instead of pretending nothing happened.
+ * The app writes the stack trace to a file before it goes; this puts it on screen so the
+ * tester can photograph it, which is the only log we get back from a phone.
  */
 @Composable
-fun CrashGuard(ar: Boolean = true, content: @Composable () -> Unit) {
-    var error by remember { mutableStateOf<Throwable?>(null) }
-    val shown = error
-    if (shown != null) {
-        CrashScreen(shown, ar) { error = null }
-        return
+fun CrashReportCard(ar: Boolean) {
+    var text by remember { mutableStateOf(Diag.crashes()) }
+    var open by remember { mutableStateOf(false) }
+    val shown = text
+    if (shown == null) return
+
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0x33FF6B8A))
+            .clickable { open = true }
+            .padding(14.dp)
+    ) {
+        Column {
+            Text(
+                if (ar) "آخر مرة التطبيق وقع" else "The app crashed last time",
+                color = Color(0xFFFF9AA6),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                shown.lines().takeLast(3).joinToString("\n"),
+                color = Muted,
+                fontSize = 10.sp
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                if (ar) "اضغط تشوف التفاصيل" else "Tap for the details",
+                color = Cyan,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
     }
-    try {
-        content()
-    } catch (t: Throwable) {
-        Diag.crash(t)
-        error = t
+
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            confirmButton = {
+                TextButton(onClick = { open = false }) { Text("OK", color = Cyan) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    Diag.clearCrashes()
+                    text = null
+                    open = false
+                }) { Text(if (ar) "امسح" else "Clear", color = Muted) }
+            },
+            title = { Text(if (ar) "تفاصيل الوقعة" else "Crash details", color = Ink) },
+            text = {
+                Box(Modifier.fillMaxWidth().height(300.dp).verticalScroll(rememberScrollState())) {
+                    Text(shown, fontSize = 10.sp, color = Ink)
+                }
+            }
+        )
     }
 }
 
+/** A plain full screen for the worst case: something failed and nothing else can draw. */
 @Composable
-private fun CrashScreen(error: Throwable, ar: Boolean, onRetry: () -> Unit) {
-    Box(Modifier.fillMaxSize().background(Bg)) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(22.dp)
-        ) {
-            Spacer(Modifier.height(60.dp))
+fun CrashScreen(error: Throwable?, ar: Boolean, onRetry: () -> Unit) {
+    Box(Modifier.fillMaxWidth().background(Bg)) {
+        Column(Modifier.fillMaxWidth().padding(22.dp)) {
             Text(
-                if (ar) "حصلت مشكلة في الشاشة دي" else "Something went wrong here",
+                if (ar) "حصلت مشكلة" else "Something went wrong",
                 color = Ink,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Black
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
             Text(
-                if (ar) "التطبيق شغال، الشاشة دي بس اللي وقعت. التفاصيل تحت، وابعتلي صورة منها."
-                else "The app is still running, only this screen failed. The details are below.",
-                color = Muted,
-                fontSize = 13.sp
+                (error?.message ?: "") + "\n" + (error?.stackTrace?.take(5)?.joinToString("\n") { "at " + it } ?: ""),
+                color = Color(0xFFFF9AA6),
+                fontSize = 10.sp
             )
             Spacer(Modifier.height(16.dp))
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(CardBg)
-                    .padding(12.dp)
-            ) {
-                Text(
-                    (error.message ?: error.javaClass.simpleName) + "\n\n" +
-                        error.stackTrace.take(6).joinToString("\n") { "at " + it },
-                    color = Color(0xFFFF9AA6),
-                    fontSize = 10.sp
-                )
-            }
-            Spacer(Modifier.height(18.dp))
-            Button(
-                onClick = onRetry,
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Bg)
-            ) {
-                Text(if (ar) "جرّب تاني" else "Try again", fontWeight = FontWeight.Black)
-            }
+            TextButton(onClick = onRetry) { Text(if (ar) "جرّب تاني" else "Try again", color = Cyan) }
         }
     }
 }

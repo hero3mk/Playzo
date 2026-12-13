@@ -68,6 +68,7 @@ fun SplashScreen(onDone: () -> Unit) {
     val seconds = if (lowEnd) 0.7f else 1.8f
 
     LaunchedEffect(Unit) {
+        runCatching { com.hero3mk.playzo.Prefs.setSplashOk(ctx, false) }
         try {
             withTimeoutOrNull(SPLASH_MS + 1200L) {
                 if (!lowEnd) {
@@ -81,17 +82,18 @@ fun SplashScreen(onDone: () -> Unit) {
             // A splash is never worth a crash: fall through to the app.
             Diag.log("splash: " + (e.message ?: e.javaClass.simpleName))
         } finally {
+            runCatching { com.hero3mk.playzo.Prefs.setSplashOk(ctx, true) }
             runCatching { onDone() }
         }
     }
 
-    try {
-        SplashBody(clock, seconds, lowEnd)
-    } catch (e: Throwable) {
-        Diag.log("splash-draw: " + (e.message ?: e.javaClass.simpleName))
+    if (lowEnd) {
+        // Low RAM, or animations are off: a static logo, then straight in.
         Box(Modifier.fillMaxSize().background(SplashBg), contentAlignment = Alignment.Center) {
             PlayzoMark(size = 120.dp, glow = 1f)
         }
+    } else {
+        SplashBody(clock, seconds, lowEnd)
     }
 }
 

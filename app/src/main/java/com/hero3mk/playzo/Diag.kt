@@ -22,6 +22,7 @@ object Diag {
         ctx = context.applicationContext
     }
 
+    @Synchronized
     fun log(message: String) {
         val stamp = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())
         lines.addLast("$stamp  $message")
@@ -30,6 +31,7 @@ object Diag {
     }
 
     /** Record a crash where the next run can read it, then keep going if we can. */
+    @Synchronized
     fun crash(t: Throwable) {
         val text = Log.getStackTraceString(t)
         log("CRASH " + (t.message ?: t.javaClass.simpleName))
@@ -59,8 +61,10 @@ object Diag {
         }
     }
 
+    @Synchronized
     fun last(): String? = lines.lastOrNull()
 
+    @Synchronized
     fun snapshot(): String {
         val crash = crashes()
         val body = if (lines.isEmpty()) "لا يوجد سجل بعد" else lines.joinToString("\n")
