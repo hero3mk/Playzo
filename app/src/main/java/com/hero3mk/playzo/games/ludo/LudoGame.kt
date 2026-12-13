@@ -113,8 +113,8 @@ object LudoGame : PlayzoGame {
     )
 
     private val PAWN_EDGE = Color(0xFF0B0918)
-    private val CELL_FACE = Color(0xFFF4F0FB)
-    private val CELL_SAFE = Color(0xFFFFFFFF)
+    private val CELL_FACE = Color(0xFFE7E3F0)
+    private val CELL_SAFE = Color(0xFFF8F6FD)
     private val CELL_LINE = Color(0xFF3A3152)
     private val BOARD_BG = Color(0xFF16111F)
 
@@ -252,7 +252,7 @@ object LudoGame : PlayzoGame {
                 val oy = if (c == 0 || c == 1) 0 else 9
                 val pad = cell * 0.14f
                 drawRoundRect(
-                    color = lerp(COLOURS[c], Color.White, 0.62f).a(0.30f),
+                    color = lerp(COLOURS[c], PAWN_EDGE, 0.54f),
                     topLeft = Offset(ox * cell + pad, oy * cell + pad),
                     size = Size(6 * cell - pad * 2f, 6 * cell - pad * 2f),
                     cornerRadius = CornerRadius(cell * 0.48f)
@@ -265,7 +265,7 @@ object LudoGame : PlayzoGame {
                     style = Stroke(width = line * 1.6f)
                 )
                 drawRoundRect(
-                    color = lerp(COLOURS[c], Color.White, 0.86f).a(0.26f),
+                    color = lerp(COLOURS[c], PAWN_EDGE, 0.34f),
                     topLeft = Offset(ox * cell + cell * 0.72f, oy * cell + cell * 0.72f),
                     size = Size(cell * 4.56f, cell * 4.56f),
                     cornerRadius = CornerRadius(cell * 0.40f)
