@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -98,8 +97,6 @@ fun SplashScreen(onDone: () -> Unit) {
         onDone()
     }
 
-    val tick: State<Float> = clock
-
     val farStars = remember {
         List(70) {
             floatArrayOf(
@@ -156,7 +153,7 @@ fun SplashScreen(onDone: () -> Unit) {
             .fillMaxSize()
             .background(SplashBg)
             .graphicsLayer {
-                val t = tick.value * seconds
+                val t = clock.value * seconds
                 val shake = max(0f, 1f - (t - 0.98f) / 0.18f) * 4f
                 translationX = shake * sin(t * 92f)
                 translationY = shake * cos(t * 77f)
@@ -168,7 +165,7 @@ fun SplashScreen(onDone: () -> Unit) {
             Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    val t = tick.value * seconds
+                    val t = clock.value * seconds
                     val a = ramp(t, 0f, 0.9f)
                     alpha = 0.55f * a
                     translationX = 10f * sin(t * 0.5f)
@@ -191,7 +188,7 @@ fun SplashScreen(onDone: () -> Unit) {
             Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    val t = tick.value * seconds
+                    val t = clock.value * seconds
                     alpha = 0.40f * ramp(t, 0.1f, 1.1f)
                     translationY = 10f * sin(t * 0.35f)
                 }
@@ -209,7 +206,7 @@ fun SplashScreen(onDone: () -> Unit) {
             Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    val t = tick.value * seconds
+                    val t = clock.value * seconds
                     alpha = 0.30f * ramp(t, 0.2f, 1.2f)
                 }
                 .background(
@@ -223,7 +220,7 @@ fun SplashScreen(onDone: () -> Unit) {
         )
 
         Canvas(Modifier.fillMaxSize()) {
-            val t = tick.value * seconds
+            val t = clock.value * seconds
             val cx = size.width / 2f
             val cy = size.height * 0.42f
             val gate = 56f + 620f * easeOut(ramp(t, 0f, 0.95f), 4f)
@@ -383,7 +380,7 @@ fun SplashScreen(onDone: () -> Unit) {
             Box(
                 Modifier
                     .graphicsLayer {
-                        val t = tick.value * seconds
+                        val t = clock.value * seconds
                         val s = springAt(t - 0.40f)
                         scaleX = s
                         scaleY = s
@@ -400,7 +397,7 @@ fun SplashScreen(onDone: () -> Unit) {
                     modifier = Modifier
                         .size(168.dp)
                         .graphicsLayer {
-                            val t = tick.value * seconds
+                            val t = clock.value * seconds
                             alpha = 0.22f * ramp(t, 0.55f, 0.95f)
                             scaleY = -0.55f
                             translationY = 168.dp.toPx() * 0.92f
@@ -427,7 +424,7 @@ fun SplashScreen(onDone: () -> Unit) {
                     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                     .drawWithContent {
                         drawContent()
-                        val t = tick.value * seconds
+                        val t = clock.value * seconds
                         val sw = ramp(t, 1.38f, 1.60f)
                         if (sw > 0f && sw < 1f) {
                             val pos = -300f + sw * (size.width + 600f)
@@ -451,7 +448,7 @@ fun SplashScreen(onDone: () -> Unit) {
                         modifier = Modifier
                             .padding(horizontal = 1.6.dp)
                             .graphicsLayer {
-                                val t = tick.value * seconds
+                                val t = clock.value * seconds
                                 val p = easeOut(ramp(t, 1.12f + i * 0.03f, 1.32f + i * 0.03f))
                                 alpha = p
                                 translationY = (1f - p) * 12f
@@ -468,7 +465,7 @@ fun SplashScreen(onDone: () -> Unit) {
                 fontWeight = FontWeight.Medium,
                 letterSpacing = 1.sp,
                 modifier = Modifier.graphicsLayer {
-                    val t = tick.value * seconds
+                    val t = clock.value * seconds
                     val q = easeOut(ramp(t, 1.62f, 1.86f))
                     alpha = q
                     translationY = (1f - q) * 10f
@@ -482,7 +479,7 @@ fun SplashScreen(onDone: () -> Unit) {
                 .fillMaxSize()
                 .background(Color.White)
                 .graphicsLayer {
-                    val t = tick.value * seconds
+                    val t = clock.value * seconds
                     alpha = 0.09f * ramp(t, 0.98f, 1.03f) * (1f - ramp(t, 1.03f, 1.11f))
                 }
         )

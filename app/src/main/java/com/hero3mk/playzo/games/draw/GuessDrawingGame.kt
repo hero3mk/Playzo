@@ -185,7 +185,7 @@ object GuessDrawingGame : PlayzoGame {
                         Board(
                             strokes = strokes,
                             accent = Cyan,
-                            onStroke = if (isHost) { s -> vm.setMeta("draw", DrawLogic.encode(strokes + s)) } else null
+                            onStroke = if (isHost) { s: List<DrawLogic.Pt> -> vm.setMeta("draw", DrawLogic.encode(strokes + s)) } else null
                         )
                         if (isHost) {
                             Spacer(Modifier.height(8.dp))
