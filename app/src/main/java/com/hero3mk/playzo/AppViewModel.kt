@@ -253,12 +253,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         store.setPass(c, hashPass(raw))
     }
 
+    /** A name that always works, so a missing username never blocks opening a room. */
+    private fun defaultName(): String {
+        val tail = myPlayerId.takeLast(4)
+        return if (Prefs.lang(getApplication()) == "ar") "لاعب " + tail else "Player " + tail
+    }
+
     fun createRoom(gameId: String = "stop") {
         clearError()
-        val n = _profile.value.username.trim()
+        var n = _profile.value.username.trim()
         if (n.isEmpty()) {
-            fail("name")
-            return
+            n = defaultName()
+            pushProfile(_profile.value.copy(username = n))
+            syncProfile()
         }
         if (!configured) {
             fail("offline")
@@ -281,9 +288,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 return@create
             }
             if (left > 0) {
+                // A taken code gets a fresh one; anything else is retried as it is.
+                val next = if (e == "exists") newCode() else code
                 Handler(Looper.getMainLooper()).postDelayed({
                     store.clearLastError()
-                    createWithRetry(code, name, gameId, left - 1)
+                    createWithRetry(next, name, gameId, left - 1)
                 }, 1500L)
             } else {
                 fail(e)
@@ -293,10 +302,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun joinRoom(raw: String, pass: String = "") {
         clearError()
-        val n = _profile.value.username.trim()
+        var n = _profile.value.username.trim()
         if (n.isEmpty()) {
-            fail("name")
-            return
+            n = defaultName()
+            pushProfile(_profile.value.copy(username = n))
+            syncProfile()
         }
         val c = raw.trim().uppercase()
         if (c.length != 4) {
