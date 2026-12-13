@@ -544,8 +544,12 @@ object LudoGame : PlayzoGame {
         }
 
         fun stamp(): Int {
-            val mine = logs.getOrNull(mySeat) ?: emptyList()
-            return maxOf(System.currentTimeMillis(), (mine.lastOrNull()?.at ?: 0).toLong() + 1L).toInt()
+            // The move order is the log's own clock, not the phone's. If this phone's clock is
+            // behind the host's, a move stamped from the wall clock alone would sort before the
+            // move it answers, and the replay would drop it: the pawn would not move and the
+            // player would call the board dead. So the stamp is always past the whole log.
+            val top = logs.flatten().maxOfOrNull { it.at } ?: 0
+            return maxOf(System.currentTimeMillis(), top.toLong() + 1L).toInt()
         }
 
         fun rollNow() {
