@@ -1,6 +1,8 @@
 package com.hero3mk.playzo.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -20,10 +22,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -40,13 +41,13 @@ import androidx.compose.ui.unit.sp
 import com.hero3mk.playzo.AVATAR_COLORS
 import com.hero3mk.playzo.AVATAR_FRAMES
 import com.hero3mk.playzo.AVATAR_GLYPHS
-import com.hero3mk.playzo.GameStat
 import com.hero3mk.playzo.MatchEntry
 import com.hero3mk.playzo.Profile
 import com.hero3mk.playzo.Txt
 import com.hero3mk.playzo.games.GameRegistry
 import com.hero3mk.playzo.levelFor
 import com.hero3mk.playzo.levelProgress
+import com.hero3mk.playzo.winRate
 import com.hero3mk.playzo.xpForLevel
 
 private fun gameName(id: String, lang: String): String {
@@ -55,13 +56,12 @@ private fun gameName(id: String, lang: String): String {
 }
 
 private fun ago(ms: Long): String {
-    val d = System.currentTimeMillis() - ms
-    val m = d / 60000
+    val m = (System.currentTimeMillis() - ms) / 60000
     return when {
         m < 1 -> "now"
-        m < 60 -> "$m m"
-        m < 1440 -> "${m / 60} h"
-        else -> "${m / 1440} d"
+        m < 60 -> "${m}m"
+        m < 1440 -> "${m / 60}h"
+        else -> "${m / 1440}d"
     }
 }
 
@@ -86,53 +86,58 @@ fun ProfileScreen(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 18.dp)
+            .padding(horizontal = 20.dp, vertical = 16.dp)
     ) {
-        Text(t.profileTitle, color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Black)
-        Spacer(Modifier.height(16.dp))
+        Text(t.profileTitle, style = Type.display, color = Ink)
+        Spacer(Modifier.height(14.dp))
 
-        // Identity card
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
-                .background(Brush.verticalGradient(listOf(CardBg, Bg2)))
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            PlayerAvatar(profile, 72.dp)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    profile.username.ifBlank { "—" },
-                    color = Ink,
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.Black
-                )
-                Spacer(Modifier.height(2.dp))
-                Text("$pid  ·  ${t.levelLabel} $level", color = Cyan, fontSize = 12.sp)
-                Spacer(Modifier.height(8.dp))
-                LinearProgressIndicator(
-                    progress = { levelProgress(profile.xp) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(3.dp)),
-                    color = NeonPurple,
-                    trackColor = CardHi
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "${profile.xp - xpForLevel(level)} / ${xpForLevel(level + 1) - xpForLevel(level)} ${t.xpLabel}",
-                    color = Muted,
-                    fontSize = 11.sp
-                )
+        // Identity: the avatar sits in its own glow so it reads as the front plane.
+        GlassCard(Modifier.fillMaxWidth()) {
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.size(84.dp)) {
+                        val r = size.minDimension / 2f
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                listOf(
+                                    Color(AVATAR_COLORS[profile.color.coerceIn(0, AVATAR_COLORS.size - 1)])
+                                        .copy(alpha = 0.45f),
+                                    Color.Transparent
+                                )
+                            ),
+                            radius = r
+                        )
+                    }
+                    PlayerAvatar(profile, 68.dp)
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        profile.username.ifBlank { "—" },
+                        style = Type.hero,
+                        color = Ink
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Pill(pid, accent = Cyan)
+                        Spacer(Modifier.width(8.dp))
+                        Pill("LVL $level", accent = NeonPurple)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    XpBar(progress = levelProgress(profile.xp))
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "${profile.xp - xpForLevel(level)} / ${xpForLevel(level + 1) - xpForLevel(level)} ${t.xpLabel}",
+                        style = Type.caption,
+                        color = Muted
+                    )
+                }
             }
         }
 
         Spacer(Modifier.height(18.dp))
-        Text(t.usernameLabel, color = NeonPurple, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
+        SectionHeader(t.usernameLabel, accent = Cyan)
+        Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = draft,
@@ -148,8 +153,8 @@ fun ProfileScreen(
                     problem = p
                     if (p == null) savedTick = savedTick + 1
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = Purple, contentColor = Ink)
-            ) { Text(t.save) }
+                colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Bg)
+            ) { Text(t.save, fontWeight = FontWeight.Bold) }
         }
         if (problem != null) {
             Spacer(Modifier.height(6.dp))
@@ -157,19 +162,18 @@ fun ProfileScreen(
                 when (problem) {
                     "short" -> t.nameShort
                     "long" -> t.nameLong
-                    "chars" -> t.nameChars
                     else -> t.nameChars
                 },
                 color = Color(0xFFFF6B8A),
-                fontSize = 12.sp
+                style = Type.caption
             )
         } else if (savedTick > 0) {
             Spacer(Modifier.height(6.dp))
-            Text(t.saved, color = Mint, fontSize = 12.sp)
+            Text(t.saved, color = Mint, style = Type.caption)
         }
 
         Spacer(Modifier.height(20.dp))
-        Text(t.avatarTitle, color = NeonPurple, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        SectionHeader(t.avatarTitle, accent = NeonPurple)
         Spacer(Modifier.height(10.dp))
         AVATAR_GLYPHS.chunked(6).forEach { rowGlyphs ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -178,9 +182,14 @@ fun ProfileScreen(
                     val on = profile.avatar == i
                     Box(
                         Modifier
-                            .size(38.dp)
+                            .size(40.dp)
                             .clip(CircleShape)
-                            .background(if (on) Purple.copy(alpha = 0.35f) else CardBg)
+                            .background(if (on) NeonPurple.copy(alpha = 0.28f) else CardBg.copy(alpha = 0.6f))
+                            .border(
+                                1.dp,
+                                if (on) NeonPurple.copy(alpha = 0.8f) else GlassBorderTop,
+                                CircleShape
+                            )
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
@@ -194,37 +203,32 @@ fun ProfileScreen(
             Spacer(Modifier.height(8.dp))
         }
 
-        Spacer(Modifier.height(14.dp))
-        Text(t.avatarColorTitle, color = NeonPurple, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(6.dp))
+        SectionHeader(t.avatarColorTitle, accent = NeonPurple)
         Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             AVATAR_COLORS.forEachIndexed { i, c ->
                 val on = profile.color == i
                 Box(
                     Modifier
-                        .size(30.dp)
+                        .size(32.dp)
                         .clip(CircleShape)
                         .background(Color(c))
+                        .border(
+                            if (on) 2.dp else 1.dp,
+                            if (on) Ink else Color.White.copy(alpha = 0.12f),
+                            CircleShape
+                        )
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
                         ) { onColor(i) }
-                ) {
-                    if (on) {
-                        Box(
-                            Modifier
-                                .fillMaxSize()
-                                .padding(4.dp)
-                                .clip(CircleShape)
-                                .background(Color(0x22000000))
-                        )
-                    }
-                }
+                )
             }
         }
 
         Spacer(Modifier.height(14.dp))
-        Text(t.avatarFrameTitle, color = NeonPurple, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        SectionHeader(t.avatarFrameTitle, accent = NeonPurple)
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             for (f in 0 until AVATAR_FRAMES) {
@@ -232,12 +236,17 @@ fun ProfileScreen(
                 Box(
                     Modifier
                         .clip(RoundedCornerShape(16.dp))
-                        .background(if (on) Purple.copy(alpha = 0.22f) else CardBg)
+                        .background(if (on) NeonPurple.copy(alpha = 0.18f) else CardBg.copy(alpha = 0.55f))
+                        .border(
+                            1.dp,
+                            if (on) NeonPurple.copy(alpha = 0.7f) else GlassBorderTop,
+                            RoundedCornerShape(16.dp)
+                        )
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
                         ) { onFrame(f) }
-                        .padding(6.dp)
+                        .padding(7.dp)
                 ) {
                     PlayerAvatar(profile.copy(frame = f), 42.dp)
                 }
@@ -245,27 +254,29 @@ fun ProfileScreen(
         }
 
         Spacer(Modifier.height(22.dp))
-        Row(Modifier.fillMaxWidth()) {
-            StatBox(t.matchesLabel, "${profile.matches}", Modifier.weight(1f))
-            Spacer(Modifier.width(10.dp))
-            StatBox(t.winsLabel, "${profile.wins}", Modifier.weight(1f))
-            Spacer(Modifier.width(10.dp))
-            StatBox(t.winRateLabel, "${winRate(profile.wins, profile.matches)}%", Modifier.weight(1f))
-        }
+        SectionHeader(t.matchesLabel, accent = Cyan)
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth()) {
-            StatBox(t.pointsLabel, "${profile.points}", Modifier.weight(1f))
-            Spacer(Modifier.width(10.dp))
-            StatBox(t.levelLabel, "$level", Modifier.weight(1f))
-            Spacer(Modifier.width(10.dp))
-            StatBox(t.xpLabel, "${profile.xp}", Modifier.weight(1f))
+            StatTile(t.matchesLabel, "${profile.matches}", Ink, Modifier.weight(1f))
+            Spacer(Modifier.width(9.dp))
+            StatTile(t.winsLabel, "${profile.wins}", Mint, Modifier.weight(1f))
+            Spacer(Modifier.width(9.dp))
+            StatTile(t.winRateLabel, "${winRate(profile.wins, profile.matches)}%", Cyan, Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(9.dp))
+        Row(Modifier.fillMaxWidth()) {
+            StatTile(t.pointsLabel, "${profile.points}", NeonPurple, Modifier.weight(1f))
+            Spacer(Modifier.width(9.dp))
+            StatTile(t.levelLabel, "$level", Ink, Modifier.weight(1f))
+            Spacer(Modifier.width(9.dp))
+            StatTile(t.xpLabel, "${profile.xp}", Gold, Modifier.weight(1f))
         }
 
         Spacer(Modifier.height(22.dp))
-        Text(t.perGameTitle, color = NeonPurple, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        SectionHeader(t.perGameTitle, accent = NeonPurple)
         Spacer(Modifier.height(8.dp))
         if (profile.perGame.isEmpty()) {
-            Text(t.noGames, color = Muted, fontSize = 12.sp)
+            EmptyState(t.noGames, t.noHistory, accent = NeonPurple)
         } else {
             profile.perGame.entries.sortedByDescending { it.value.matches }.forEach { (id, st) ->
                 Row(
@@ -274,59 +285,49 @@ fun ProfileScreen(
                         .padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(gameName(id, lang), color = Ink, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    Text(gameName(id, lang), style = Type.body, color = Ink, modifier = Modifier.weight(1f))
                     Text(
-                        String.format(t.winOfTmpl, st.wins, st.matches) + "  ·  ${st.points} ${t.pointsLabel}",
-                        color = Muted,
-                        fontSize = 12.sp
+                        String.format(t.winOfTmpl, st.wins, st.matches) + "  ·  ${st.points}",
+                        style = Type.caption,
+                        color = Muted
                     )
                 }
+                FadeDivider()
             }
         }
 
         Spacer(Modifier.height(22.dp))
-        Text(t.historyTitle, color = NeonPurple, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        SectionHeader(t.historyTitle, accent = Cyan)
         Spacer(Modifier.height(8.dp))
         if (history.isEmpty()) {
-            Text(t.noHistory, color = Muted, fontSize = 12.sp)
+            EmptyState(t.noHistory, t.profileNote, accent = Cyan)
         } else {
             history.take(10).forEach { h ->
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 6.dp),
+                        .padding(vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(gameName(h.game, lang), color = Ink, fontSize = 13.sp)
+                        Text(gameName(h.game, lang), style = Type.body, color = Ink)
                         Text(
                             "${h.code}  ·  ${String.format(t.placeTmpl, h.place)}  ·  ${ago(h.at)}",
-                            color = Muted,
-                            fontSize = 11.sp
+                            style = Type.caption,
+                            color = Muted
                         )
                     }
-                    Text("${h.points}", color = Cyan, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("${h.points}", style = Type.title, color = Cyan)
                 }
+                FadeDivider()
             }
         }
 
-        Spacer(Modifier.height(18.dp))
-        Text(t.profileNote, color = Muted.copy(alpha = 0.7f), fontSize = 11.sp)
+        Spacer(Modifier.height(16.dp))
+        Text(t.profileNote, style = Type.caption, color = Muted.copy(alpha = 0.65f))
         Spacer(Modifier.height(14.dp))
     }
 }
 
-@Composable
-internal fun StatBox(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(CardBg)
-            .padding(vertical = 12.dp, horizontal = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(value, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Black)
-        Spacer(Modifier.height(2.dp))
-        Text(label, color = Muted, fontSize = 10.sp)
-    }
-}
+internal fun StatBox(label: String, value: String, modifier: Modifier = Modifier) =
+    StatTile(label, value, Ink, modifier)

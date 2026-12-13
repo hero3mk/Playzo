@@ -1,6 +1,7 @@
 package com.hero3mk.playzo.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,10 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -44,7 +43,7 @@ import com.hero3mk.playzo.Txt
 
 /**
  * Friends: your player id, requests in and out, the friend list with live presence,
- * and the people you played with. Everything on this screen is read from the server.
+ * and the people you played with. Everything here is real server state.
  */
 @Composable
 fun FriendsScreen(
@@ -71,42 +70,36 @@ fun FriendsScreen(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 18.dp)
+            .padding(horizontal = 20.dp, vertical = 16.dp)
     ) {
-        Text(t.friendsTitle, color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Black)
+        Text(t.friendsTitle, style = Type.display, color = Ink)
         Spacer(Modifier.height(6.dp))
-        Text(t.friendsNote, color = Muted, fontSize = 12.sp)
+        Text(t.friendsNote, style = Type.caption, color = Muted)
         if (serverError != null) {
             Spacer(Modifier.height(8.dp))
-            Text(t.serverOff, color = Gold, fontSize = 12.sp)
+            Text(t.serverOff, style = Type.caption, color = Gold)
         }
 
         Spacer(Modifier.height(16.dp))
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(Brush.verticalGradient(listOf(CardBg, Bg2)))
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            PlayerAvatar(profile, 52.dp)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    profile.username.ifBlank { "—" },
-                    color = Ink,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(pid, color = Cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            }
-            TextButton(onClick = {
-                clip.setText(AnnotatedString(pid))
-                copied = true
-            }) {
-                Text(if (copied) t.copied else t.copyCode, color = NeonPurple, fontSize = 12.sp)
+        GlassCard(Modifier.fillMaxWidth()) {
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                PlayerAvatar(profile, 52.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        profile.username.ifBlank { "—" },
+                        style = Type.title,
+                        color = Ink
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Pill(pid, accent = Cyan)
+                }
+                TextButton(onClick = {
+                    clip.setText(AnnotatedString(pid))
+                    copied = true
+                }) {
+                    Text(if (copied) t.copied else t.copyCode, style = Type.caption, color = NeonPurple)
+                }
             }
         }
 
@@ -140,43 +133,43 @@ fun FriendsScreen(
                     }
                 },
                 enabled = !busy && query.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = Purple, contentColor = Ink)
-            ) { Text(t.addButton) }
+                colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Bg)
+            ) { Text(t.addButton, fontWeight = FontWeight.Bold) }
         }
         if (result != null) {
             Spacer(Modifier.height(6.dp))
-            Text(result!!, color = Mint, fontSize = 12.sp)
+            Text(result!!, style = Type.caption, color = Mint)
         }
 
         if (requests.isNotEmpty()) {
             Spacer(Modifier.height(20.dp))
-            Text(t.requestsTitle, color = NeonPurple, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            SectionHeader(t.requestsTitle, accent = NeonPurple)
             Spacer(Modifier.height(8.dp))
             requests.forEach { r ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(CardBg)
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                GlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    tint = NeonPurple.copy(alpha = 0.10f),
+                    elevation = 8.dp
                 ) {
-                    NameAvatar(r.name.ifBlank { "?" }, 38.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            r.name.ifBlank { "?" },
-                            color = Ink,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(r.pid, color = Muted, fontSize = 11.sp)
-                    }
-                    TextButton(onClick = { onDecline(r.uid) }) {
-                        Text(t.decline, color = Muted, fontSize = 12.sp)
-                    }
-                    TextButton(onClick = { onAccept(r.uid) }) {
-                        Text(t.accept, color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        NameAvatar(r.name.ifBlank { "?" }, 38.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                r.name.ifBlank { "?" },
+                                style = Type.body,
+                                color = Ink,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(r.pid, style = Type.caption, color = Muted)
+                        }
+                        TextButton(onClick = { onDecline(r.uid) }) {
+                            Text(t.decline, style = Type.caption, color = Muted)
+                        }
+                        TextButton(onClick = { onAccept(r.uid) }) {
+                            Text(t.accept, style = Type.caption, color = Cyan, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -184,10 +177,10 @@ fun FriendsScreen(
         }
 
         Spacer(Modifier.height(20.dp))
-        Text("${t.friendsTitle} · ${friends.size}", color = NeonPurple, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        SectionHeader("${t.friendsTitle} · ${friends.size}", accent = Cyan)
         Spacer(Modifier.height(8.dp))
         if (friends.isEmpty()) {
-            Text(t.noFriends, color = Muted, fontSize = 12.sp)
+            EmptyState(t.noFriends, t.addHint, accent = Cyan)
         } else {
             friends.forEach { f ->
                 Row(
@@ -197,41 +190,42 @@ fun FriendsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(contentAlignment = Alignment.BottomEnd) {
-                        NameAvatar(f.name.ifBlank { "?" }, 40.dp)
+                        NameAvatar(f.name.ifBlank { "?" }, 42.dp)
                         Box(
                             Modifier
-                                .size(11.dp)
-                                .clip(CircleShape)
-                                .background(if (f.online) Mint else Muted.copy(alpha = 0.6f))
-                        )
+                                .clip(RoundedCornerShape(50))
+                                .background(Bg)
+                                .padding(2.dp)
+                        ) { PresenceDot(online = f.online, size = 11.dp) }
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
                             f.name.ifBlank { "?" },
+                            style = Type.body,
                             color = Ink,
-                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             (if (f.online) t.onlineNow else t.offlineNow) + "  ·  " + f.pid,
-                            color = if (f.online) Mint else Muted,
-                            fontSize = 11.sp
+                            style = Type.caption,
+                            color = if (f.online) Mint else Muted
                         )
                     }
                     TextButton(onClick = { onRemove(f.uid) }) {
-                        Text(t.removeFriend, color = Muted, fontSize = 11.sp)
+                        Text(t.removeFriend, style = Type.caption, color = Muted)
                     }
                     TextButton(onClick = { onBlock(f.uid) }) {
-                        Text(t.blockUser, color = Color(0xFFFF6B8A), fontSize = 11.sp)
+                        Text(t.blockUser, style = Type.caption, color = Color(0xFFFF6B8A))
                     }
                 }
+                FadeDivider()
             }
         }
 
         if (recent.isNotEmpty()) {
             Spacer(Modifier.height(20.dp))
-            Text(t.recentTitle, color = NeonPurple, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            SectionHeader(t.recentTitle, accent = NeonPurple)
             Spacer(Modifier.height(8.dp))
             recent.take(8).forEach { r ->
                 Row(
@@ -243,8 +237,8 @@ fun FriendsScreen(
                     NameAvatar(r.name, 34.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(r.name, color = Ink, fontSize = 13.sp)
-                        Text(t.playedWith, color = Muted, fontSize = 11.sp)
+                        Text(r.name, style = Type.body, color = Ink)
+                        Text(t.playedWith, style = Type.caption, color = Muted)
                     }
                 }
             }

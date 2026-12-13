@@ -80,10 +80,10 @@ jobs:
           body: |
             Playzo ${{ env.VERSION_NAME }}
 
-            The identity: the designer's folded-P artwork is now the app icon and the
-            in-app mark. Adaptive icon (black background, P inside the safe zone) plus
-            legacy and round icons at every density. The PLAYZO wordmark is set in
-            Space Grotesk Bold.
+            The look: layered background with a drifting purple and cyan glow, glass cards
+            with gradient borders and real shadows, one type scale, cyan for actions and
+            purple for identity. Bottom navigation across Home, Library, Friends and Profile,
+            a screen for every game, and accounts and friends on the server.
 
             The foundation: PLAYZO palette, a splash screen, a home screen, and a game
             library with categories.

@@ -3,6 +3,7 @@ package com.hero3mk.playzo.ui
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -138,8 +141,11 @@ fun PlayzoBottomBar(tab: Tab, t: Txt, onPick: (Tab) -> Unit) {
         Row(
             Modifier
                 .fillMaxWidth()
+                .shadow(18.dp, RoundedCornerShape(24.dp), clip = false)
                 .clip(RoundedCornerShape(24.dp))
-                .background(CardBg.copy(alpha = 0.96f))
+                .background(CardBg.copy(alpha = 0.72f))
+                .background(Brush.verticalGradient(listOf(GlassTop, GlassBottom)))
+                .border(1.dp, Brush.verticalGradient(listOf(GlassBorderTop, GlassBorderBottom)), RoundedCornerShape(24.dp))
                 .padding(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

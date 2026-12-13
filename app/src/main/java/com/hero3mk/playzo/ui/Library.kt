@@ -1,7 +1,10 @@
 package com.hero3mk.playzo.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -28,7 +30,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -53,6 +57,7 @@ fun categoryName(c: GameCategory, lang: String): String {
     }
 }
 
+/** A game on the shelf: its own thumbnail plane, its glyph, and the facts that matter. */
 @Composable
 fun GameCard(
     info: GameInfo,
@@ -60,46 +65,75 @@ fun GameCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    TiltCard(
-        modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
-            .background(Brush.verticalGradient(listOf(CardBg, Bg2))),
+    GlassCard(
+        modifier = modifier,
+        shape = RoundedCornerShape(22.dp),
+        elevation = 12.dp,
         onClick = onClick
     ) {
-        Column(Modifier.padding(14.dp)) {
+        Column {
+            // Thumbnail plane, its own gradient so the card has two levels, not one.
             Box(
                 Modifier
-                    .size(42.dp)
-                    .clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(info.accent, Purple))),
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
+                    .height(96.dp)
+                    .background(
+                        Brush.linearGradient(
+                            listOf(info.accent.copy(alpha = 0.55f), Purple.copy(alpha = 0.35f), Color(0xFF1B1130))
+                        )
+                    )
             ) {
-                Text(
-                    text = if (lang == "ar") info.nameAr.take(1) else info.nameEn.take(1),
-                    color = Bg,
-                    fontWeight = FontWeight.Black,
-                    fontSize = 17.sp
-                )
+                Canvas(Modifier.fillMaxSize()) {
+                    val r = size.minDimension * 0.85f
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            listOf(Color.White.copy(alpha = 0.22f), Color.Transparent),
+                            center = Offset(size.width * 0.78f, size.height * 0.18f),
+                            radius = r
+                        ),
+                        radius = r,
+                        center = Offset(size.width * 0.78f, size.height * 0.18f)
+                    )
+                }
+                Box(
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(12.dp)
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(Color(0x33000000)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        if (lang == "ar") info.nameAr.take(1) else info.nameEn.take(1),
+                        color = Ink,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 18.sp
+                    )
+                }
             }
-            Spacer(Modifier.height(10.dp))
-            Text(
-                if (lang == "ar") info.nameAr else info.nameEn,
-                color = Ink,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.height(3.dp))
-            Text(
-                if (info.minPlayers == info.maxPlayers) "${info.minPlayers}"
-                else "${info.minPlayers}-${info.maxPlayers}",
-                color = Muted,
-                fontSize = 11.sp
-            )
+            Column(Modifier.padding(14.dp)) {
+                Text(
+                    if (lang == "ar") info.nameAr else info.nameEn,
+                    style = Type.title,
+                    color = Ink
+                )
+                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Pill(
+                        if (info.minPlayers == info.maxPlayers) "${info.minPlayers}"
+                        else "${info.minPlayers}-${info.maxPlayers}",
+                        accent = info.accent
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(categoryName(info.category, lang), style = Type.caption, color = Muted)
+                }
+            }
         }
     }
 }
 
-/** The library: category chips and a grid. Every card opens that game's own screen. */
+/** The library: category chips and a two-column shelf. Every card opens that game's screen. */
 @Composable
 fun LibraryScreen(
     t: Txt,
@@ -116,12 +150,12 @@ fun LibraryScreen(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(vertical = 18.dp)
+            .padding(vertical = 16.dp)
     ) {
         Column(Modifier.padding(horizontal = 20.dp)) {
-            Text(t.library, color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Black)
+            Text(t.library, style = Type.display, color = Ink)
             Spacer(Modifier.height(6.dp))
-            Text(t.libraryNote, color = Muted, fontSize = 12.sp)
+            Text(t.libraryNote, style = Type.caption, color = Muted)
         }
 
         Spacer(Modifier.height(14.dp))
@@ -132,14 +166,12 @@ fun LibraryScreen(
                 .padding(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Chip(
-                label = if (ar) "الكل" else "All",
-                active = picked == null
-            ) { picked = null }
+            Chip(label = if (ar) "الكل" else "All", active = picked == null, accent = Cyan) { picked = null }
             cats.forEach { c ->
                 Chip(
                     label = categoryName(c, lang),
-                    active = picked == c
+                    active = picked == c,
+                    accent = Cyan
                 ) { picked = c }
             }
         }
@@ -159,14 +191,12 @@ fun LibraryScreen(
                             .weight(1f)
                             .graphicsLayer {
                                 alpha = appear
-                                translationY = (1f - appear) * 16f
+                                translationY = (1f - appear) * 18f
                             }
                     ) {
-                        GameCard(
-                            info = g,
-                            lang = lang,
-                            modifier = Modifier.fillMaxWidth()
-                        ) { onOpenGame(g.id) }
+                        GameCard(info = g, lang = lang, modifier = Modifier.fillMaxWidth()) {
+                            onOpenGame(g.id)
+                        }
                     }
                 }
                 if (rowGames.size == 1) Spacer(Modifier.weight(1f))
@@ -175,22 +205,29 @@ fun LibraryScreen(
         }
 
         Spacer(Modifier.height(8.dp))
-        Text(
-            t.libraryMore,
-            color = Muted,
-            fontSize = 12.sp,
-            modifier = Modifier.padding(horizontal = 20.dp)
-        )
+        Column(Modifier.padding(horizontal = 20.dp)) {
+            ComingShelf(
+                labels = if (ar) listOf("تيك تاك تو", "كونكت فور", "حجر ورقة مقص", "هانجمان")
+                else listOf("Tic Tac Toe", "Connect Four", "Rock Paper Scissors", "Hangman")
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(t.libraryMore, style = Type.caption, color = Muted)
+        }
         Spacer(Modifier.height(14.dp))
     }
 }
 
 @Composable
-private fun Chip(label: String, active: Boolean, onClick: () -> Unit) {
+private fun Chip(label: String, active: Boolean, accent: Color, onClick: () -> Unit) {
     Box(
         Modifier
             .clip(RoundedCornerShape(50))
-            .background(if (active) Purple else CardBg)
+            .background(if (active) accent.copy(alpha = 0.18f) else CardBg.copy(alpha = 0.55f))
+            .border(
+                1.dp,
+                if (active) accent.copy(alpha = 0.55f) else GlassBorderTop,
+                RoundedCornerShape(50)
+            )
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -200,8 +237,8 @@ private fun Chip(label: String, active: Boolean, onClick: () -> Unit) {
     ) {
         Text(
             label,
-            color = if (active) Ink else Muted,
-            fontSize = 12.sp,
+            style = Type.caption,
+            color = if (active) accent else Muted,
             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
         )
     }

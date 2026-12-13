@@ -10,7 +10,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -104,7 +103,7 @@ fun PlayzoApp(vm: AppViewModel) {
         LocalLayoutDirection provides dir,
         LocalIndication provides ripple
     ) {
-        Box(Modifier.fillMaxSize().background(Bg)) {
+        AuroraBackground {
             val barVisible = overlay == null && gameId == null && !solo
             AnimatedContent(
                 targetState = route,
