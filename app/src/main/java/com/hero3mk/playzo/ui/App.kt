@@ -233,7 +233,11 @@ fun PlayzoApp(vm: AppViewModel) {
                             onReady = vm::setReady,
                             onKick = vm::kick,
                             onCountdown = { vm.beginCountdown(3) },
-                            onPass = vm::setPass
+                            onPass = vm::setPass,
+                            onSolo = { id ->
+                                vm.minimize()
+                                solo = id
+                            }
                         )
                     }
                     kOverlay == "game" -> {

@@ -70,7 +70,8 @@ fun LobbyScreen(
     onReady: (Boolean) -> Unit = {},
     onKick: (String) -> Unit = {},
     onCountdown: () -> Unit = {},
-    onPass: (String) -> Unit = {}
+    onPass: (String) -> Unit = {},
+    onSolo: (String) -> Unit = {}
 ) {
     val ctx = LocalContext.current
     val isHost = myUid != null && room.host == myUid
@@ -310,6 +311,34 @@ fun LobbyScreen(
                 color = Muted,
                 fontSize = 14.sp
             )
+        }
+        // A room that is still short of players must not be a dead end: the same game is
+        // playable on this phone right now.
+        if (room.players.size < needed) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                (if (lang == "ar") "محتاج $needed لاعبين على الأقل. تقدر تجربها لوحدك دلوقتي."
+                else "Needs at least $needed players. You can try it on this phone now."),
+                color = Muted,
+                fontSize = 12.sp
+            )
+            Spacer(Modifier.height(8.dp))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Cyan.a(0.18f))
+                    .clickable { onSolo(room.game) }
+                    .padding(vertical = 13.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    if (lang == "ar") "العبها لوحدك دلوقتي" else "Play it on this phone now",
+                    color = Cyan,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
         Spacer(Modifier.height(8.dp))
         TextButton(onClick = onLeave) { Text(t.leave, color = Muted) }
