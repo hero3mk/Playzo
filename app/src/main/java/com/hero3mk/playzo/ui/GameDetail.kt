@@ -72,17 +72,12 @@ fun GameDetailScreen(
             }
             Box(
                 Modifier
-                    .size(88.dp)
+                    .size(104.dp)
                     .clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(info.accent, Purple))),
+                    .background(Brush.linearGradient(listOf(info.accent.copy(alpha = 0.55f), Purple.copy(alpha = 0.55f)))),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    if (ar) info.nameAr.take(1) else info.nameEn.take(1),
-                    color = Bg,
-                    fontSize = 36.sp,
-                    fontWeight = FontWeight.Black
-                )
+                GameArt(info.id, info.accent, Modifier.size(66.dp))
             }
         }
 

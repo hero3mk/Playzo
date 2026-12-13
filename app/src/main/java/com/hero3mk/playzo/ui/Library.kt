@@ -99,17 +99,12 @@ fun GameCard(
                     Modifier
                         .align(Alignment.BottomStart)
                         .padding(12.dp)
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(Color(0x33000000)),
+                        .size(52.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color(0x66000000)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        if (lang == "ar") info.nameAr.take(1) else info.nameEn.take(1),
-                        color = Ink,
-                        fontWeight = FontWeight.Black,
-                        fontSize = 18.sp
-                    )
+                    GameArt(info.id, info.accent, Modifier.size(38.dp))
                 }
             }
             Column(Modifier.padding(14.dp)) {
