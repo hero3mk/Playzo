@@ -28,7 +28,15 @@ internal fun errorText(t: Txt, code: String?): String? = when (code) {
     "full" -> t.errFull
     "exists" -> t.errExists
     "offline" -> t.errOffline
+    "nonet" -> t.errNoNet
     else -> t.errNetwork
+}
+
+internal fun problemText(t: Txt, code: String, category: Int): String = when (code) {
+    "short" -> t.badShort
+    "junk" -> t.badJunk
+    "letter" -> t.badLetter
+    else -> String.format(t.unknownTmpl, t.catsPlural[category])
 }
 
 @Composable
@@ -39,6 +47,7 @@ fun PlayzoApp(vm: AppViewModel) {
     val name by vm.name.collectAsState()
     val error by vm.error.collectAsState()
     val busy by vm.busy.collectAsState()
+    val detail by vm.detail.collectAsState()
     val t = txt(lang)
     val dir = if (lang == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr
     var solo by remember { mutableStateOf(false) }
@@ -57,6 +66,7 @@ fun PlayzoApp(vm: AppViewModel) {
                     busy = busy,
                     error = error,
                     configured = vm.configured,
+                    detail = detail,
                     onName = vm::setName,
                     onCreate = vm::createRoom,
                     onJoin = vm::joinRoom,

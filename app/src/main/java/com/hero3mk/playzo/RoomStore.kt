@@ -19,6 +19,14 @@ class RoomStore(private val ctx: Context) {
     var uid: String? = null
         private set
 
+    /** The last raw failure from Firebase, shown small under the friendly message. */
+    var lastError: String? = null
+        private set
+
+    fun clearLastError() {
+        lastError = null
+    }
+
     private var db: FirebaseDatabase? = null
     private var auth: FirebaseAuth? = null
     private var root: DatabaseReference? = null
@@ -75,6 +83,7 @@ class RoomStore(private val ctx: Context) {
                 uid = task.result?.user?.uid
                 onReady(if (uid == null) "auth" else null)
             } else {
+                lastError = task.exception?.message
                 onReady("auth")
             }
         }
@@ -129,6 +138,7 @@ class RoomStore(private val ctx: Context) {
                 }
 
                 override fun onCancelled(error: DatabaseError) {
+                    lastError = error.message
                     onDone("network")
                 }
             })
@@ -185,6 +195,7 @@ class RoomStore(private val ctx: Context) {
                 }
 
                 override fun onCancelled(error: DatabaseError) {
+                    lastError = error.message
                     onDone("network")
                 }
             })
@@ -307,7 +318,7 @@ class RoomStore(private val ctx: Context) {
                         snap.child(u).child(i.toString()).getValue(String::class.java) ?: ""
                     }
                 }
-                val scores = StopLogic.scoreRound(uids, answers, letter)
+                val scores = StopLogic.scoreRound(uids, answers, letter) { cat, w -> Words.has(cat, w) }
                 val marksOut = HashMap<String, Any>()
                 for ((u, list) in scores) {
                     val m = HashMap<String, Any>()

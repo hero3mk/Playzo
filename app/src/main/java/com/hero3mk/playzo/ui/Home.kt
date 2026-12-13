@@ -36,6 +36,7 @@ fun HomeScreen(
     busy: Boolean,
     error: String?,
     configured: Boolean,
+    detail: String?,
     onName: (String) -> Unit,
     onCreate: () -> Unit,
     onJoin: (String) -> Unit,
@@ -109,6 +110,10 @@ fun HomeScreen(
         if (shown != null) {
             Spacer(Modifier.height(14.dp))
             Text(shown, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
+        }
+        if (detail != null) {
+            Spacer(Modifier.height(4.dp))
+            Text(detail, color = Muted, fontSize = 11.sp)
         }
         if (!configured) {
             Spacer(Modifier.height(14.dp))

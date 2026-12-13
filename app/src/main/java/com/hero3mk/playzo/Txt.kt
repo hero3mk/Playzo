@@ -47,7 +47,14 @@ data class Txt(
     val errExists: String,
     val errNetwork: String,
     val errOffline: String,
-    val emptyAnswer: String
+    val emptyAnswer: String,
+    val cats: List<String>,
+    val catsPlural: List<String>,
+    val badShort: String,
+    val badJunk: String,
+    val badLetter: String,
+    val unknownTmpl: String,
+    val errNoNet: String
 )
 
 val AR = Txt(
@@ -96,7 +103,14 @@ val AR = Txt(
     errExists = "الكود ده مستخدم، جرّب تاني",
     errNetwork = "مشكلة في الاتصال، جرّب تاني",
     errOffline = "اللعب أونلاين مش متفعّل في النسخة دي",
-    emptyAnswer = "—"
+    emptyAnswer = "—",
+    cats = listOf("اسم", "حيوان", "نبات", "جماد", "بلاد"),
+    catsPlural = listOf("الأسامي", "الحيوانات", "النباتات", "الجماد", "البلاد"),
+    badShort = "حرف واحد مش إجابة",
+    badJunk = "دي مش كلمة",
+    badLetter = "لازم تبدأ بحرف الجولة",
+    unknownTmpl = "مش في قايمة %s، اكتب كلمة حقيقية",
+    errNoNet = "مفيش نت على التليفون"
 )
 
 val EN = Txt(
@@ -145,7 +159,14 @@ val EN = Txt(
     errExists = "That code is taken, try again",
     errNetwork = "Connection problem, try again",
     errOffline = "Online play is not set up in this build",
-    emptyAnswer = "—"
+    emptyAnswer = "—",
+    cats = listOf("Name", "Animal", "Plant", "Object", "Place"),
+    catsPlural = listOf("names", "animals", "plants", "objects", "places"),
+    badShort = "One letter is not an answer",
+    badJunk = "That is not a word",
+    badLetter = "Must start with the round letter",
+    unknownTmpl = "Not in the %s list. Type a real word",
+    errNoNet = "No internet on the phone"
 )
 
 fun txt(lang: String): Txt = if (lang == "ar") AR else EN

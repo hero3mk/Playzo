@@ -2,6 +2,7 @@ package com.hero3mk.playzo
 
 /**
  * Pure rules for اسم حيوان نبات. No Android types here so it can be unit tested on the JVM.
+ * The word dictionary arrives as a predicate, so the rules stay testable without assets.
  */
 object StopLogic {
 
@@ -46,24 +47,52 @@ object StopLogic {
         return false
     }
 
+    /**
+     * Why an answer cannot be used, or null when it is fine.
+     * Empty is fine: leaving a category blank is allowed.
+     * Codes: "short", "junk", "letter", "unknown".
+     */
+    fun problem(
+        raw: String,
+        letter: String,
+        category: Int,
+        known: (Int, String) -> Boolean
+    ): String? {
+        val n = normalize(raw)
+        if (n.isEmpty()) return null
+        val stripped = n.replace(" ", "")
+        if (stripped.length < 2) return "short"
+        if (stripped.toSet().size == 1) return "junk"
+        for (ch in n) {
+            if (!(ch.isLetter() || ch == ' ')) return "junk"
+        }
+        if (!matchesLetter(n, letter)) return "letter"
+        if (!known(category, n)) return "unknown"
+        return null
+    }
+
     /** 10 for a unique valid answer, 5 when someone else wrote the same thing, 0 otherwise. */
     fun scoreCategory(
         category: Int,
         uids: List<String>,
         answers: Map<String, List<String>>,
-        letter: String
+        letter: String,
+        known: (Int, String) -> Boolean
     ): Map<String, Int> {
         val counts = HashMap<String, Int>()
+        val valid = HashMap<String, String>()
         for (u in uids) {
-            val n = normalize(answers[u]?.getOrNull(category) ?: "")
-            if (n.isNotEmpty() && matchesLetter(n, letter)) counts[n] = (counts[n] ?: 0) + 1
+            val raw = answers[u]?.getOrNull(category) ?: ""
+            val n = normalize(raw)
+            if (n.isEmpty() || problem(raw, letter, category, known) != null) continue
+            valid[u] = n
+            counts[n] = (counts[n] ?: 0) + 1
         }
         val out = HashMap<String, Int>()
         for (u in uids) {
-            val n = normalize(answers[u]?.getOrNull(category) ?: "")
+            val n = valid[u]
             out[u] = when {
-                n.isEmpty() -> 0
-                !matchesLetter(n, letter) -> 0
+                n == null -> 0
                 (counts[n] ?: 0) > 1 -> 5
                 else -> 10
             }
@@ -74,12 +103,13 @@ object StopLogic {
     fun scoreRound(
         uids: List<String>,
         answers: Map<String, List<String>>,
-        letter: String
+        letter: String,
+        known: (Int, String) -> Boolean
     ): Map<String, List<Int>> {
         val result = LinkedHashMap<String, MutableList<Int>>()
         for (u in uids) result[u] = MutableList(CATS) { 0 }
         for (i in 0 until CATS) {
-            val perPlayer = scoreCategory(i, uids, answers, letter)
+            val perPlayer = scoreCategory(i, uids, answers, letter, known)
             for (u in uids) result[u]?.set(i, perPlayer[u] ?: 0)
         }
         return result

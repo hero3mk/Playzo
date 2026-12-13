@@ -1,6 +1,9 @@
 package com.hero3mk.playzo
 
 import android.app.Application
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import androidx.lifecycle.AndroidViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -10,6 +13,10 @@ enum class Screen { Home, Lobby, Stop }
 class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val store = RoomStore(app.applicationContext)
+
+    init {
+        Words.load(app.applicationContext)
+    }
 
     val configured: Boolean = store.configured
     val myUid: String? get() = store.uid
@@ -32,6 +39,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy
 
+    private val _detail = MutableStateFlow<String?>(null)
+    val detail: StateFlow<String?> = _detail
+
     private var code: String? = null
 
     fun setName(v: String) {
@@ -46,14 +56,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearError() {
         _error.value = null
+        _detail.value = null
+    }
+
+    private fun hasNetwork(): Boolean {
+        val cm = getApplication<Application>().getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return true
+        val net = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(net) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
     private fun fail(why: String) {
         _error.value = why
+        _detail.value = store.lastError
         _busy.value = false
     }
 
     fun createRoom() {
+        clearError()
         val n = _name.value.trim()
         if (n.isEmpty()) {
             fail("name")
@@ -63,6 +84,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             fail("offline")
             return
         }
+        if (!hasNetwork()) {
+            fail("nonet")
+            return
+        }
+        store.clearLastError()
         _busy.value = true
         val c = newCode()
         store.create(c, n) { e ->
@@ -75,6 +101,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun joinRoom(raw: String) {
+        clearError()
         val n = _name.value.trim()
         if (n.isEmpty()) {
             fail("name")
@@ -89,6 +116,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             fail("offline")
             return
         }
+        if (!hasNetwork()) {
+            fail("nonet")
+            return
+        }
+        store.clearLastError()
         _busy.value = true
         store.join(c, n) { e ->
             if (e != null) {
@@ -106,6 +138,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             _room.value = r
             if (r != null) {
                 _busy.value = false
+                clearError()
                 if (r.phase == "lobby") {
                     _screen.value = Screen.Lobby
                 } else {
@@ -123,6 +156,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _room.value = null
         _screen.value = Screen.Home
         _busy.value = false
+        clearError()
     }
 
     fun startGame() {

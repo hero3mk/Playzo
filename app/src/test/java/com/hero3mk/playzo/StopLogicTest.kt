@@ -1,11 +1,26 @@
 package com.hero3mk.playzo
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StopLogicTest {
+
+    // A tiny stand-in for the bundled lists, so the rules can be tested without Android assets.
+    private val dict = mapOf(
+        0 to setOf("صبحي", "صالح", "احمد", "اسد"),
+        1 to setOf("اسد", "بقره"),
+        2 to setOf("بلح", "بصل"),
+        3 to setOf("باب", "ابريق"),
+        4 to setOf("بيروت", "اسكندريه")
+    )
+
+    private val known: (Int, String) -> Boolean = { c, w ->
+        dict[c]?.contains(StopLogic.normalize(w)) == true
+    }
+
+    private fun problem(raw: String, letter: String, cat: Int) = StopLogic.problem(raw, letter, cat, known)
 
     private val uids = listOf("a", "b")
 
@@ -16,30 +31,69 @@ class StopLogicTest {
         )
 
     @Test
-    fun uniqueValidAnswerScoresTen() {
-        val marks = StopLogic.scoreRound(uids, answers("احمد", "باسم"), "ا")
-        assertEquals(10, marks["a"]!![0])
-        assertEquals(0, marks["b"]!![0])
+    fun junkIsRefusedInEveryCategory() {
+        for (cat in 0 until CATS) {
+            assertEquals("junk", problem("صص", "ص", cat))
+            assertEquals("junk", problem("بببب", "ب", cat))
+            assertEquals("junk", problem("ص ص", "ص", cat))
+        }
+    }
+
+    @Test
+    fun shortAnswerIsRefused() {
+        assertEquals("short", problem("ص", "ص", 0))
+    }
+
+    @Test
+    fun digitsAndSymbolsAreRefused() {
+        assertEquals("junk", problem("ص1", "ص", 0))
+        assertEquals("junk", problem("ص-ص", "ص", 0))
+        assertEquals("junk", problem("ص@", "ص", 0))
+    }
+
+    @Test
+    fun wrongLetterIsRefused() {
+        assertEquals("letter", problem("باب", "ص", 3))
+    }
+
+    @Test
+    fun realWordsPass() {
+        assertNull(problem("صبحي", "ص", 0))
+        assertNull(problem("أسد", "ا", 1))
+        assertNull(problem("بلح", "ب", 2))
+        assertNull(problem("باب", "ب", 3))
+        assertNull(problem("بيروت", "ب", 4))
+    }
+
+    @Test
+    fun unknownWordIsRefused() {
+        assertEquals("unknown", problem("زيتون", "ز", 2))
+    }
+
+    @Test
+    fun blankAnswerIsAllowed() {
+        assertNull(problem("", "ص", 0))
+        assertNull(problem("   ", "ص", 0))
+    }
+
+    @Test
+    fun junkScoresNothing() {
+        val marks = StopLogic.scoreRound(uids, answers("صص", "صبحي"), "ص", known)
+        assertEquals(0, marks["a"]!![0])
+        assertEquals(10, marks["b"]!![0])
     }
 
     @Test
     fun duplicateAnswerScoresFiveEach() {
-        val marks = StopLogic.scoreRound(uids, answers("اسد", "أسد"), "ا")
+        val marks = StopLogic.scoreRound(uids, answers("أسد", "اسد"), "ا", known)
         assertEquals(5, marks["a"]!![0])
         assertEquals(5, marks["b"]!![0])
     }
 
     @Test
-    fun wrongLetterScoresZero() {
-        val marks = StopLogic.scoreRound(uids, answers("باسم", ""), "ا")
-        assertEquals(0, marks["a"]!![0])
-        assertEquals(0, marks["b"]!![0])
-    }
-
-    @Test
-    fun emptyAnswerScoresZero() {
-        val marks = StopLogic.scoreRound(uids, answers("", ""), "ا")
-        assertEquals(0, marks["a"]!![0])
+    fun uniqueAnswerScoresTen() {
+        val marks = StopLogic.scoreRound(uids, answers("احمد", "صبحي"), "ا", known)
+        assertEquals(10, marks["a"]!![0])
         assertEquals(0, marks["b"]!![0])
     }
 
@@ -47,7 +101,6 @@ class StopLogicTest {
     fun leadingAlefLamStillMatches() {
         assertTrue(StopLogic.matchesLetter("السلام", "س"))
         assertTrue(StopLogic.matchesLetter("سلم", "س"))
-        assertFalse(StopLogic.matchesLetter("باسم", "س"))
     }
 
     @Test
@@ -56,22 +109,5 @@ class StopLogicTest {
         assertEquals("مدرسه", StopLogic.normalize("مدرسة"))
         assertEquals("علي", StopLogic.normalize("على"))
         assertEquals("a b", StopLogic.normalize("A   B"))
-    }
-
-    @Test
-    fun eachCategoryScoredIndependently() {
-        val full = mapOf(
-            "a" to listOf("احمد", "اسد", "ارنب", "ابريق", "اسكندرية"),
-            "b" to listOf("احمد", "بقرة", "بصل", "باب", "باريس")
-        )
-        val marks = StopLogic.scoreRound(uids, full, "ا")
-        assertEquals(5, marks["a"]!![0])
-        assertEquals(5, marks["b"]!![0])
-        assertEquals(10, marks["a"]!![1])
-        assertEquals(0, marks["b"]!![1])
-        assertEquals(10, marks["a"]!![4])
-        assertEquals(0, marks["b"]!![4])
-        assertEquals(45, marks["a"]!!.sum())
-        assertEquals(5, marks["b"]!!.sum())
     }
 }

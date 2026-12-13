@@ -36,6 +36,7 @@ import com.hero3mk.playzo.CATS
 import com.hero3mk.playzo.ROUNDS
 import com.hero3mk.playzo.ROUND_SECONDS
 import com.hero3mk.playzo.StopLogic
+import com.hero3mk.playzo.Words
 import com.hero3mk.playzo.Txt
 import kotlinx.coroutines.delay
 
@@ -56,7 +57,10 @@ fun SoloScreen(t: Txt, onExit: () -> Unit) {
     var now by remember(round) { mutableStateOf(System.currentTimeMillis()) }
 
     fun finish() {
-        val m = (0 until CATS).map { i -> if (StopLogic.matchesLetter(values[i], letter)) 10 else 0 }
+        val m = (0 until CATS).map { i ->
+            val ok = StopLogic.problem(values[i], letter, i) { c, w -> Words.has(c, w) } == null
+            if (ok && values[i].isNotBlank()) 10 else 0
+        }
         marks = m
         saved = values.toList()
         total += m.sum()
@@ -114,21 +118,32 @@ fun SoloScreen(t: Txt, onExit: () -> Unit) {
         Spacer(Modifier.height(18.dp))
 
         if (phase == "input") {
+            var anyBad = false
             for (i in 0 until CATS) {
+                val prob = StopLogic.problem(values[i], letter, i) { c, w -> Words.has(c, w) }
+                if (prob != null) anyBad = true
                 OutlinedTextField(
                     value = values[i],
                     onValueChange = { if (!over) values[i] = it },
-                    label = { Text(StopLogic.CATEGORIES[i]) },
+                    label = { Text(t.cats[i]) },
                     singleLine = true,
                     enabled = !over,
+                    isError = prob != null,
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (prob != null) {
+                    Text(
+                        problemText(t, prob, i),
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 12.sp
+                    )
+                }
                 Spacer(Modifier.height(10.dp))
             }
             Spacer(Modifier.height(6.dp))
             Button(
                 onClick = { finish() },
-                enabled = !over,
+                enabled = !over && !anyBad,
                 modifier = Modifier.fillMaxWidth().height(54.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Mint,
@@ -144,7 +159,7 @@ fun SoloScreen(t: Txt, onExit: () -> Unit) {
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        StopLogic.CATEGORIES[i] + ": " + (if (answer.isBlank()) t.emptyAnswer else answer),
+                        t.cats[i] + ": " + (if (answer.isBlank()) t.emptyAnswer else answer),
                         color = if (answer.isBlank()) Muted else Ink,
                         fontSize = 14.sp,
                         modifier = Modifier.weight(1f)

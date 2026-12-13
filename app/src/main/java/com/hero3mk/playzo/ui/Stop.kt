@@ -36,6 +36,7 @@ import com.hero3mk.playzo.CATS
 import com.hero3mk.playzo.ROUND_SECONDS
 import com.hero3mk.playzo.Room
 import com.hero3mk.playzo.StopLogic
+import com.hero3mk.playzo.Words
 import com.hero3mk.playzo.Txt
 import kotlinx.coroutines.delay
 
@@ -122,15 +123,26 @@ private fun InputPhase(
 
         Spacer(Modifier.height(18.dp))
 
+        var anyBad = false
         for (i in 0 until CATS) {
+            val prob = StopLogic.problem(values[i], room.letter, i) { c, w -> Words.has(c, w) }
+            if (prob != null) anyBad = true
             OutlinedTextField(
                 value = values[i],
                 onValueChange = { if (!already && !over) values[i] = it },
-                label = { Text(StopLogic.CATEGORIES[i]) },
+                label = { Text(t.cats[i]) },
                 singleLine = true,
                 enabled = !already && !over,
+                isError = prob != null,
                 modifier = Modifier.fillMaxWidth()
             )
+            if (prob != null) {
+                Text(
+                    problemText(t, prob, i),
+                    color = MaterialTheme.colorScheme.error,
+                    fontSize = 12.sp
+                )
+            }
             Spacer(Modifier.height(10.dp))
         }
 
@@ -145,7 +157,7 @@ private fun InputPhase(
                     sent = true
                     onSubmit(values.toList())
                 },
-                enabled = !over,
+                enabled = !over && !anyBad,
                 modifier = Modifier.fillMaxWidth().height(54.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Mint,
@@ -194,7 +206,7 @@ private fun ReviewPhase(t: Txt, room: Room, myUid: String?, isHost: Boolean, onN
                         val pts = marks.getOrNull(i) ?: 0
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(
-                                StopLogic.CATEGORIES[i] + ": " + shown,
+                                t.cats[i] + ": " + shown,
                                 color = if (answer.isBlank()) Muted else Ink,
                                 fontSize = 13.sp,
                                 modifier = Modifier.weight(1f)
