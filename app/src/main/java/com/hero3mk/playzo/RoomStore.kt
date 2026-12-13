@@ -236,7 +236,9 @@ class RoomStore(private val ctx: Context) {
                                 return
                             }
                             val seat = p.childrenCount.toInt()
-                            if (seat >= 4) {
+                            val game = metaSnap.child("game").getValue(String::class.java) ?: "stop"
+                            val cap = com.hero3mk.playzo.games.GameRegistry.byId(game)?.info?.maxPlayers ?: 4
+                            if (seat >= cap) {
                                 onDone("full")
                                 return
                             }
@@ -348,6 +350,17 @@ class RoomStore(private val ctx: Context) {
         }
         chat.sortBy { it.at }
 
+        val extraMeta = HashMap<String, String>()
+        meta.children.forEach { m ->
+            val k = m.key
+            if (k != null) {
+                val v = m.getValue(String::class.java)
+                    ?: m.getValue(Long::class.java)?.toString()
+                    ?: m.getValue(Boolean::class.java)?.toString()
+                if (v != null) extraMeta[k] = v
+            }
+        }
+
         val kicked = HashSet<String>()
         meta.child("kicked").children.forEach { k ->
             val u = k.key
@@ -381,7 +394,7 @@ class RoomStore(private val ctx: Context) {
             }
         }
 
-        return Room(code, host, game, phase, round, rounds, letter, endsAt, players, answers, marks, draw, chat, countdown, kicked, pass)
+        return Room(code, host, game, phase, round, rounds, letter, endsAt, players, answers, marks, draw, chat, countdown, kicked, pass, extraMeta)
     }
 
     fun submitAnswers(code: String, round: Int, answers: List<String>) {
@@ -401,6 +414,14 @@ class RoomStore(private val ctx: Context) {
         updates["meta/game"] = gameId
         updates["meta/round"] = 1
         updates["meta/winner"] = ""
+        if (gameId == "mafia") {
+            // A fresh deal every match: the seed decides the roles on every phone.
+            updates["meta/seed"] = (100000..999999).random()
+            updates["meta/dead"] = ""
+            updates["meta/winner"] = ""
+            updates["meta/lastNight"] = ""
+            updates["meta/lastVote"] = ""
+        }
         if (gameId == "stop") {
             updates["meta/phase"] = "input"
             updates["meta/letter"] = StopLogic.pickLetter()
@@ -468,6 +489,12 @@ class RoomStore(private val ctx: Context) {
     fun setMeta(code: String, key: String, value: Any?) {
         val ref = root ?: return
         ref.child("rooms").child(code).child("meta").child(key).setValue(value)
+    }
+
+    /** Several meta fields in one write, so a phase change is never half applied. */
+    fun setMetaMany(code: String, values: Map<String, Any?>) {
+        val ref = root ?: return
+        ref.child("rooms").child(code).child("meta").updateChildren(values)
     }
 
     fun finishRound(code: String, round: Int, letter: String) {

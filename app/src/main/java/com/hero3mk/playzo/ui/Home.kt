@@ -43,7 +43,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hero3mk.playzo.Challenge
 import com.hero3mk.playzo.Diag
+import com.hero3mk.playzo.Friend
 import com.hero3mk.playzo.MatchEntry
 import com.hero3mk.playzo.Profile
 import com.hero3mk.playzo.Room
@@ -71,7 +73,12 @@ fun HomeScreen(
     onClearError: () -> Unit,
     onProfile: () -> Unit,
     onOpenGame: (String) -> Unit,
-    onResumeRoom: () -> Unit
+    onResumeRoom: () -> Unit,
+    friends: List<Friend> = emptyList(),
+    isClaimed: (Challenge) -> Boolean = { false },
+    onClaim: (Challenge) -> Unit = {},
+    onJoinFriend: (Friend) -> Unit = {},
+    onRanks: () -> Unit = {}
 ) {
     var code by remember { mutableStateOf("") }
     var pass by remember { mutableStateOf("") }
@@ -169,6 +176,26 @@ fun HomeScreen(
                     }
                     Text("›", color = Cyan, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 }
+            }
+        }
+
+        LiveNowCard(t, friends, onJoinFriend)
+
+        Spacer(Modifier.height(14.dp))
+        ChallengesCard(t, history, isClaimed, onClaim)
+
+        Spacer(Modifier.height(14.dp))
+        GlassCard(Modifier.fillMaxWidth(), onClick = onRanks) {
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(if (ar) "الترتيب" else "Leaderboard", style = Type.title, color = Ink)
+                    Text(
+                        if (ar) "إنت وصحابك: الانتصارات والنقاط" else "You and your friends: wins and points",
+                        style = Type.caption,
+                        color = Muted
+                    )
+                }
+                Text("›", color = Cyan, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             }
         }
 

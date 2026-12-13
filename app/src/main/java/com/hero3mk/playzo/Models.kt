@@ -48,7 +48,9 @@ data class Room(
     /** Players the host has removed; their own client takes them out of the room. */
     val kicked: Set<String> = emptySet(),
     /** Hash of the room password, empty when the room is open. */
-    val pass: String = ""
+    val pass: String = "",
+    /** Every other field the host wrote into meta, for the games that need their own state. */
+    val meta: Map<String, String> = emptyMap()
 ) {
     fun player(uid: String?): Player? = players.firstOrNull { it.uid == uid }
 

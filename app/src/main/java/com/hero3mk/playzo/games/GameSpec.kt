@@ -13,6 +13,7 @@ import com.hero3mk.playzo.games.rps.RpsGame
 import com.hero3mk.playzo.games.hangman.HangmanGame
 import com.hero3mk.playzo.games.draw.GuessDrawingGame
 import com.hero3mk.playzo.games.ludo.LudoGame
+import com.hero3mk.playzo.games.mafia.MafiaGame
 import com.hero3mk.playzo.games.memory.MemoryGame
 import com.hero3mk.playzo.games.scramble.ScrambleGame
 import com.hero3mk.playzo.games.nhie.NhieGame
@@ -75,7 +76,8 @@ object GameRegistry {
         NhieGame,
         TotGame,
         LudoGame,
-        CardGame
+        CardGame,
+        MafiaGame
     )
 
     fun ready(): List<PlayzoGame> = games.filter { it.info.ready }

@@ -66,6 +66,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _recent = MutableStateFlow<List<RecentPlayer>>(emptyList())
     val recent: StateFlow<List<RecentPlayer>> = _recent
 
+    private val _invites = MutableStateFlow<List<Invite>>(emptyList())
+    val invites: StateFlow<List<Invite>> = _invites
+
+    private val _claimed = MutableStateFlow<Set<String>>(emptySet())
+    val claimed: StateFlow<Set<String>> = _claimed
+
     private val _friends = MutableStateFlow<List<Friend>>(emptyList())
     val friends: StateFlow<List<Friend>> = _friends
 
@@ -119,6 +125,35 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Ask a friend into the room I am in right now. */
+    fun sendInvite(uid: String) {
+        val r = _room.value ?: return
+        account.sendInvite(uid, r.code, r.game) { err -> if (err != null) _server.value = err }
+    }
+
+    fun dismissInvite(from: String) = account.dismissInvite(from)
+
+    fun joinInvite(code: String) {
+        if (code.isBlank()) return
+        joinRoom(code)
+    }
+
+    /** Claim a finished challenge: pays its XP once per period, and only when it is done. */
+    fun claim(c: Challenge): Boolean {
+        val now = System.currentTimeMillis()
+        val key = c.id + "@" + Challenges.periodKey(c.daily, now)
+        if (key in _claimed.value) return false
+        if (!Challenges.done(_history.value, c, now)) return false
+        local.addClaimed(key)
+        _claimed.value = local.claimed()
+        pushProfile(_profile.value.copy(xp = _profile.value.xp + Challenges.reward(c)))
+        syncProfile()
+        return true
+    }
+
+    fun claimedNow(c: Challenge): Boolean =
+        (c.id + "@" + Challenges.periodKey(c.daily, System.currentTimeMillis())) in _claimed.value
+
     fun acceptFriend(uid: String) {
         account.accept(uid) { err -> if (err != null) _server.value = err }
     }
@@ -161,6 +196,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private var code: String? = null
     private var minimized = false
+    private var activityGame: String? = null
+    private var activityRoom: String? = null
+    private var activityLocked: Boolean? = null
     private val recorded = HashSet<String>()
 
     fun setName(v: String) {
@@ -305,6 +343,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 if (r.phase == "result") recordResult(r)
                 // Back in the lobby means the last match is over: each phone clears its own
                 // play log and its own die, so the next match starts on a fresh board.
+                if (r.player(store.uid) != null) {
+                    val locked = r.pass.isNotBlank()
+                    if (activityGame != r.game || activityRoom != r.code || activityLocked != locked) {
+                        activityGame = r.game
+                        activityRoom = r.code
+                        activityLocked = locked
+                        account.setActivity(r.code, r.game, locked)
+                    }
+                }
                 val mine = r.player(store.uid)
                 if (r.phase == "lobby" && mine != null && mine.get("ludo").isNotEmpty()) {
                     store.setMyField(c, "ludo", "")
@@ -372,6 +419,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun leave() {
         val c = code
         if (c != null) store.leave(c)
+        activityGame = null
+        activityRoom = null
+        activityLocked = null
+        account.clearActivity()
         store.unwatch()
         code = null
         minimized = false
@@ -427,6 +478,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setMeta(key: String, value: Any?) {
         val c = code ?: return
         store.setMeta(c, key, value)
+    }
+
+    fun setMetaMap(values: Map<String, Any?>) {
+        val c = code ?: return
+        store.setMetaMany(c, values)
     }
 
     fun setRoomGame(gameId: String) {
@@ -492,6 +548,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (configured) {
             account.goOnline { err -> if (err != null) _server.value = err }
             account.setFriendsSink { list -> _friends.value = list }
+            account.onInvites = { list -> _invites.value = list }
+            _claimed.value = local.claimed()
             account.watchFriends { list -> _friends.value = list }
             account.watchRequests { list -> _requests.value = list }
             syncProfile()

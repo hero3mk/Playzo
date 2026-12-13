@@ -129,6 +129,24 @@ class LocalStore(ctx: Context) {
         sp.edit().putString("recent", arr.toString()).apply()
     }
 
+    /** Challenge claims, keyed by challenge id and period, so a reward is paid once. */
+    fun claimed(): Set<String> {
+        val raw = sp.getString("claimed", null) ?: return emptySet()
+        return try {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { arr.getString(it) }.toSet()
+        } catch (e: Exception) {
+            emptySet()
+        }
+    }
+
+    fun addClaimed(key: String) {
+        val kept = (claimed() + key).toList().takeLast(200)
+        val arr = JSONArray()
+        kept.forEach { arr.put(it) }
+        sp.edit().putString("claimed", arr.toString()).apply()
+    }
+
     fun lastRoom(): String? = sp.getString("lastRoom", null)
 
     fun setLastRoom(code: String?) {

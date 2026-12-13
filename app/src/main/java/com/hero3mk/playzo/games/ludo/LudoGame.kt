@@ -455,7 +455,7 @@ object LudoGame : PlayzoGame {
 
         fun stamp(): Int {
             val mine = logs.getOrNull(mySeat) ?: emptyList()
-            return maxOf(System.currentTimeMillis(), (mine.lastOrNull()?.at ?: 0) + 1)
+            return maxOf(System.currentTimeMillis(), (mine.lastOrNull()?.at ?: 0).toLong() + 1L).toInt()
         }
 
         fun rollNow() {
@@ -508,9 +508,9 @@ object LudoGame : PlayzoGame {
                 val order = LudoLogic.ranking(state.tokens)
                 GameResult(
                     title = players.getOrNull(state.winner)?.name ?: (if (ar) "خلصت" else "Finished"),
-                    detail = order.joinToString("  ·  ") { i ->
-                        "${i + 1}. ${players.getOrNull(it)?.name ?: "?"} (${LudoLogic.homeCount(state.tokens[it])}/4)"
-                    },
+                    detail = order.mapIndexed { i, seat ->
+                        "${i + 1}. ${players.getOrNull(seat)?.name ?: "?"} (${LudoLogic.homeCount(state.tokens[seat])}/4)"
+                    }.joinToString("  ·  "),
                     accent = COLOURS[state.winner.coerceIn(0, 3)],
                     canRematch = room.host == myUid,
                     onRematch = vm::backToLobby,
@@ -596,7 +596,7 @@ object LudoGame : PlayzoGame {
             tumbling = false
         }
 
-        fun stamp(): Int = maxOf(System.currentTimeMillis(), (log.lastOrNull()?.at ?: 0) + 1)
+        fun stamp(): Int = maxOf(System.currentTimeMillis(), (log.lastOrNull()?.at ?: 0).toLong() + 1L).toInt()
 
         fun play(token: Int) {
             if (roll !in 1..6 || tumbling) return
@@ -630,9 +630,10 @@ object LudoGame : PlayzoGame {
                 val order = LudoLogic.ranking(state.tokens)
                 GameResult(
                     title = if (ar) "اللاعب ${state.winner + 1} كسب" else "Player ${state.winner + 1} wins",
-                    detail = order.joinToString("  ·  ") { i ->
-                        "${i + 1}. ${if (ar) "لاعب ${it + 1}" else "Player ${it + 1}"} (${LudoLogic.homeCount(state.tokens[it])}/4)"
-                    },
+                    detail = order.mapIndexed { i, seat ->
+                        "${i + 1}. " + (if (ar) "لاعب ${seat + 1}" else "Player ${seat + 1}") +
+                            " (${LudoLogic.homeCount(state.tokens[seat])}/4)"
+                    }.joinToString("  ·  "),
                     accent = COLOURS[state.winner.coerceIn(0, 3)],
                     canRematch = true,
                     onRematch = {

@@ -115,10 +115,12 @@ fun LobbyScreen(
         }
 
         Spacer(Modifier.height(26.dp))
-        Text(t.players + "  " + room.players.size + "/4", color = Muted, fontSize = 14.sp)
+        val capacity = GameRegistry.byId(room.game)?.info?.maxPlayers ?: 4
+        val needed = GameRegistry.byId(room.game)?.info?.minPlayers ?: 2
+        Text(t.players + "  " + room.players.size + "/" + capacity, color = Muted, fontSize = 14.sp)
         Spacer(Modifier.height(10.dp))
 
-        for (seat in 0 until 4) {
+        for (seat in 0 until capacity) {
             val p = room.players.firstOrNull { it.seat == seat }
             Box(
                 modifier = Modifier
@@ -285,7 +287,7 @@ fun LobbyScreen(
 
         Spacer(Modifier.height(16.dp))
         if (isHost) {
-            val canStart = othersReady && room.players.size >= 2
+            val canStart = othersReady && room.players.size >= needed
             Button(
                 onClick = { if (canStart && !counting) onCountdown() },
                 modifier = Modifier.fillMaxWidth().height(54.dp),
@@ -295,7 +297,8 @@ fun LobbyScreen(
                 )
             ) {
                 Text(
-                    if (!canStart) (if (lang == "ar") "استنى الكل يجهز" else "Waiting for everyone")
+                    if (!canStart && room.players.size < needed) (if (lang == "ar") "محتاج $needed لاعبين" else "Needs $needed players")
+                    else if (!canStart) (if (lang == "ar") "استنى الكل يجهز" else "Waiting for everyone")
                     else t.start,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold

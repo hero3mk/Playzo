@@ -13,7 +13,30 @@ data class Friend(
     val name: String,
     val pid: String,
     val online: Boolean,
-    val since: Long
+    val since: Long,
+    /** What they are playing right now, straight from their presence. */
+    val game: String = "",
+    val room: String = "",
+    val locked: Boolean = false,
+    val xp: Int = 0,
+    val wins: Int = 0,
+    val matches: Int = 0,
+    val points: Int = 0,
+    val avatar: Int = 0,
+    val color: Int = 0,
+    val frame: Int = 0,
+    val banner: Int = 0,
+    /** Wins per game id, for the per-game boards. */
+    val perGame: Map<String, Int> = emptyMap()
+)
+
+/** An invite into a friend's room. It arrives in the same mailbox as friend requests. */
+data class Invite(
+    val from: String,
+    val name: String,
+    val code: String,
+    val game: String,
+    val at: Long
 )
 
 data class FriendRequest(
@@ -57,6 +80,47 @@ class AccountStore(private val rooms: RoomStore) {
                 if (t.isSuccessful) onDone(null) else onDone(describe("presence", t.exception))
             }
         }
+    }
+
+    /** Tell friends what room I am in, so they can see it and join. */
+    fun setActivity(room: String, game: String, locked: Boolean) {
+        val u = uid ?: return
+        val p = ref("presence/$u") ?: return
+        val data = mapOf(
+            "online" to true,
+            "room" to room,
+            "game" to game,
+            "locked" to locked,
+            "ts" to ServerValue.TIMESTAMP
+        )
+        p.updateChildren(data)
+    }
+
+    fun clearActivity() {
+        val u = uid ?: return
+        val p = ref("presence/$u") ?: return
+        p.updateChildren(mapOf("room" to "", "game" to "", "locked" to false))
+    }
+
+    /** An invite rides in the friend-request mailbox, marked so it is never read as a request. */
+    fun sendInvite(targetUid: String, code: String, game: String, onDone: (String?) -> Unit) {
+        val me = uid ?: return onDone("auth")
+        if (targetUid == me) return onDone("self")
+        val data = mapOf(
+            "at" to ServerValue.TIMESTAMP,
+            "from" to me,
+            "kind" to "invite",
+            "code" to code,
+            "game" to game
+        )
+        ref("requests/$targetUid/$me")?.setValue(data)?.addOnCompleteListener { t ->
+            if (t.isSuccessful) onDone(null) else onDone(describe("invite", t.exception))
+        }
+    }
+
+    fun dismissInvite(from: String) {
+        val me = uid ?: return
+        ref("requests/$me/$from")?.removeValue()
     }
 
     private fun describe(step: String, t: Throwable?): String {
@@ -252,9 +316,23 @@ class AccountStore(private val rooms: RoomStore) {
         val pl = object : ValueEventListener {
             override fun onDataChange(s: DataSnapshot) {
                 val f = friendMap[other] ?: return
+                val games = HashMap<String, Int>()
+                s.child("perGame").children.forEach { g ->
+                    val id = g.key
+                    if (id != null) games[id] = g.child("wins").getValue(Long::class.java)?.toInt() ?: 0
+                }
                 friendMap[other] = f.copy(
                     name = s.child("username").getValue(String::class.java) ?: f.name,
-                    pid = s.child("pid").getValue(String::class.java) ?: f.pid
+                    pid = s.child("pid").getValue(String::class.java) ?: f.pid,
+                    xp = s.child("xp").getValue(Long::class.java)?.toInt() ?: f.xp,
+                    wins = s.child("wins").getValue(Long::class.java)?.toInt() ?: f.wins,
+                    matches = s.child("matches").getValue(Long::class.java)?.toInt() ?: f.matches,
+                    points = s.child("points").getValue(Long::class.java)?.toInt() ?: f.points,
+                    avatar = s.child("avatar").getValue(Long::class.java)?.toInt() ?: f.avatar,
+                    color = s.child("color").getValue(Long::class.java)?.toInt() ?: f.color,
+                    frame = s.child("frame").getValue(Long::class.java)?.toInt() ?: f.frame,
+                    banner = s.child("banner").getValue(Long::class.java)?.toInt() ?: f.banner,
+                    perGame = games
                 )
                 pushFriend()
             }
@@ -267,7 +345,12 @@ class AccountStore(private val rooms: RoomStore) {
         val xl = object : ValueEventListener {
             override fun onDataChange(s: DataSnapshot) {
                 val f = friendMap[other] ?: return
-                friendMap[other] = f.copy(online = s.child("online").getValue(Boolean::class.java) ?: false)
+                friendMap[other] = f.copy(
+                    online = s.child("online").getValue(Boolean::class.java) ?: false,
+                    game = s.child("game").getValue(String::class.java) ?: "",
+                    room = s.child("room").getValue(String::class.java) ?: "",
+                    locked = s.child("locked").getValue(Boolean::class.java) ?: false
+                )
                 pushFriend()
             }
 
@@ -278,6 +361,7 @@ class AccountStore(private val rooms: RoomStore) {
     }
 
     private var onFriends: ((List<Friend>) -> Unit)? = null
+    var onInvites: ((List<Invite>) -> Unit)? = null
 
     private fun pushFriend() {
         onFriends?.invoke(friendMap.values.sortedBy { it.name.lowercase() })
@@ -299,10 +383,26 @@ class AccountStore(private val rooms: RoomStore) {
         requestsListener?.let { r.removeEventListener(it) }
         val l = object : ValueEventListener {
             override fun onDataChange(s: DataSnapshot) {
+                val invites = ArrayList<Invite>()
                 val items = s.children.mapNotNull { c ->
                     val from = c.key ?: return@mapNotNull null
-                    FriendRequest(from, "", "", c.child("at").getValue(Long::class.java) ?: 0L)
+                    val at = c.child("at").getValue(Long::class.java) ?: 0L
+                    if (c.child("kind").getValue(String::class.java) == "invite") {
+                        invites.add(
+                            Invite(
+                                from,
+                                "",
+                                c.child("code").getValue(String::class.java) ?: "",
+                                c.child("game").getValue(String::class.java) ?: "",
+                                at
+                            )
+                        )
+                        null
+                    } else {
+                        FriendRequest(from, "", "", at)
+                    }
                 }
+                onInvites?.invoke(invites.sortedByDescending { it.at })
                 if (items.isEmpty()) {
                     onList(emptyList())
                     return

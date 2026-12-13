@@ -371,6 +371,23 @@ fun ProfileScreen(
             Spacer(Modifier.width(9.dp))
             StatTile(t.xpLabel, "${profile.xp}", Gold, Modifier.weight(1f))
         }
+        Spacer(Modifier.height(9.dp))
+        val streak = com.hero3mk.playzo.Challenges.streak(history)
+        Row(Modifier.fillMaxWidth()) {
+            StatTile(
+                if (lang == "ar") "ستريك" else "Streak",
+                "${streak.first}",
+                if (streak.first > 0) Cyan else Ink,
+                Modifier.weight(1f)
+            )
+            Spacer(Modifier.width(9.dp))
+            StatTile(
+                if (lang == "ar") "أحسن ستريك" else "Best streak",
+                "${streak.second}",
+                NeonPurple,
+                Modifier.weight(1f)
+            )
+        }
 
         Spacer(Modifier.height(22.dp))
         SectionHeader(if (lang == "ar") "الإنجازات" else "Achievements", accent = Gold)

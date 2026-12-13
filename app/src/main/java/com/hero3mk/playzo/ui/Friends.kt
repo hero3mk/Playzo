@@ -58,13 +58,15 @@ fun FriendsScreen(
     onAccept: (String) -> Unit,
     onDecline: (String) -> Unit,
     onRemove: (String) -> Unit,
-    onBlock: (String) -> Unit
+    onBlock: (String) -> Unit,
+    onInvite: (String) -> Unit
 ) {
     val clip = LocalClipboardManager.current
     var copied by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var open by remember { mutableStateOf<Friend?>(null) }
 
     Column(
         Modifier
@@ -184,6 +186,8 @@ fun FriendsScreen(
                 Row(
                     Modifier
                         .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { open = f }
                         .padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -204,18 +208,32 @@ fun FriendsScreen(
                             color = Ink,
                             fontWeight = FontWeight.Bold
                         )
-                        Text(
-                            (if (f.online) t.onlineNow else t.offlineNow) + "  ·  " + f.pid,
-                            style = Type.caption,
-                            color = if (f.online) Mint else Muted
-                        )
+                        val line = when {
+                            f.room.isNotBlank() && f.game.isNotBlank() ->
+                                (if (t.isAr) "بيلعب " else "playing ") + gameName(f.game, t.isAr) + "  ·  " + f.room
+                            f.online -> t.onlineNow + "  ·  " + f.pid
+                            else -> t.offlineNow + "  ·  " + f.pid
+                        }
+                        Text(line, style = Type.caption, color = if (f.online) Mint else Muted)
                     }
-                    TextButton(onClick = { onRemove(f.uid) }) {
-                        Text(t.removeFriend, style = Type.caption, color = Muted)
+                    if (f.room.isNotBlank()) {
+                        Box(
+                            Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(Cyan.copy(alpha = 0.18f))
+                                .clickable { onInvite(f.uid) }
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                        ) {
+                            Text(
+                                if (t.isAr) "اعزمه" else "Invite",
+                                style = Type.caption,
+                                color = Cyan,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Spacer(Modifier.width(6.dp))
                     }
-                    TextButton(onClick = { onBlock(f.uid) }) {
-                        Text(t.blockUser, style = Type.caption, color = Color(0xFFFF6B8A))
-                    }
+                    Text("›", color = Muted, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 }
                 FadeDivider()
             }
@@ -245,4 +263,91 @@ fun FriendsScreen(
         Spacer(Modifier.height(20.dp))
         Box(Modifier.fillMaxWidth())
     }
+
+    val shown = open
+    if (shown != null) {
+        val ar = t.isAr
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { open = null },
+            confirmButton = {
+                TextButton(onClick = { open = null }) { Text(t.back, color = Cyan) }
+            },
+            title = { Text(shown.name.ifBlank { "?" }, color = Ink) },
+            text = {
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        NameAvatar(shown.name.ifBlank { "?" }, 46.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Pill(shown.pid, accent = Cyan)
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                (if (shown.online) t.onlineNow else t.offlineNow) +
+                                    (if (shown.room.isNotBlank()) "  ·  " + gameName(shown.game, ar) + " " + shown.room else ""),
+                                style = Type.caption,
+                                color = if (shown.online) Mint else Muted
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(Modifier.fillMaxWidth()) {
+                        StatTile(t.levelLabel, "${levelFor(shown.xp)}", Ink, Modifier.weight(1f))
+                        Spacer(Modifier.width(8.dp))
+                        StatTile(t.matchesLabel, "${shown.matches}", Ink, Modifier.weight(1f))
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.fillMaxWidth()) {
+                        StatTile(t.winsLabel, "${shown.wins}", Mint, Modifier.weight(1f))
+                        Spacer(Modifier.width(8.dp))
+                        StatTile(t.pointsLabel, "${shown.points}", NeonPurple, Modifier.weight(1f))
+                    }
+                    if (shown.perGame.isNotEmpty()) {
+                        Spacer(Modifier.height(12.dp))
+                        SectionHeader(t.perGameTitle, accent = NeonPurple)
+                        Spacer(Modifier.height(6.dp))
+                        shown.perGame.entries.sortedByDescending { it.value }.take(6).forEach { (id, wins) ->
+                            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                                Text(gameName(id, ar), style = Type.body, color = Ink, modifier = Modifier.weight(1f))
+                                Text("$wins", style = Type.caption, color = Mint)
+                            }
+                        }
+                    }
+                    if (shown.room.isNotBlank()) {
+                        Spacer(Modifier.height(12.dp))
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(50))
+                                .background(Cyan.copy(alpha = 0.18f))
+                                .clickable { onInvite(shown.uid); open = null }
+                                .padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                if (ar) "اعزمه للروم بتاعتك" else "Invite to my room",
+                                style = Type.body,
+                                color = Cyan,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { onRemove(shown.uid); open = null }) {
+                            Text(t.removeFriend, style = Type.caption, color = Muted)
+                        }
+                        TextButton(onClick = { onBlock(shown.uid); open = null }) {
+                            Text(t.blockUser, style = Type.caption, color = Color(0xFFFF6B8A))
+                        }
+                    }
+                }
+            }
+        )
+    }
+}
+
+/** A game's name in the player's language, or its id when the game is gone. */
+private fun gameName(id: String, ar: Boolean): String {
+    val g = com.hero3mk.playzo.games.GameRegistry.byId(id) ?: return id
+    return if (ar) g.info.nameAr else g.info.nameEn
 }

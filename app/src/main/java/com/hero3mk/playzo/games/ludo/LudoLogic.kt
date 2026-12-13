@@ -74,7 +74,7 @@ object LudoLogic {
 
     fun cellFor(colour: Int, pos: Int, tokenIndex: Int): Pair<Int, Int>? = when {
         pos == BASE -> yardCells(colour).getOrNull(tokenIndex)
-        pos in 0..51 -> TRACK_CELLS[absolute(colour, pos) ?: return null]
+        pos in 0..51 -> absolute(colour, pos)?.let { TRACK_CELLS[it] }
         pos in 52..56 -> HOME_COLUMNS[colour].getOrNull(pos - 52)
         pos == HOME -> HOME_CELLS.getOrNull(colour)
         else -> null

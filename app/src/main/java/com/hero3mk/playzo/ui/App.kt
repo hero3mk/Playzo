@@ -76,12 +76,15 @@ fun PlayzoApp(vm: AppViewModel) {
     val friends by vm.friends.collectAsState()
     val requests by vm.requests.collectAsState()
     val server by vm.server.collectAsState()
+    val invites by vm.invites.collectAsState()
+    val claimed by vm.claimed.collectAsState()
     val error by vm.error.collectAsState()
     val busy by vm.busy.collectAsState()
     val detail by vm.detail.collectAsState()
     val t = txt(lang)
     val dir = if (lang == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr
     var solo by rememberSaveable { mutableStateOf<String?>(null) }
+    var ranks by rememberSaveable { mutableStateOf(false) }
     var splash by rememberSaveable { mutableStateOf(true) }
 
     if (splash) {
@@ -94,11 +97,12 @@ fun PlayzoApp(vm: AppViewModel) {
         Screen.Game -> "game"
         else -> null
     }
-    val route = tab.name + "|" + (gameId ?: "") + "|" + (overlay ?: "") + "|" + (solo ?: "")
+    val route = tab.name + "|" + (gameId ?: "") + "|" + (overlay ?: "") + "|" + (solo ?: "") + "|" + (if (ranks) "ranks" else "")
 
-    BackHandler(enabled = solo != null || overlay != null || gameId != null || tab != Tab.Home) {
+    BackHandler(enabled = solo != null || ranks || overlay != null || gameId != null || tab != Tab.Home) {
         when {
             solo != null -> solo = null
+            ranks -> ranks = false
             overlay != null -> vm.minimize()
             gameId != null -> vm.closeGame()
             tab != Tab.Home -> vm.setTab(Tab.Home)
@@ -149,7 +153,9 @@ fun PlayzoApp(vm: AppViewModel) {
                 val kGame = parts.getOrNull(1)?.ifBlank { null }
                 val kOverlay = parts.getOrNull(2)?.ifBlank { null }
                 val kSolo = parts.getOrNull(3)?.ifBlank { null }
+                val kRanks = parts.getOrNull(4)?.ifBlank { null } == "ranks"
                 when {
+                    kRanks -> RanksScreen(t, profile, friends, onBack = { ranks = false })
                     kSolo != null -> {
                         val g = GameRegistry.byId(kSolo)
                         if (g == null) Busy() else g.Solo(t) { solo = null }
@@ -202,7 +208,8 @@ fun PlayzoApp(vm: AppViewModel) {
                         onAccept = vm::acceptFriend,
                         onDecline = vm::declineFriend,
                         onRemove = vm::removeFriend,
-                        onBlock = vm::blockFriend
+                        onBlock = vm::blockFriend,
+                        onInvite = vm::sendInvite
                     )
                     kTab == Tab.Profile -> ProfileScreen(
                         t = t,
@@ -237,13 +244,55 @@ fun PlayzoApp(vm: AppViewModel) {
                         onClearError = vm::clearError,
                         onProfile = { vm.setTab(Tab.Profile) },
                         onOpenGame = vm::openGame,
-                        onResumeRoom = vm::restoreRoomView
+                        onResumeRoom = vm::restoreRoomView,
+                        friends = friends,
+                        isClaimed = { vm.claimedNow(it) },
+                        onClaim = { vm.claim(it) },
+                        onJoinFriend = { vm.joinInvite(it.room) },
+                        onRanks = { ranks = true }
                     )
                 }
             }
             if (barVisible) {
                 Box(Modifier.align(Alignment.BottomCenter)) {
                     PlayzoBottomBar(tab, t, requests.size) { vm.setTab(it) }
+                }
+            }
+            if (invites.isNotEmpty()) {
+                val inv = invites.first()
+                Box(Modifier.align(Alignment.TopCenter).padding(top = 54.dp, start = 16.dp, end = 16.dp)) {
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(Cyan.copy(alpha = 0.16f))
+                            .border(1.dp, Cyan.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
+                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    if (lang == "ar") "عزومة في روم " + inv.code else "Invite to room " + inv.code,
+                                    style = Type.caption,
+                                    color = Ink,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    if (lang == "ar") "من " + (inv.name.ifBlank { inv.from.take(6) }) else "from " + (inv.name.ifBlank { inv.from.take(6) }),
+                                    style = Type.caption,
+                                    color = Muted
+                                )
+                            }
+                            TextButton(onClick = { vm.dismissInvite(inv.from) }) {
+                                Text(if (lang == "ar") "بعدين" else "Later", style = Type.caption, color = Muted)
+                            }
+                            TextButton(onClick = {
+                                vm.dismissInvite(inv.from)
+                                vm.joinInvite(inv.code)
+                            }) {
+                                Text(if (lang == "ar") "ادخل" else "Join", style = Type.caption, color = Cyan, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
                 }
             }
             banner?.let { msg ->
