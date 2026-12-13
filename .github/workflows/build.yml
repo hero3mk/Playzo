@@ -35,7 +35,7 @@ jobs:
           echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
       - name: Unit tests
-        run: gradle testDebugUnitTest --no-daemon --stacktrace || true
+        run: gradle testDebugUnitTest --no-daemon --stacktrace
 
       - name: Build APK
         env:

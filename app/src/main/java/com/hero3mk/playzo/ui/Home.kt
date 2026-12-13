@@ -39,6 +39,7 @@ fun HomeScreen(
     onName: (String) -> Unit,
     onCreate: () -> Unit,
     onJoin: (String) -> Unit,
+    onSolo: () -> Unit,
     onLang: (String) -> Unit,
     onClearError: () -> Unit
 ) {
@@ -114,7 +115,17 @@ fun HomeScreen(
             Text(t.offline, color = Gold, fontSize = 13.sp)
         }
 
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(22.dp))
+        OutlinedButton(
+            onClick = onSolo,
+            modifier = Modifier.fillMaxWidth().height(48.dp)
+        ) {
+            Text(t.practice)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(t.practiceNote, color = Muted, fontSize = 12.sp)
+
+        Spacer(Modifier.height(24.dp))
         Text(t.soon, color = Muted, fontSize = 13.sp)
         Spacer(Modifier.height(10.dp))
         TextButton(onClick = { onLang(if (lang == "ar") "en" else "ar") }) {

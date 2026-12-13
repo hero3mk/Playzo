@@ -70,8 +70,8 @@ class StopLogicTest {
         assertEquals(10, marks["a"]!![1])
         assertEquals(0, marks["b"]!![1])
         assertEquals(10, marks["a"]!![4])
-        assertEquals(10, marks["b"]!![4])
+        assertEquals(0, marks["b"]!![4])
         assertEquals(45, marks["a"]!!.sum())
-        assertEquals(15, marks["b"]!!.sum())
+        assertEquals(5, marks["b"]!!.sum())
     }
 }

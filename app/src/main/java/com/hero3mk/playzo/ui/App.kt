@@ -8,6 +8,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -38,9 +41,14 @@ fun PlayzoApp(vm: AppViewModel) {
     val busy by vm.busy.collectAsState()
     val t = txt(lang)
     val dir = if (lang == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr
+    var solo by remember { mutableStateOf(false) }
 
     CompositionLocalProvider(LocalLayoutDirection provides dir) {
         Box(Modifier.fillMaxSize().background(Bg)) {
+            if (solo) {
+                SoloScreen(t) { solo = false }
+                return@Box
+            }
             when (screen) {
                 Screen.Home -> HomeScreen(
                     t = t,
@@ -52,6 +60,7 @@ fun PlayzoApp(vm: AppViewModel) {
                     onName = vm::setName,
                     onCreate = vm::createRoom,
                     onJoin = vm::joinRoom,
+                    onSolo = { solo = true },
                     onLang = vm::setLang,
                     onClearError = vm::clearError
                 )
