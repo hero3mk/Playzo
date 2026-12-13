@@ -114,6 +114,7 @@ fun TiltCard(
                 indication = ripple,
                 onClick = {
                     haptic()
+                    com.hero3mk.playzo.Sound.tap()
                     onClick()
                 }
             )

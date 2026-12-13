@@ -13,6 +13,12 @@ object Prefs {
         sp(ctx).edit().putString("name", value).apply()
     }
 
+    fun sound(ctx: Context): Boolean = sp(ctx).getBoolean("sound", true)
+
+    fun setSound(ctx: Context, value: Boolean) {
+        sp(ctx).edit().putBoolean("sound", value).apply()
+    }
+
     fun lang(ctx: Context): String {
         val saved = sp(ctx).getString("lang", null)
         if (saved == "ar" || saved == "en") return saved

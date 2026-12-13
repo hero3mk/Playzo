@@ -97,9 +97,13 @@ fun GameResult(
     accent: Color,
     canRematch: Boolean,
     onRematch: () -> Unit,
-    onExit: () -> Unit
+    onExit: () -> Unit,
+    won: Boolean = true
 ) {
     val pop = punch(1)
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (won) com.hero3mk.playzo.Sound.win() else com.hero3mk.playzo.Sound.lose()
+    }
     Box(Modifier.fillMaxWidth()) {
         Confetti(Modifier.fillMaxWidth().height(220.dp), trigger = 1)
         Column(Modifier.fillMaxWidth()) {

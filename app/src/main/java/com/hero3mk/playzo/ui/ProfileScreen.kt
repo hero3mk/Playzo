@@ -74,7 +74,9 @@ fun ProfileScreen(
     onUsername: (String) -> String?,
     onAvatar: (Int) -> Unit,
     onColor: (Int) -> Unit,
-    onFrame: (Int) -> Unit
+    onFrame: (Int) -> Unit,
+    soundOn: Boolean,
+    onSound: (Boolean) -> Unit
 ) {
     var draft by remember(profile.username) { mutableStateOf(profile.username) }
     var problem by remember { mutableStateOf<String?>(null) }
@@ -249,6 +251,39 @@ fun ProfileScreen(
                 ) {
                     PlayerAvatar(profile.copy(frame = f), 42.dp)
                 }
+            }
+        }
+
+        Spacer(Modifier.height(18.dp))
+        SectionHeader(if (t.isAr) "الصوت" else "SOUND", accent = Cyan)
+        Spacer(Modifier.height(8.dp))
+        GlassCard(Modifier.fillMaxWidth()) {
+            Row(
+                Modifier.fillMaxWidth().padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        if (t.isAr) "أصوات اللعب" else "Game sounds",
+                        style = Type.body,
+                        color = Ink
+                    )
+                    Text(
+                        if (t.isAr) "تكات، كوتشينة، زهر، فوز وخسارة" else "Taps, cards, dice, win and lose",
+                        style = Type.caption,
+                        color = Muted
+                    )
+                }
+                androidx.compose.material3.Switch(
+                    checked = soundOn,
+                    onCheckedChange = onSound,
+                    colors = androidx.compose.material3.SwitchDefaults.colors(
+                        checkedThumbColor = Bg,
+                        checkedTrackColor = Cyan,
+                        uncheckedThumbColor = Muted,
+                        uncheckedTrackColor = CardBg
+                    )
+                )
             }
         }
 

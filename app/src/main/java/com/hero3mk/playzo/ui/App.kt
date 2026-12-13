@@ -176,7 +176,9 @@ fun PlayzoApp(vm: AppViewModel) {
                         onUsername = vm::setUsername,
                         onAvatar = vm::setAvatar,
                         onColor = vm::setColor,
-                        onFrame = vm::setFrame
+                        onFrame = vm::setFrame,
+                        soundOn = vm.soundOn(),
+                        onSound = { vm.toggleSound(it) }
                     )
                     else -> HomeScreen(
                         t = t,

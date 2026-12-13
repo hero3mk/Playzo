@@ -46,7 +46,9 @@ import kotlin.random.Random
  */
 @Composable
 fun SplashScreen(onDone: () -> Unit) {
-    val markScale = remember { Animatable(0.86f) }
+    val markScale = remember { Animatable(0.78f) }
+    val ring = remember { Animatable(0f) }
+    val sweep = remember { Animatable(0f) }
     val markAlpha = remember { Animatable(0f) }
     val glow = remember { Animatable(0f) }
     val word = remember { Animatable(0f) }
@@ -80,8 +82,11 @@ fun SplashScreen(onDone: () -> Unit) {
 
     LaunchedEffect(Unit) {
         coroutineScope {
-            launch { markAlpha.animateTo(1f, tween(260)) }
-            launch { markScale.animateTo(1f, spring(dampingRatio = 0.48f, stiffness = 260f)) }
+            // The portal: a ring opens outward while the sweep turns behind the mark.
+            launch { ring.animateTo(1f, tween(900)) }
+            launch { sweep.animateTo(1f, tween(1200)) }
+            launch { markAlpha.animateTo(1f, tween(240)) }
+            launch { markScale.animateTo(1f, spring(dampingRatio = 0.40f, stiffness = 240f)) }
             launch {
                 delay(60)
                 glow.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = 130f))
@@ -127,6 +132,40 @@ fun SplashScreen(onDone: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(contentAlignment = Alignment.Center) {
+                // The portal opening: an expanding ring, and a slow sweep behind it.
+                Canvas(Modifier.size(320.dp)) {
+                    val p = ring.value
+                    val r = size.minDimension * (0.16f + 0.36f * p)
+                    drawCircle(
+                        color = NeonPurple.copy(alpha = (1f - p) * 0.55f),
+                        radius = r,
+                        center = Offset(size.width / 2f, size.height / 2f),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3f + 6f * (1f - p))
+                    )
+                    drawCircle(
+                        color = Cyan.copy(alpha = (1f - p) * 0.25f),
+                        radius = r * 0.72f,
+                        center = Offset(size.width / 2f, size.height / 2f),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f)
+                    )
+                }
+                Box(
+                    Modifier
+                        .size(230.dp)
+                        .graphicsLayer { rotationZ = sweep.value * 200f; alpha = sweep.value * 0.5f }
+                        .clip(CircleShape)
+                        .background(
+                            Brush.sweepGradient(
+                                listOf(
+                                    Color.Transparent,
+                                    NeonPurple.copy(alpha = 0.55f),
+                                    Color.Transparent,
+                                    Cyan.copy(alpha = 0.35f),
+                                    Color.Transparent
+                                )
+                            )
+                        )
+                )
                 // The portal blooming behind the mark.
                 Box(
                     Modifier

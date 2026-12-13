@@ -169,6 +169,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun toggleSound(on: Boolean) = Sound.setMuted(getApplication(), on)
+
+    fun soundOn(): Boolean = !Sound.muted
+
     fun setLang(v: String) {
         _lang.value = v
         Prefs.setLang(getApplication(), v)
@@ -422,6 +426,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         Words.load(app.applicationContext)
+        Sound.init(app.applicationContext)
         // The profile is the identity now; the old free-text name seeds it once.
         val saved = local.profile()
         if (saved.username.isBlank() && Prefs.name(app).isNotBlank()) {
