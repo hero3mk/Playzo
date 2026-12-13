@@ -926,6 +926,36 @@ object LudoGame : PlayzoGame {
                     style = "tokens"
                 )
             } else {
+                // Before the first roll: "Your Board", the board already in this player's own
+                // layout, so nobody has to work out which colour is theirs once it starts.
+                if (state.moves == 0) {
+                    val mine = COLOURS[mySeat.coerceIn(0, 3)]
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Box(
+                            Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(mine.a(0.22f))
+                                .border(1.5.dp, mine, RoundedCornerShape(50))
+                                .padding(horizontal = 22.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                if (ar) "بوردتك" else "Your Board",
+                                style = Type.hero,
+                                color = Ink
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        if (ar) "انت تحت على الشمال، وكل واحد شايف نفسه مكانك. ارمي الزهر تبدأ."
+                        else "You are bottom left, and everyone sees themselves there. Roll to start.",
+                        style = Type.caption,
+                        color = Muted,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                    Spacer(Modifier.height(10.dp))
+                }
                 Box(Modifier.fillMaxWidth()) {
                     Board(
                         state = state,
@@ -1089,6 +1119,16 @@ object LudoGame : PlayzoGame {
                     }
                 }
                 Spacer(Modifier.height(10.dp))
+                if (state.moves == 0) {
+                    Text(
+                        if (ar) "بوردتك · انت تحت على الشمال" else "Your Board · you are bottom left",
+                        style = Type.hero,
+                        color = Ink,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                    Spacer(Modifier.height(8.dp))
+                }
                 // Practice carries the same headers as a room, so the board never looks like a
                 // different game: each yard's corner says who is playing it, and the seat to
                 // move is lit. The names are made here because there is no room to read them.
