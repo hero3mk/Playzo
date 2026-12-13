@@ -39,6 +39,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.material3.Text
 
 internal fun errorText(t: Txt, code: String?): String? = when (code) {
     null -> null
