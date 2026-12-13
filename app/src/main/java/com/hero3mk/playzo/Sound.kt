@@ -48,17 +48,17 @@ object Sound {
         Prefs.setSound(ctx, value)
     }
 
-    fun play(name: String, volume: Float = 0.7f) {
+    fun play(name: String, volume: Float = 0.95f) {
         if (muted) return
         val p = pool ?: return
         val id = ids[name] ?: return
         runCatching { p.play(id, volume, volume, 1, 0, 1f) }
     }
 
-    fun tap() = play("tap", 0.5f)
-    fun flip() = play("flip", 0.6f)
-    fun dice() = play("dice", 0.6f)
-    fun join() = play("join", 0.5f)
-    fun win() = play("win", 0.8f)
-    fun lose() = play("lose", 0.7f)
+    fun tap() = play("tap", 0.9f)
+    fun flip() = play("flip", 0.9f)
+    fun dice() = play("dice", 0.95f)
+    fun join() = play("join", 0.9f)
+    fun win() = play("win", 1f)
+    fun lose() = play("lose", 0.95f)
 }

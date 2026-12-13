@@ -229,7 +229,7 @@ object LudoGame : PlayzoGame {
             drawRoundRect(BOARD_BG, Offset.Zero, Size(size.width, size.height), CornerRadius(cell * 0.5f))
 
             // Yards: a light tint of the colour, a coloured border, four sockets in a centred 2x2.
-            for (c in 0 until count) {
+            for (c in 0 until 4) {
                 val ox = if (c == 0 || c == 3) 0 else 9
                 val oy = if (c == 0 || c == 1) 0 else 9
                 val pad = cell * 0.14f
@@ -268,7 +268,7 @@ object LudoGame : PlayzoGame {
             }
 
             // Start cells: the player's colour, with an arrow the way they travel.
-            for (c in 0 until count) {
+            for (c in 0 until 4) {
                 val pos = LudoLogic.TRACK_CELLS[LudoLogic.STARTS[c]]
                 drawRect(COLOURS[c], topLeft(pos), box())
                 drawRect(CELL_LINE, topLeft(pos), box(), style = Stroke(width = line))
@@ -289,7 +289,7 @@ object LudoGame : PlayzoGame {
             }
 
             // Home columns: exactly five coloured cells on the inner edge of each arm.
-            for (c in 0 until count) {
+            for (c in 0 until 4) {
                 LudoLogic.HOME_COLUMNS[c].forEach { hc ->
                     drawRect(COLOURS[c], topLeft(hc), box())
                     drawRect(CELL_LINE, topLeft(hc), box(), style = Stroke(width = line))
@@ -313,7 +313,7 @@ object LudoGame : PlayzoGame {
                     lineTo(mid.x, mid.y)
                     close()
                 }
-                drawPath(tri, if (owner < count) COLOURS[owner] else CELL_FACE)
+                drawPath(tri, COLOURS[owner])
             }
             drawRect(CELL_LINE, origin, Size(3 * cell, 3 * cell), style = Stroke(width = line))
 
