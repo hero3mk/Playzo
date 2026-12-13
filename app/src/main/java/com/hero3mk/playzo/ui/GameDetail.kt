@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.sp
 import com.hero3mk.playzo.GameStat
 import com.hero3mk.playzo.Txt
 import com.hero3mk.playzo.games.GameInfo
-import com.hero3mk.playzo.winRate
 
 /** One game's own screen: what it is, who it is for, your record, and the ways in. */
 @Composable

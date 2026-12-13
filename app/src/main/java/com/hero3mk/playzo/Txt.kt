@@ -207,7 +207,7 @@ val AR = Txt(
     openRoom = "افتح روم",
     profileNote = "حسابك محفوظ على التليفون، ومتزامن مع السيرفر لما الأونلاين يتفعّل.",
     gamesWord = "ألعاب",
-    winOfTmpl = "%1$d من %2$d",
+    winOfTmpl = "%1\$d من %2\$d",
     placeTmpl = "المركز %d"
 )
 
@@ -312,7 +312,7 @@ val EN = Txt(
     openRoom = "Open a room",
     profileNote = "Your profile is saved on the phone and syncs when online accounts land.",
     gamesWord = "games",
-    winOfTmpl = "%1$d of %2$d",
+    winOfTmpl = "%1\$d of %2\$d",
     placeTmpl = "Place %d"
 )
 
