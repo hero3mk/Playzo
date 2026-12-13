@@ -105,7 +105,7 @@ fun GameShell(
                             indication = null
                         ) {
                             showRules = !showRules
-                            Sound.tap()
+                            com.hero3mk.playzo.Sound.tap()
                         }
                         .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
