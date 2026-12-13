@@ -18,6 +18,11 @@ import androidx.compose.ui.unit.sp
 import com.hero3mk.playzo.AVATAR_COLORS
 import com.hero3mk.playzo.AVATAR_GLYPHS
 import com.hero3mk.playzo.Profile
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * The player's avatar: a preset glyph on their colour, inside their frame.
@@ -44,6 +49,79 @@ fun PlayerAvatar(profile: Profile, size: Dp = 44.dp) {
                 2 -> {
                     drawCircle(color = Cyan, radius = r * 0.95f, style = Stroke(width = r * 0.06f))
                     drawCircle(color = NeonPurple, radius = r * 0.80f, style = Stroke(width = r * 0.05f))
+                }
+                3 -> {
+                    drawArc(
+                        color = Cyan, startAngle = 20f, sweepAngle = 120f, useCenter = false,
+                        topLeft = Offset(r * 0.06f, r * 0.06f),
+                        size = Size(r * 1.88f, r * 1.88f),
+                        style = Stroke(width = r * 0.10f)
+                    )
+                    drawArc(
+                        color = NeonPurple, startAngle = 200f, sweepAngle = 120f, useCenter = false,
+                        topLeft = Offset(r * 0.06f, r * 0.06f),
+                        size = Size(r * 1.88f, r * 1.88f),
+                        style = Stroke(width = r * 0.10f)
+                    )
+                }
+                4 -> {
+                    val path = Path()
+                    for (k in 0..6) {
+                        val a = (-PI.toFloat() / 2f) + k * (2f * PI.toFloat() / 6f)
+                        val x = r + cos(a) * r * 0.94f
+                        val y = r + sin(a) * r * 0.94f
+                        if (k == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                    }
+                    path.close()
+                    drawPath(path, color = Mint, style = Stroke(width = r * 0.08f))
+                }
+                5 -> {
+                    for (k in 0 until 12) {
+                        drawArc(
+                            color = NeonPurple.copy(alpha = 0.9f),
+                            startAngle = k * 30f, sweepAngle = 16f, useCenter = false,
+                            topLeft = Offset(r * 0.05f, r * 0.05f),
+                            size = Size(r * 1.9f, r * 1.9f),
+                            style = Stroke(width = r * 0.09f)
+                        )
+                    }
+                }
+                6 -> {
+                    drawCircle(color = Cyan.copy(alpha = 0.85f), radius = r * 0.96f, style = Stroke(width = r * 0.04f))
+                    drawCircle(color = NeonPurple.copy(alpha = 0.75f), radius = r * 0.86f, style = Stroke(width = r * 0.035f))
+                    drawCircle(color = Rose.copy(alpha = 0.65f), radius = r * 0.76f, style = Stroke(width = r * 0.03f))
+                }
+                7 -> {
+                    // A glow ring: three passes, wider and fainter outward.
+                    drawCircle(color = NeonPurple.copy(alpha = 0.16f), radius = r * 0.94f, style = Stroke(width = r * 0.26f))
+                    drawCircle(color = NeonPurple.copy(alpha = 0.38f), radius = r * 0.94f, style = Stroke(width = r * 0.14f))
+                    drawCircle(color = Color.White.copy(alpha = 0.85f), radius = r * 0.94f, style = Stroke(width = r * 0.045f))
+                }
+                8 -> {
+                    drawCircle(color = Cyan.copy(alpha = 0.35f), radius = r * 0.96f, style = Stroke(width = r * 0.03f))
+                    for (k in 0 until 14) {
+                        val a = k * (2f * PI.toFloat() / 14f)
+                        drawCircle(
+                            color = if (k % 2 == 0) Mint else Color.White,
+                            radius = r * (if (k % 2 == 0) 0.07f else 0.045f),
+                            center = Offset(r + cos(a) * r * 0.94f, r + sin(a) * r * 0.94f)
+                        )
+                    }
+                }
+                9 -> {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            listOf(NeonPurple.copy(alpha = 0.45f), Color.Transparent),
+                            center = Offset(r, r), radius = r
+                        ),
+                        radius = r, center = Offset(r, r)
+                    )
+                    drawArc(
+                        color = NeonPurple, startAngle = 0f, sweepAngle = 300f, useCenter = false,
+                        topLeft = Offset(r * 0.08f, r * 0.08f), size = Size(r * 1.84f, r * 1.84f),
+                        style = Stroke(width = r * 0.09f)
+                    )
+                    drawCircle(color = Cyan, radius = r * 0.06f, center = Offset(r * 1.86f, r))
                 }
                 else -> drawCircle(color = base.copy(alpha = 0.55f), radius = r * 0.98f, style = Stroke(width = r * 0.05f))
             }

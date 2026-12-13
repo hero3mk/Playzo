@@ -99,6 +99,7 @@ class AccountStore(private val rooms: RoomStore) {
                     map["color"] = profile.color
                     map["frame"] = profile.frame
                     map["xp"] = profile.xp
+                    map["banner"] = profile.banner
                     map["matches"] = profile.matches
                     map["wins"] = profile.wins
                     map["points"] = profile.points

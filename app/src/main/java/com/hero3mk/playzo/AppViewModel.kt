@@ -137,6 +137,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setColor(i: Int) = pushProfile(_profile.value.copy(color = i.coerceIn(0, AVATAR_COLORS.size - 1)))
     fun setFrame(i: Int) = pushProfile(_profile.value.copy(frame = i.coerceIn(0, AVATAR_FRAMES - 1)))
 
+    fun setBanner(i: Int) = pushProfile(_profile.value.copy(banner = i.coerceIn(0, com.hero3mk.playzo.ui.BANNER_COUNT - 1)))
+
     // ---- room ----
 
     private val _room = MutableStateFlow<Room?>(null)

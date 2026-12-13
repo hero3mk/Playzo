@@ -50,6 +50,10 @@ import com.hero3mk.playzo.games.GameRegistry
 import com.hero3mk.playzo.levelFor
 import com.hero3mk.playzo.levelProgress
 import com.hero3mk.playzo.xpForLevel
+import com.hero3mk.playzo.frameLocked
+import com.hero3mk.playzo.frameRequirement
+import com.hero3mk.playzo.ui.BANNER_COUNT
+import com.hero3mk.playzo.ui.BannerArt
 
 private fun gameName(id: String, lang: String): String {
     val g = GameRegistry.byId(id) ?: return id
@@ -77,6 +81,7 @@ fun ProfileScreen(
     onAvatar: (Int) -> Unit,
     onColor: (Int) -> Unit,
     onFrame: (Int) -> Unit,
+    onBanner: (Int) -> Unit,
     soundOn: Boolean,
     onSound: (Boolean) -> Unit
 ) {
@@ -94,8 +99,9 @@ fun ProfileScreen(
         Text(t.profileTitle, style = Type.display, color = Ink)
         Spacer(Modifier.height(14.dp))
 
-        // Identity: the avatar sits in its own glow so it reads as the front plane.
-        GlassCard(Modifier.fillMaxWidth()) {
+        // Identity: the chosen banner sits behind the avatar, the avatar on the front plane.
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))) {
+            BannerArt(profile.banner, Modifier.matchParentSize())
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(contentAlignment = Alignment.Center) {
                     Canvas(Modifier.size(84.dp)) {
@@ -233,25 +239,83 @@ fun ProfileScreen(
         Spacer(Modifier.height(14.dp))
         SectionHeader(t.avatarFrameTitle, accent = NeonPurple)
         Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            for (f in 0 until AVATAR_FRAMES) {
-                val on = profile.frame == f
-                Box(
-                    Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(if (on) NeonPurple.copy(alpha = 0.18f) else CardBg.copy(alpha = 0.55f))
-                        .border(
-                            1.dp,
-                            if (on) NeonPurple.copy(alpha = 0.7f) else GlassBorderTop,
-                            RoundedCornerShape(16.dp)
-                        )
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) { onFrame(f) }
-                        .padding(7.dp)
-                ) {
-                    PlayerAvatar(profile.copy(frame = f), 42.dp)
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            for (row in (0 until AVATAR_FRAMES).chunked(5)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    for (f in row) {
+                        val on = profile.frame == f
+                        val locked = frameLocked(f, profile)
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(
+                                Modifier
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(if (on) NeonPurple.copy(alpha = 0.18f) else CardBg.copy(alpha = 0.55f))
+                                    .border(
+                                        1.dp,
+                                        if (on) NeonPurple.copy(alpha = 0.7f) else GlassBorderTop,
+                                        RoundedCornerShape(16.dp)
+                                    )
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null
+                                    ) { if (!locked) onFrame(f) }
+                                    .padding(7.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    PlayerAvatar(profile.copy(frame = f), 42.dp)
+                                    if (locked) {
+                                        Box(
+                                            Modifier
+                                                .clip(RoundedCornerShape(50))
+                                                .background(Bg.copy(alpha = 0.72f))
+                                                .padding(horizontal = 5.dp, vertical = 2.dp)
+                                        ) {
+                                            Text("🔒", fontSize = 9.sp)
+                                        }
+                                    }
+                                }
+                            }
+                            if (locked) {
+                                Text(
+                                    frameRequirement(f, lang == "ar"),
+                                    style = Type.caption,
+                                    color = Muted,
+                                    modifier = Modifier.padding(top = 3.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(18.dp))
+        SectionHeader(if (lang == "ar") "الخلفية" else "BANNER", accent = Cyan)
+        Spacer(Modifier.height(10.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            for (row in (0 until BANNER_COUNT).chunked(4)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    for (b in row) {
+                        val on = profile.banner == b
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .height(56.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .border(
+                                    if (on) 2.dp else 1.dp,
+                                    if (on) Cyan else GlassBorderTop,
+                                    RoundedCornerShape(14.dp)
+                                )
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null
+                                ) { onBanner(b) }
+                        ) {
+                            BannerArt(b, Modifier.fillMaxSize())
+                        }
+                    }
+                    repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }

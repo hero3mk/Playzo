@@ -30,6 +30,7 @@ class LocalStore(ctx: Context) {
                 avatar = o.optInt("avatar", 0),
                 color = o.optInt("color", 0),
                 frame = o.optInt("frame", 0),
+                banner = o.optInt("banner", 0),
                 xp = o.optInt("xp", 0),
                 matches = o.optInt("matches", 0),
                 wins = o.optInt("wins", 0),
@@ -47,6 +48,7 @@ class LocalStore(ctx: Context) {
         o.put("avatar", p.avatar)
         o.put("color", p.color)
         o.put("frame", p.frame)
+        o.put("banner", p.banner)
         o.put("xp", p.xp)
         o.put("matches", p.matches)
         o.put("wins", p.wins)

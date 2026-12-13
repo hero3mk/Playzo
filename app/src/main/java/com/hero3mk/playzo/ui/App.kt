@@ -212,6 +212,7 @@ fun PlayzoApp(vm: AppViewModel) {
                         onAvatar = vm::setAvatar,
                         onColor = vm::setColor,
                         onFrame = vm::setFrame,
+                        onBanner = vm::setBanner,
                         soundOn = vm.soundOn(),
                         onSound = { vm.toggleSound(it) }
                     )

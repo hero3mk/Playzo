@@ -9,6 +9,7 @@ data class Profile(
     val avatar: Int = 0,
     val color: Int = 0,
     val frame: Int = 0,
+    val banner: Int = 0,
     val xp: Int = 0,
     val matches: Int = 0,
     val wins: Int = 0,
@@ -43,8 +44,27 @@ val AVATAR_COLORS = listOf(
     0xFFB8B2D0  // moon grey
 )
 
-/** Frame styles around the avatar: none, thin ring, double ring. */
-val AVATAR_FRAMES = 3
+/** Frame styles around the avatar: plain, rings, arcs, hex, dashed, glow, particles, portal. */
+val AVATAR_FRAMES = 10
+
+/**
+ * A few frames are earned rather than free: they need a badge behind them, so they mean
+ * something when another player sees one.
+ */
+fun frameLocked(frame: Int, p: Profile): Boolean = when (frame) {
+    7 -> !Achievements.done(p, Achievements.all.first { it.id == "level_five" })
+    8 -> !Achievements.done(p, Achievements.all.first { it.id == "ten_wins" })
+    9 -> !Achievements.done(p, Achievements.all.first { it.id == "fifty_matches" })
+    else -> false
+}
+
+/** What a locked frame asks for, in the player's language. */
+fun frameRequirement(frame: Int, ar: Boolean): String = when (frame) {
+    7 -> if (ar) "المستوى ٥" else "Level 5"
+    8 -> if (ar) "١٠ انتصارات" else "10 wins"
+    9 -> if (ar) "٥٠ مباراة" else "50 matches"
+    else -> ""
+}
 
 /**
  * A short, stable player id shown to other people. Derived from the Firebase uid so it is
