@@ -178,10 +178,12 @@ object LudoGame : PlayzoGame {
         val w = h * 0.82f
         val cx = centre.x
         val cy = centre.y
-        val headR = w * 0.31f
-        val headY = cy - h * 0.26f
-        val neck = w * 0.20f
-        val baseHalf = w * 0.47f
+        // A peg: a round head, a narrow neck, a flared skirt that sits on the socket. The
+        // proportions are the reference's family, the shading is ours.
+        val headR = w * 0.335f
+        val headY = cy - h * 0.27f
+        val neck = w * 0.165f
+        val baseHalf = w * 0.50f
         val baseY = cy + h * 0.21f
         val footY = cy + h * 0.40f
         val edge = (h * 0.06f).coerceAtLeast(1.4f)
@@ -234,12 +236,30 @@ object LudoGame : PlayzoGame {
             topLeft = Offset(cx - baseHalf * 0.70f, cy + h * 0.03f),
             size = Size(baseHalf * 0.42f, h * 0.17f)
         )
+        // The head: a dark rim, the colour, a shadowed underside for the gloss, then the
+        // specular dot on the upper left. All flat shapes, no blur.
         drawCircle(PAWN_EDGE, headR + edge * 0.85f, Offset(cx, headY))
         drawCircle(colour, headR, Offset(cx, headY))
+        drawOval(
+            color = lerp(colour, PAWN_EDGE, 0.30f).a(0.55f),
+            topLeft = Offset(cx - headR * 0.86f, headY + headR * 0.30f),
+            size = Size(headR * 1.72f, headR * 0.95f)
+        )
         drawCircle(
-            Color.White.a(0.55f),
+            Color.White.a(0.62f),
             headR * 0.30f,
             Offset(cx - headR * 0.34f, headY - headR * 0.36f)
+        )
+        drawCircle(
+            Color.White.a(0.30f),
+            headR * 0.14f,
+            Offset(cx - headR * 0.02f, headY - headR * 0.56f)
+        )
+        // A lit line along the top of the skirt, so the flare reads at small size.
+        drawOval(
+            color = lerp(colour, Color.White, 0.40f).a(0.55f),
+            topLeft = Offset(cx - baseHalf * 0.86f, baseY - h * 0.015f),
+            size = Size(baseHalf * 1.72f, h * 0.055f)
         )
     }
 
@@ -318,7 +338,9 @@ object LudoGame : PlayzoGame {
                 }
             }
             if (moving) {
-                val longest = hops.values.maxOfOrNull { (it.cells.size - 1) * perCellMs } ?: 0L
+                val longest = hops.values.maxOfOrNull {
+                    (it.cells.size - 1) * (if (it.kind == 1) 330L else perCellMs)
+                } ?: 0L
                 val start = System.currentTimeMillis()
                 while (System.currentTimeMillis() - start < longest + 90L) {
                     tick++
@@ -575,7 +597,10 @@ object LudoGame : PlayzoGame {
                         // Walk the path one cell at a time, the same beat per cell.
                         val elapsed = (System.currentTimeMillis() - hop.start).coerceAtLeast(0L)
                         val legs = hop.cells.size - 1
-                        val legF = (elapsed.toFloat() / perCellMs).coerceIn(0f, legs.toFloat())
+                        // A captured pawn gets a slower beat than a move, so the eye can follow
+                        // it back into its yard instead of seeing it blink there.
+                        val step = if (hop.kind == 1) 330f else perCellMs.toFloat()
+                        val legF = (elapsed / step).coerceIn(0f, legs.toFloat())
                         val leg = legF.toInt().coerceAtMost(legs - 1)
                         val q = (legF - leg).coerceIn(0f, 1f)
                         val a = centreOf(hop.cells[leg])
@@ -589,7 +614,7 @@ object LudoGame : PlayzoGame {
                     }
                     pawn(spot, cell * 0.94f, COLOURS[tk.seat], scale, tk.legal)
                     if (hop != null && hop.kind != 0) {
-                        val total = ((hop.cells.size - 1) * perCellMs).coerceAtLeast(1L)
+                        val total = ((hop.cells.size - 1) * (if (hop.kind == 1) 330L else perCellMs)).coerceAtLeast(1L)
                         val q = ((System.currentTimeMillis() - hop.start).toFloat() / total).coerceIn(0f, 1f)
                         val at = centreOf(hop.to)
                         val r = cell * (0.45f + 0.5f * q)
