@@ -24,7 +24,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val configured: Boolean = store.configured
     val myUid: String? get() = store.uid
     val myPlayerId: String
-        get() = Prefs.pidOverride(app).ifBlank { playerId(store.uid) }
+        get() = Prefs.pidOverride(getApplication()).ifBlank { playerId(store.uid) }
 
     // ---- navigation ----
 
@@ -129,7 +129,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 owner == u -> Unit
                 else -> {
                     val fresh = freshPlayerId()
-                    Prefs.setPidOverride(app, fresh)
+                    Prefs.setPidOverride(getApplication(), fresh)
                     Diag.log("pid: " + pid + " was taken, using " + fresh)
                     syncProfile()
                 }
