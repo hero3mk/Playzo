@@ -13,6 +13,7 @@ import com.hero3mk.playzo.games.hangman.HangmanGame
 import com.hero3mk.playzo.games.draw.GuessDrawingGame
 import com.hero3mk.playzo.games.memory.MemoryGame
 import com.hero3mk.playzo.games.scramble.ScrambleGame
+import com.hero3mk.playzo.games.trivia.TriviaGame
 import com.hero3mk.playzo.games.wyr.WyrGame
 import com.hero3mk.playzo.ui.Cyan
 
@@ -60,7 +61,8 @@ object GameRegistry {
         MemoryGame,
         ScrambleGame,
         WyrGame,
-        GuessDrawingGame
+        GuessDrawingGame,
+        TriviaGame
     )
 
     fun ready(): List<PlayzoGame> = games.filter { it.info.ready }
