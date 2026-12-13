@@ -357,7 +357,7 @@ fun HomeScreen(
         AlertDialog(
             onDismissRequest = { showLog = false },
             confirmButton = { TextButton(onClick = { showLog = false }) { Text("OK") } },
-            title = { Text("سجل التشخيص / Log", color = Ink) },
+            title = { Text("سجل التشخيص / Log  ·  v" + com.hero3mk.playzo.BuildConfig.VERSION_NAME, color = Ink) },
             text = { SelectionContainer { Text(Diag.snapshot(), fontSize = 10.sp, color = Ink) } }
         )
     }

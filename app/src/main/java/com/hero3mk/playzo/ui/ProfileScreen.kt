@@ -133,7 +133,10 @@ fun ProfileScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 16.dp)
     ) {
-        Text(t.profileTitle, style = Type.display, color = Ink)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(t.profileTitle, style = Type.display, color = Ink, modifier = Modifier.weight(1f))
+            Pill("v" + com.hero3mk.playzo.BuildConfig.VERSION_NAME, accent = Muted)
+        }
         Spacer(Modifier.height(14.dp))
 
         // Identity: the chosen banner sits behind the avatar, the avatar on the front plane.

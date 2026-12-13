@@ -56,6 +56,7 @@ fun GameShell(
     content: @Composable ColumnScope.() -> Unit
 ) {
     var showRules by remember { mutableStateOf(false) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     var left by remember(timerEndsAt) {
         mutableStateOf(if (timerEndsAt == null) 0L else ((timerEndsAt - System.currentTimeMillis()) / 1000L).coerceAtLeast(0L))
     }
@@ -95,6 +96,29 @@ fun GameShell(
                 }
                 Spacer(Modifier.width(8.dp))
             }
+            // The sound switch sits in every game's header, so it is never a hunt.
+            var soundOn by remember { mutableStateOf(!com.hero3mk.playzo.Sound.muted) }
+            Box(
+                Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(if (soundOn) accent.a(0.18f) else CardBg.a(0.6f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {
+                        soundOn = !soundOn
+                        com.hero3mk.playzo.Sound.setMuted(ctx, !soundOn)
+                        if (soundOn) com.hero3mk.playzo.Sound.tap()
+                    }
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    if (soundOn) "🔊" else "🔇",
+                    style = Type.caption,
+                    color = if (soundOn) accent else Muted
+                )
+            }
+            Spacer(Modifier.width(8.dp))
             if (rules.isNotEmpty()) {
                 Box(
                     Modifier
