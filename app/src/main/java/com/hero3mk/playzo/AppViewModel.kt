@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.os.Handler
+import android.os.Looper
 import androidx.lifecycle.AndroidViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -69,7 +71,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun fail(why: String) {
         _error.value = why
-        _detail.value = store.lastError
+        _detail.value = store.lastError ?: Diag.last()
         _busy.value = false
     }
 
@@ -91,11 +93,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         store.clearLastError()
         _busy.value = true
         val c = newCode()
-        store.create(c, n) { e ->
-            if (e != null) {
-                fail(e)
+        createWithRetry(c, n, 1)
+    }
+
+    private fun createWithRetry(code: String, name: String, left: Int) {
+        store.create(code, name) { e ->
+            if (e == null) {
+                enter(code)
+                return@create
+            }
+            if (left > 0) {
+                Handler(Looper.getMainLooper()).postDelayed({
+                    store.clearLastError()
+                    createWithRetry(code, name, left - 1)
+                }, 1500L)
             } else {
-                enter(c)
+                fail(e)
             }
         }
     }
@@ -122,11 +135,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         store.clearLastError()
         _busy.value = true
-        store.join(c, n) { e ->
-            if (e != null) {
-                fail(e)
+        joinWithRetry(c, n, 1)
+    }
+
+    private fun joinWithRetry(code: String, name: String, left: Int) {
+        store.join(code, name) { e ->
+            if (e == null) {
+                enter(code)
+                return@join
+            }
+            if (left > 0) {
+                Handler(Looper.getMainLooper()).postDelayed({
+                    store.clearLastError()
+                    joinWithRetry(code, name, left - 1)
+                }, 1500L)
             } else {
-                enter(c)
+                fail(e)
             }
         }
     }

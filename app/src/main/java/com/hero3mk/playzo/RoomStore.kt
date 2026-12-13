@@ -59,6 +59,7 @@ class RoomStore(private val ctx: Context) {
                     root = db?.reference
                 }
             } catch (e: Exception) {
+                lastError = describe("init", e)
                 db = null
                 auth = null
                 root = null
@@ -80,13 +81,31 @@ class RoomStore(private val ctx: Context) {
         }
         a.signInAnonymously().addOnCompleteListener { task ->
             if (task.isSuccessful) {
-                uid = task.result?.user?.uid
-                onReady(if (uid == null) "auth" else null)
+                val user = task.result?.user
+                uid = user?.uid
+                if (user == null) {
+                    onReady("auth")
+                    return@addOnCompleteListener
+                }
+                // Wait for a cached token before touching the database: the realtime client
+                // picks the credential up asynchronously, and a write in the same tick can
+                // reach the server unauthenticated and be refused.
+                user.getIdToken(false).addOnCompleteListener {
+                    Diag.log("auth: signed in anonymously")
+                    onReady(null)
+                }
             } else {
-                lastError = task.exception?.message
+                lastError = describe("auth", task.exception)
                 onReady("auth")
             }
         }
+    }
+
+    private fun describe(step: String, t: Throwable?): String {
+        val text = if (t == null) "$step: failed, no exception" else
+            "$step: " + t.javaClass.simpleName + ": " + (t.message ?: "no message")
+        Diag.log(text)
+        return text
     }
 
     private fun playerMap(name: String, seat: Int): HashMap<String, Any> {
@@ -133,12 +152,18 @@ class RoomStore(private val ctx: Context) {
                     data["meta"] = meta
                     data["players"] = players
                     room.updateChildren(data).addOnCompleteListener { t ->
-                        onDone(if (t.isSuccessful) null else "network")
+                        if (t.isSuccessful) {
+                            Diag.log("create: room written")
+                            onDone(null)
+                        } else {
+                            lastError = describe("create-write", t.exception)
+                            onDone("network")
+                        }
                     }
                 }
 
                 override fun onCancelled(error: DatabaseError) {
-                    lastError = error.message
+                    lastError = describe("read", error.toException())
                     onDone("network")
                 }
             })
@@ -173,7 +198,12 @@ class RoomStore(private val ctx: Context) {
                             if (p.hasChild(u)) {
                                 room.child("players").child(u).child("name").setValue(name)
                                     .addOnCompleteListener { t ->
-                                        onDone(if (t.isSuccessful) null else "network")
+                                        if (t.isSuccessful) {
+                                            onDone(null)
+                                        } else {
+                                            lastError = describe("join-name", t.exception)
+                                            onDone("network")
+                                        }
                                     }
                                 return
                             }
@@ -184,7 +214,13 @@ class RoomStore(private val ctx: Context) {
                             }
                             room.child("players").child(u).setValue(playerMap(name, seat))
                                 .addOnCompleteListener { t ->
-                                    onDone(if (t.isSuccessful) null else "network")
+                                    if (t.isSuccessful) {
+                                        Diag.log("join: seat taken")
+                                        onDone(null)
+                                    } else {
+                                        lastError = describe("join-write", t.exception)
+                                        onDone("network")
+                                    }
                                 }
                         }
 
@@ -195,7 +231,7 @@ class RoomStore(private val ctx: Context) {
                 }
 
                 override fun onCancelled(error: DatabaseError) {
-                    lastError = error.message
+                    lastError = describe("read", error.toException())
                     onDone("network")
                 }
             })
