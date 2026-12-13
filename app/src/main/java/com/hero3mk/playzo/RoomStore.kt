@@ -300,6 +300,17 @@ class RoomStore(private val ctx: Context) {
         watched = null
     }
 
+    /** Whatever a node holds, as text. Null for a nested object, which is never a field. */
+    private fun asText(v: Any?): String? = when (v) {
+        null -> null
+        is String -> v
+        is Long -> v.toString()
+        is Int -> v.toString()
+        is Double -> v.toString()
+        is Boolean -> v.toString()
+        else -> null
+    }
+
     private fun parse(code: String, s: DataSnapshot): Room {
         val meta = s.child("meta")
         val phase = meta.child("phase").getValue(String::class.java) ?: "lobby"
@@ -323,10 +334,9 @@ class RoomStore(private val ctx: Context) {
                 p.children.forEach { c ->
                     val k = c.key
                     if (k != null && k != "name" && k != "seat") {
-                        val v = c.getValue(String::class.java)
-                            ?: c.getValue(Long::class.java)?.toString()
-                            ?: c.getValue(Boolean::class.java)?.toString()
-                        if (v != null) extra[k] = v
+                        // Read the raw value: asking Firebase to convert a node to a type it
+                        // is not throws, and that exception used to kill the room listener.
+                        asText(c.value)?.let { extra[k] = it }
                     }
                 }
                 players.add(Player(u, name, seat, extra))
@@ -353,12 +363,7 @@ class RoomStore(private val ctx: Context) {
         val extraMeta = HashMap<String, String>()
         meta.children.forEach { m ->
             val k = m.key
-            if (k != null) {
-                val v = m.getValue(String::class.java)
-                    ?: m.getValue(Long::class.java)?.toString()
-                    ?: m.getValue(Boolean::class.java)?.toString()
-                if (v != null) extraMeta[k] = v
-            }
+            if (k != null) asText(m.value)?.let { extraMeta[k] = it }
         }
 
         val kicked = HashSet<String>()

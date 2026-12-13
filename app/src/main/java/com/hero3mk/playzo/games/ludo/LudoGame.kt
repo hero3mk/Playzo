@@ -7,6 +7,9 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -217,6 +220,21 @@ object LudoGame : PlayzoGame {
                 .fillMaxWidth()
                 .aspectRatio(1f)
                 .clip(RoundedCornerShape(22.dp))
+                .pointerInput(legalNow, roll, showMoves, mySeat) {
+                    detectTapGestures { off ->
+                        if (!showMoves || roll !in 1..6 || mySeat < 0) return@detectTapGestures
+                        val cell = size.width / 15f
+                        val cx = (off.x / cell).toInt()
+                        val cy = (off.y / cell).toInt()
+                        legalNow.forEach { idx ->
+                            val cp = LudoLogic.cellFor(mySeat, state.tokens[mySeat][idx], idx)
+                            if (cp != null && cp.first == cx && cp.second == cy) {
+                                onToken(idx)
+                                return@detectTapGestures
+                            }
+                        }
+                    }
+                }
         ) {
             // One cell size for the whole board, so no column can be wider than another.
             val cell = size.minDimension / 15f
@@ -234,7 +252,7 @@ object LudoGame : PlayzoGame {
                 val oy = if (c == 0 || c == 1) 0 else 9
                 val pad = cell * 0.14f
                 drawRoundRect(
-                    color = COLOURS[c].a(0.22f),
+                    color = lerp(COLOURS[c], Color.White, 0.62f).a(0.30f),
                     topLeft = Offset(ox * cell + pad, oy * cell + pad),
                     size = Size(6 * cell - pad * 2f, 6 * cell - pad * 2f),
                     cornerRadius = CornerRadius(cell * 0.48f)
@@ -247,10 +265,10 @@ object LudoGame : PlayzoGame {
                     style = Stroke(width = line * 1.6f)
                 )
                 drawRoundRect(
-                    color = CELL_FACE.a(0.16f),
-                    topLeft = Offset(ox * cell + cell * 0.9f, oy * cell + cell * 0.9f),
-                    size = Size(cell * 4.2f, cell * 4.2f),
-                    cornerRadius = CornerRadius(cell * 0.34f)
+                    color = lerp(COLOURS[c], Color.White, 0.86f).a(0.26f),
+                    topLeft = Offset(ox * cell + cell * 0.72f, oy * cell + cell * 0.72f),
+                    size = Size(cell * 4.56f, cell * 4.56f),
+                    cornerRadius = CornerRadius(cell * 0.40f)
                 )
                 LudoLogic.yardCells(c).forEach { socket ->
                     val p = centreOf(socket)
@@ -331,8 +349,9 @@ object LudoGame : PlayzoGame {
 
             // Pawns, back to front so a shared cell reads as a stack.
             val allTokens = ArrayList<Tok>()
-            for (seat in 0 until count) {
-                state.tokens[seat].forEachIndexed { idx, pos ->
+            for (seat in 0 until 4) {
+                val positions = state.tokens.getOrNull(seat) ?: List(LudoLogic.TOKENS) { LudoLogic.BASE }
+                positions.forEachIndexed { idx, pos ->
                     val cp = LudoLogic.cellFor(seat, pos, idx) ?: return@forEachIndexed
                     val to = if (pos == LudoLogic.BASE) 0 else pos + roll
                     allTokens.add(Tok(seat, cp, seat == mySeat && idx in legalNow, LudoLogic.cellFor(seat, to, idx)))
