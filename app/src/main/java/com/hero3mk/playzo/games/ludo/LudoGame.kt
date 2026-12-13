@@ -353,7 +353,7 @@ object LudoGame : PlayzoGame {
                 Board(
                     state = state,
                     players = players,
-                    mySeat = myTurn,
+                    mySeat = state.turn,
                     roll = roll,
                     onToken = { play(it) }
                 )
