@@ -6,18 +6,18 @@ object TotLogic {
     data class Duo(val aAr: String, val aEn: String, val bAr: String, val bEn: String)
 
     val PAIRS = listOf(
-        Pair("بحر", "Sea", "جبل", "Mountain"),
-        Pair("قهوة", "Coffee", "شاي", "Tea"),
-        Pair("ليل", "Night", "نهار", "Day"),
-        Pair("حلو", "Sweet", "مالح", "Savoury"),
-        Pair("فيلم", "Film", "مسلسل", "Series"),
-        Pair("صيف", "Summer", "شتا", "Winter"),
-        Pair("مدينة", "City", "ريف", "Countryside"),
-        Pair("كتاب", "Book", "بودكاست", "Podcast"),
-        Pair("قط", "Cat", "كلب", "Dog"),
-        Pair("فطار", "Breakfast", "عشا", "Dinner"),
-        Pair("مشي", "Walking", "سواقة", "Driving"),
-        Pair("ماضي", "Past", "مستقبل", "Future")
+        Duo("بحر", "Sea", "جبل", "Mountain"),
+        Duo("قهوة", "Coffee", "شاي", "Tea"),
+        Duo("ليل", "Night", "نهار", "Day"),
+        Duo("حلو", "Sweet", "مالح", "Savoury"),
+        Duo("فيلم", "Film", "مسلسل", "Series"),
+        Duo("صيف", "Summer", "شتا", "Winter"),
+        Duo("مدينة", "City", "ريف", "Countryside"),
+        Duo("كتاب", "Book", "بودكاست", "Podcast"),
+        Duo("قط", "Cat", "كلب", "Dog"),
+        Duo("فطار", "Breakfast", "عشا", "Dinner"),
+        Duo("مشي", "Walking", "سواقة", "Driving"),
+        Duo("ماضي", "Past", "مستقبل", "Future")
     )
 
     fun pair(round: Int): Duo = PAIRS[Math.floorMod(round - 1, PAIRS.size)]
