@@ -78,7 +78,9 @@ fun HomeScreen(
     isClaimed: (Challenge) -> Boolean = { false },
     onClaim: (Challenge) -> Unit = {},
     onJoinFriend: (Friend) -> Unit = {},
-    onRanks: () -> Unit = {}
+    onRanks: () -> Unit = {},
+    savedRoom: String? = null,
+    onResumeSaved: () -> Unit = {}
 ) {
     var code by remember { mutableStateOf("") }
     var pass by remember { mutableStateOf("") }
@@ -155,6 +157,23 @@ fun HomeScreen(
                         Text(t.usernameLabel, style = Type.title, color = Ink)
                         Spacer(Modifier.height(2.dp))
                         Text(t.usernameHint, style = Type.caption, color = Muted)
+                    }
+                    Text("›", color = Cyan, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        if (room == null && savedRoom != null) {
+            Spacer(Modifier.height(12.dp))
+            GlassCard(Modifier.fillMaxWidth(), tint = NeonPurple.copy(alpha = 0.10f), onClick = onResumeSaved) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(t.continueRoom, style = Type.title, color = Ink)
+                        Text(
+                            (if (ar) "الروم اللي كنت فيها: " else "The room you were in: ") + savedRoom,
+                            style = Type.caption,
+                            color = Muted
+                        )
                     }
                     Text("›", color = Cyan, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 }

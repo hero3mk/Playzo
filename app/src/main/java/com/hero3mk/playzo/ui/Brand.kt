@@ -13,13 +13,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.hero3mk.playzo.R
 
 /**
  * The PLAYZO mark: the folded P, drawn by the designer and shipped as the same image
@@ -35,18 +32,16 @@ fun PlayzoMark(size: Dp = 96.dp, glow: Float = 1f) {
     )
 }
 
-/** Space Grotesk Bold, shipped as a font resource so the lockup is the same on every device. */
-private val SpaceGrotesk = FontFamily(Font(R.font.space_grotesk_bold, FontWeight.Bold))
-
 @Composable
 fun PlayzoWordmark(size: Int = 30) {
+    // The platform font on purpose: a font resource that fails to resolve throws in
+    // composition, and this wordmark sits on the first screen after the splash.
     Text(
         text = "PLAYZO",
         color = Ink,
         fontSize = size.sp,
-        fontFamily = SpaceGrotesk,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 1.sp
+        fontWeight = FontWeight.Black,
+        letterSpacing = 2.sp
     )
 }
 

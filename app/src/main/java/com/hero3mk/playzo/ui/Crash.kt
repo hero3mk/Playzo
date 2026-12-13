@@ -96,6 +96,52 @@ fun CrashReportCard(ar: Boolean) {
     }
 }
 
+/**
+ * The first screen after a crash: the exception, its message and the top frames, readable and
+ * screenshottable. This is the only log that comes back from a phone, so it leads.
+ */
+@Composable
+fun CrashReportScreen(ar: Boolean, onContinue: () -> Unit) {
+    val text = remember { Diag.crashes() ?: "" }
+    Box(Modifier.fillMaxWidth().background(Bg)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp)
+        ) {
+            Spacer(Modifier.height(30.dp))
+            Text(
+                if (ar) "التطبيق وقع آخر مرة" else "The app crashed last time",
+                color = Color(0xFFFF9AA6),
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Black
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                if (ar) "دي تفاصيل الوقعة، صوّرها وابعتها." else "Here is the crash. Screenshot it and send it.",
+                color = Muted,
+                fontSize = 13.sp
+            )
+            Spacer(Modifier.height(14.dp))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(CardBg)
+                    .padding(12.dp)
+            ) {
+                Text(text.takeLast(2000), color = Ink, fontSize = 10.sp)
+            }
+            Spacer(Modifier.height(16.dp))
+            TextButton(onClick = onContinue) {
+                Text(if (ar) "كمّل للتطبيق" else "Continue to the app", color = Cyan, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(30.dp))
+        }
+    }
+}
+
 /** A plain full screen for the worst case: something failed and nothing else can draw. */
 @Composable
 fun CrashScreen(error: Throwable?, ar: Boolean, onRetry: () -> Unit) {

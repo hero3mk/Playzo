@@ -80,12 +80,17 @@ object GameRegistry {
         MafiaGame
     )
 
-    fun ready(): List<PlayzoGame> = games.filter { it.info.ready }
+    /** Never throws: a game that cannot be built must not stop the library from drawing. */
+    fun ready(): List<PlayzoGame> = runCatching { games.filter { it.info.ready } }
+        .getOrElse { emptyList() }
 
-    fun byId(id: String): PlayzoGame? = ready().firstOrNull { it.info.id == id }
+    fun byId(id: String): PlayzoGame? = runCatching { ready().firstOrNull { it.info.id == id } }
+        .getOrNull()
 
-    fun categories(): List<GameCategory> =
+    fun categories(): List<GameCategory> = runCatching {
         GameCategory.values().filter { c -> ready().any { it.info.category == c } }
+    }.getOrElse { emptyList() }
 
-    fun byCategory(c: GameCategory): List<PlayzoGame> = ready().filter { it.info.category == c }
+    fun byCategory(c: GameCategory): List<PlayzoGame> =
+        runCatching { ready().filter { it.info.category == c } }.getOrElse { emptyList() }
 }

@@ -16,11 +16,22 @@ class MainActivity : ComponentActivity() {
         Thread.setDefaultUncaughtExceptionHandler { _, t ->
             Diag.crash(t)
         }
-        setContent {
-            PlayzoTheme {
-                val vm: AppViewModel = viewModel()
-                PlayzoApp(vm)
+        try {
+            setContent {
+                PlayzoTheme {
+                    val vm: AppViewModel = viewModel()
+                    com.hero3mk.playzo.ui.PlayzoApp(vm)
+                }
             }
+        } catch (t: Throwable) {
+            // If the very first composition cannot even start, say so on a plain screen
+            // instead of closing the app with nothing to show for it.
+            Diag.crash(t)
+            val label = android.widget.TextView(this)
+            label.text = "Playzo start-up failed:\n\n" + (t.message ?: t.javaClass.name)
+            label.setTextColor(android.graphics.Color.WHITE)
+            label.setPadding(40, 120, 40, 40)
+            setContentView(label)
         }
     }
 }

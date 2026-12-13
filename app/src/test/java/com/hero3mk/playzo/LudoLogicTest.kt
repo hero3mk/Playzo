@@ -13,6 +13,9 @@ import org.junit.Test
  */
 class LudoLogicTest {
 
+    /** A token that is already home: never legal, so it can pad a four-token list. */
+    private val H = LudoLogic.HOME
+
     // Rule 1: the track is 52 cells, entries are 13 apart, and a token never wraps into
     // somebody else's arm.
     @Test
@@ -52,7 +55,7 @@ class LudoLogicTest {
     // Rule 3: movement is exact, never counting the cell it stands on.
     @Test
     fun movementIsExact() {
-        assertEquals(3, LudoLogic.move(listOf(10, 0, 0, 0), 0, 3)[0])
+        assertEquals(13, LudoLogic.move(listOf(10, 0, 0, 0), 0, 3)[0])
         assertEquals(11, LudoLogic.move(listOf(10, 0, 0, 0), 0, 1)[0])
         // from the yard a six lands on the start cell, position 0, not 6
         assertEquals(0, LudoLogic.move(List(LudoLogic.TOKENS) { LudoLogic.BASE }, 0, 6)[0])
@@ -70,13 +73,13 @@ class LudoLogicTest {
             }
         }
         // the whole track is walked, then 52..56 is the column and 57 is home
-        assertEquals(listOf(0), LudoLogic.legal(listOf(50, 0, 0, 0), 1))
-        assertEquals(listOf(0), LudoLogic.legal(listOf(51, 0, 0, 0), 6))
+        assertEquals(listOf(0), LudoLogic.legal(listOf(50, H, H, H), 1))
+        assertEquals(listOf(0), LudoLogic.legal(listOf(51, H, H, H), 6))
         // overshooting home is refused, not wrapped
-        assertTrue(LudoLogic.legal(listOf(52, 0, 0, 0), 6).isEmpty())
-        assertTrue(LudoLogic.legal(listOf(56, 0, 0, 0), 6).isEmpty())
-        assertEquals(listOf(0), LudoLogic.legal(listOf(55, 0, 0, 0), 2))
-        assertTrue(LudoLogic.legal(listOf(55, 0, 0, 0), 3).isEmpty())
+        assertTrue(LudoLogic.legal(listOf(52, H, H, H), 6).isEmpty())
+        assertTrue(LudoLogic.legal(listOf(56, H, H, H), 6).isEmpty())
+        assertEquals(listOf(0), LudoLogic.legal(listOf(55, H, H, H), 2))
+        assertTrue(LudoLogic.legal(listOf(55, H, H, H), 3).isEmpty())
         assertTrue(LudoLogic.legal(listOf(LudoLogic.HOME, 0, 0, 0), 3).isEmpty())
     }
 
@@ -135,14 +138,14 @@ class LudoLogicTest {
     // Rule 7: two pawns of one colour block the cell and the path through it.
     @Test
     fun twoPawnsOfOneColourBlockThePath() {
-        val all = mapOf(0 to listOf(10, 0, 0, 0), 1 to listOf(1, 1, LudoLogic.BASE, LudoLogic.BASE))
+        val all = mapOf(0 to listOf(10, H, H, H), 1 to listOf(1, 1, LudoLogic.BASE, LudoLogic.BASE))
         // seat 0 at cell 10, two seat 1 pawns on cell 14: a roll of 4 would have to pass them
         assertEquals(10, LudoLogic.absolute(0, 10))
         assertEquals(14, LudoLogic.absolute(1, 1))
         assertTrue(LudoLogic.blocked(0, 10, 14, all))
         assertTrue(LudoLogic.legalFor(0, 4, all).isEmpty())
         // one pawn alone is not a block, it is a capture
-        val single = mapOf(0 to listOf(10, 0, 0, 0), 1 to listOf(1, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE))
+        val single = mapOf(0 to listOf(10, H, H, H), 1 to listOf(1, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE))
         assertFalse(LudoLogic.blocked(0, 10, 14, single))
         assertEquals(listOf(0), LudoLogic.legalFor(0, 4, single))
     }

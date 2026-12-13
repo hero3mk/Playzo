@@ -176,6 +176,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- room ----
 
+    private val _savedRoom = MutableStateFlow<String?>(null)
+    val savedRoom: StateFlow<String?> = _savedRoom
+
     private val _room = MutableStateFlow<Room?>(null)
     val room: StateFlow<Room?> = _room
 
@@ -436,6 +439,30 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _screen.value = if (r.phase == "lobby") Screen.Lobby else Screen.Game
     }
 
+    /** Rejoin the room saved from last time, only when the player asks for it. */
+    fun resumeSavedRoom() {
+        val c = _savedRoom.value ?: return
+        if (!configured) {
+            fail("offline")
+            return
+        }
+        _busy.value = true
+        store.prepare { err ->
+            if (err != null) {
+                fail(err)
+                return@prepare
+            }
+            try {
+                enter(c)
+            } catch (t: Throwable) {
+                Diag.crash(t)
+                local.setLastRoom(null)
+                _savedRoom.value = null
+                fail("network")
+            }
+        }
+    }
+
     fun leave() {
         val c = code
         if (c != null) store.leave(c)
@@ -447,6 +474,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         code = null
         minimized = false
         local.setLastRoom(null)
+        _savedRoom.value = null
         _room.value = null
         _screen.value = Screen.Home
         _busy.value = false
@@ -564,7 +592,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _tab.value = runCatching { Tab.valueOf(local.tab().replaceFirstChar { it.uppercase() }) }
             .getOrDefault(Tab.Home)
         _gameId.value = local.game()
-        restoreRoom()
+        // Cold start does not rejoin a room on its own any more: the Home card offers it.
+        _savedRoom.value = local.lastRoom()
         if (configured) try {
             account.goOnline { err -> if (err != null) _server.value = err }
             account.setFriendsSink { list -> _friends.value = list }

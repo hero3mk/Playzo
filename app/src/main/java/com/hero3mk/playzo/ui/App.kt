@@ -80,6 +80,7 @@ fun PlayzoApp(vm: AppViewModel) {
     val requests by vm.requests.collectAsState()
     val server by vm.server.collectAsState()
     val invites by vm.invites.collectAsState()
+    val savedRoom by vm.savedRoom.collectAsState()
     val claimed by vm.claimed.collectAsState()
     val error by vm.error.collectAsState()
     val busy by vm.busy.collectAsState()
@@ -92,6 +93,13 @@ fun PlayzoApp(vm: AppViewModel) {
     // If the last run never got past the splash, do not show it again: go straight in.
     var splash by rememberSaveable {
         mutableStateOf(com.hero3mk.playzo.Prefs.splashOk(appContext))
+    }
+
+    // A crash on the last run leads: it is the only evidence we get back from a phone.
+    var showCrash by remember { mutableStateOf(com.hero3mk.playzo.Diag.crashes() != null) }
+    if (showCrash) {
+        CrashReportScreen(ar = lang == "ar") { showCrash = false }
+        return
     }
 
     if (splash) {
@@ -256,7 +264,9 @@ fun PlayzoApp(vm: AppViewModel) {
                         isClaimed = { vm.claimedNow(it) },
                         onClaim = { vm.claim(it) },
                         onJoinFriend = { vm.joinInvite(it.room) },
-                        onRanks = { ranks = true }
+                        onRanks = { ranks = true },
+                        savedRoom = savedRoom,
+                        onResumeSaved = vm::resumeSavedRoom
                     )
                 }
             }
