@@ -32,7 +32,7 @@ class BatchTwoTest {
         val deck = MemoryLogic.deck(7)
         // find the two positions of one face
         val face = deck[0]
-        val other = deck.indexOfFirst { it == face && it != deck[0] }
+        val other = (1 until MemoryLogic.CARDS).first { deck[it] == face }
         val state = MemoryLogic.state(deck, listOf(listOf(0, other), emptyList()))
         assertTrue(state.matched.contains(0))
         assertTrue(state.matched.contains(other))
@@ -44,7 +44,6 @@ class BatchTwoTest {
     fun aMissLeavesTheCardFaceUpAndPassesTheTurn() {
         val deck = MemoryLogic.deck(3)
         val a = 0
-        val b = deck.indexOfFirst { it != deck[a] }
         val state = MemoryLogic.state(deck, listOf(listOf(a), emptyList()))
         assertEquals(a, state.faceUp)
         assertEquals(1, state.moves)
@@ -65,8 +64,12 @@ class BatchTwoTest {
         }
         val state = MemoryLogic.state(deck, listOf(mine, theirs))
         assertTrue(state.done)
-        assertEquals(-2, MemoryLogic.winner(MemoryLogic.state(deck, listOf(mine.take(2), emptyList())), 2).let { -2 })
-        assertTrue(MemoryLogic.winner(state, 2) == 0 || MemoryLogic.winner(state, 2) == -1)
+        assertEquals(8, state.matched.size / 2)
+        assertEquals(8, state.score(0) + state.score(1))
+        val w = MemoryLogic.winner(state, 2)
+        assertTrue(w == 0 || w == 1 || w == -1)
+        // an unfinished board has no winner yet
+        assertEquals(-2, MemoryLogic.winner(MemoryLogic.state(deck, listOf(mine.take(2), emptyList())), 2))
     }
 
     // ---- Scramble ----
