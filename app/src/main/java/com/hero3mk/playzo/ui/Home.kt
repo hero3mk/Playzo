@@ -246,7 +246,10 @@ fun HomeScreen(
             OutlinedTextField(
                 value = code,
                 onValueChange = { v ->
-                    code = v.uppercase().filter { it.isLetter() }.take(4)
+                    // Keep digits as well as letters. The generator only uses letters, but
+                    // silently deleting a digit used to turn a typo into a different code that
+                    // then failed as "no room", which reads like the app got the code wrong.
+                    code = v.uppercase().filter { it.isLetterOrDigit() }.take(4)
                     onClearError()
                 },
                 label = { Text(t.codeLabel) },
