@@ -39,6 +39,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
@@ -209,7 +211,22 @@ object LudoGame : PlayzoGame {
         )
         body.close()
         drawPath(body, colour)
+        // A darker base tone, clipped to the body so it reads as a shadowed foot rather than
+        // a band drawn over the shape. Two flat tones, no blur, no extra layer.
+        clipPath(body) {
+            drawRect(
+                color = lerp(colour, PAWN_EDGE, 0.42f),
+                topLeft = Offset(cx - w, baseY - h * 0.02f),
+                size = Size(w * 2f, h * 0.30f)
+            )
+        }
         drawPath(body, PAWN_EDGE, style = Stroke(width = edge))
+        // A lit rim down the left of the body: one thin stroke, half the edge weight.
+        drawPath(
+            body,
+            lerp(colour, Color.White, 0.45f).a(0.55f),
+            style = Stroke(width = edge * 0.6f)
+        )
 
         drawOval(
             color = Color.White.a(0.22f),
@@ -413,12 +430,30 @@ object LudoGame : PlayzoGame {
                     cornerRadius = CornerRadius(cell * 0.48f),
                     style = Stroke(width = line * 1.6f)
                 )
+                val panelX = bx * cell + cell * 0.72f
+                val panelY = by * cell + cell * 0.72f
+                val panelW = cell * 4.56f
                 drawRoundRect(
                     color = lerp(COLOURS[c], PAWN_EDGE, 0.34f),
-                    topLeft = Offset(bx * cell + cell * 0.72f, by * cell + cell * 0.72f),
-                    size = Size(cell * 4.56f, cell * 4.56f),
+                    topLeft = Offset(panelX, panelY),
+                    size = Size(panelW, panelW),
                     cornerRadius = CornerRadius(cell * 0.40f)
                 )
+                // The panel reads as a recess: a darker band along its top edge and a slightly
+                // lighter floor under the sockets. Two flat tones, no blur.
+                clipRect(panelX, panelY, panelX + panelW, panelY + panelW) {
+                    drawRect(
+                        color = PAWN_EDGE.a(0.22f),
+                        topLeft = Offset(panelX, panelY),
+                        size = Size(panelW, cell * 0.30f)
+                    )
+                    drawRoundRect(
+                        color = lerp(COLOURS[c], Color.White, 0.10f).a(0.30f),
+                        topLeft = Offset(panelX + cell * 0.10f, panelY + cell * 0.46f),
+                        size = Size(panelW - cell * 0.20f, panelW - cell * 0.60f),
+                        cornerRadius = CornerRadius(cell * 0.34f)
+                    )
+                }
                 LudoLogic.yardCells(c).forEach { socket ->
                     val p = centreOf(socket)
                     drawCircle(CELL_FACE.a(0.16f), cell * 0.58f, p)
@@ -460,6 +495,7 @@ object LudoGame : PlayzoGame {
             for (c in 0 until 4) {
                 LudoLogic.HOME_COLUMNS[c].forEach { hc ->
                     drawRect(COLOURS[c], topLeft(hc), box())
+                    drawRect(COLOURS[c].a(0.14f), topLeft(hc), box())
                     drawRect(CELL_LINE, topLeft(hc), box(), style = Stroke(width = line))
                 }
             }
@@ -484,6 +520,9 @@ object LudoGame : PlayzoGame {
                 drawPath(tri, COLOURS[owner])
             }
             drawRect(CELL_LINE, origin, Size(3 * cell, 3 * cell), style = Stroke(width = line))
+            // A small cap where the four triangles meet, so the middle reads as a destination.
+            drawCircle(CELL_FACE, cell * 0.30f, mid)
+            drawCircle(CELL_LINE, cell * 0.30f, mid, style = Stroke(width = line * 0.8f))
 
             // No destination preview: he wants to choose the pawn himself, not be shown where
             // it will land.
@@ -541,7 +580,14 @@ object LudoGame : PlayzoGame {
                 }
             }
 
-            // The frame on top, so nothing bleeds over the edge.
+            // The frame on top, so nothing bleeds over the edge: one bevel tone, then the hairline.
+            drawRoundRect(
+                color = Color(0xFF241B33),
+                topLeft = Offset(0f, 0f),
+                size = Size(size.width, size.height),
+                cornerRadius = CornerRadius(cell * 0.5f),
+                style = Stroke(width = line * 3.2f)
+            )
             drawRoundRect(
                 color = Color.White.a(0.16f),
                 topLeft = Offset(0f, 0f),
