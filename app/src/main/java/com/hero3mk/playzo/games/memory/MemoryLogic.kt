@@ -30,12 +30,17 @@ object MemoryLogic {
 
     data class Move(val seat: Int, val card: Int)
 
-    /** Interleave each seat's own log into the one global order of play. */
+    /**
+     * Interleave each seat's own log into the one global order of play. A turn is two flips,
+     * so a seat plays both of its cards before the turn passes on.
+     */
     fun moves(perSeat: List<List<Int>>): List<Move> {
         val out = ArrayList<Move>()
-        val depth = perSeat.maxOfOrNull { it.size } ?: 0
-        for (n in 0 until depth) {
-            perSeat.forEachIndexed { seat, mine -> if (n < mine.size) out.add(Move(seat, mine[n])) }
+        val turns = perSeat.maxOfOrNull { (it.size + 1) / 2 } ?: 0
+        for (n in 0 until turns) {
+            perSeat.forEachIndexed { seat, mine ->
+                for (k in 2 * n until minOf(2 * n + 2, mine.size)) out.add(Move(seat, mine[k]))
+            }
         }
         return out
     }
@@ -76,7 +81,7 @@ object MemoryLogic {
 
     /** Whose turn it is, or -1 when the board is finished. */
     fun turn(state: State, players: Int): Int =
-        if (players <= 0 || state.done) -1 else state.moves % players
+        if (players <= 0 || state.done) -1 else (state.moves / 2) % players
 
     fun winner(state: State, players: Int): Int {
         if (!state.done) return -2

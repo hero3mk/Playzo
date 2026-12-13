@@ -22,9 +22,9 @@ class BatchTwoTest {
 
     @Test
     fun movesInterleaveInSeatOrder() {
-        val seq = MemoryLogic.moves(listOf(listOf(0, 2), listOf(1)))
-        assertEquals(listOf(0, 1, 2), seq.map { it.card })
-        assertEquals(listOf(0, 1, 0), seq.map { it.seat })
+        val seq = MemoryLogic.moves(listOf(listOf(0, 2, 5, 6), listOf(1, 3)))
+        assertEquals(listOf(0, 2, 1, 3, 5, 6), seq.map { it.card })
+        assertEquals(listOf(0, 0, 1, 1, 0, 0), seq.map { it.seat })
     }
 
     @Test
@@ -47,7 +47,8 @@ class BatchTwoTest {
         val state = MemoryLogic.state(deck, listOf(listOf(a), emptyList()))
         assertEquals(a, state.faceUp)
         assertEquals(1, state.moves)
-        assertEquals(1, MemoryLogic.turn(state, 2))
+        // one flip is still the same player's turn
+        assertEquals(0, MemoryLogic.turn(state, 2))
     }
 
     @Test
