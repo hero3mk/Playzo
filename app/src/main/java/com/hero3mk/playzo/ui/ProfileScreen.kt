@@ -36,8 +36,10 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,6 +58,7 @@ import com.hero3mk.playzo.AVATAR_FRAMES
 import com.hero3mk.playzo.AVATAR_GLYPHS
 import com.hero3mk.playzo.MatchEntry
 import com.hero3mk.playzo.Profile
+import com.hero3mk.playzo.usernameProblem
 import com.hero3mk.playzo.Txt
 import com.hero3mk.playzo.games.GameRegistry
 import com.hero3mk.playzo.levelFor
@@ -89,6 +92,7 @@ fun ProfileScreen(
     pid: String,
     history: List<MatchEntry>,
     onUsername: (String) -> String?,
+    onCheckName: (String, (Boolean?) -> Unit) -> Unit = { _, done -> done(null) },
     onAvatar: (Int) -> Unit,
     onColor: (Int) -> Unit,
     onFrame: (Int) -> Unit,
@@ -125,6 +129,25 @@ fun ProfileScreen(
     var draft by remember(profile.username) { mutableStateOf(profile.username) }
     var problem by remember { mutableStateOf<String?>(null) }
     var savedTick by remember { mutableStateOf(0) }
+    // "" nothing to say, "checking", "free" or "taken". The field tells the player before the
+    // button is pressed, and a taken name cannot be saved at all.
+    var nameState by remember { mutableStateOf("") }
+    LaunchedEffect(draft) {
+        val d = draft.trim()
+        if (d.isEmpty() || d == profile.username || usernameProblem(d) != null) {
+            nameState = ""
+            return@LaunchedEffect
+        }
+        nameState = "checking"
+        delay(400)
+        onCheckName(d) { free ->
+            nameState = when (free) {
+                true -> "free"
+                false -> "taken"
+                else -> ""
+            }
+        }
+    }
     val level = levelFor(profile.xp)
 
     Column(
@@ -200,7 +223,7 @@ fun ProfileScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = draft,
-                onValueChange = { draft = it.take(16); problem = null; savedTick = 0 },
+                onValueChange = { draft = it.take(16); problem = null; savedTick = 0; nameState = "" },
                 placeholder = { Text(t.usernameHint) },
                 singleLine = true,
                 modifier = Modifier.weight(1f)
@@ -212,8 +235,25 @@ fun ProfileScreen(
                     problem = p
                     if (p == null) savedTick = savedTick + 1
                 },
+                enabled = nameState != "taken",
                 colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Bg)
             ) { Text(t.save, fontWeight = FontWeight.Bold) }
+        }
+        if (nameState.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                when (nameState) {
+                    "free" -> "✓  " + (if (t.nameFree.isBlank()) "Free" else t.nameFree)
+                    "taken" -> (if (t.nameTaken.isBlank()) "Taken" else t.nameTaken)
+                    else -> if (t.nameChecking.isBlank()) "…" else t.nameChecking
+                },
+                style = Type.caption,
+                color = when (nameState) {
+                    "free" -> Mint
+                    "taken" -> Rose
+                    else -> Muted
+                }
+            )
         }
         if (problem != null) {
             Spacer(Modifier.height(6.dp))

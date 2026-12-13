@@ -103,6 +103,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return null
     }
 
+    /** True when the name is free, false when someone else holds it, null when unknown. */
+    fun checkName(raw: String, onResult: (Boolean?) -> Unit) {
+        if (!configured) return onResult(null)
+        if (usernameProblem(raw) != null) return onResult(null)
+        account.nameOwner(raw) { owner ->
+            val me = store.uid
+            onResult(owner == null || (me != null && owner == me))
+        }
+    }
+
     /** Mirror the profile to the server so other people can find it. */
     private fun syncProfile() {
         if (!configured) return

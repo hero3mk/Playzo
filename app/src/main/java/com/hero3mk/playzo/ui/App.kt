@@ -287,6 +287,7 @@ fun PlayzoApp(vm: AppViewModel) {
                         pid = vm.myPlayerId,
                         history = history,
                         onUsername = vm::setUsername,
+                        onCheckName = vm::checkName,
                         onAvatar = vm::setAvatar,
                         onColor = vm::setColor,
                         onFrame = vm::setFrame,

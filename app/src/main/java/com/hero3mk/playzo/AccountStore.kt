@@ -230,6 +230,24 @@ class AccountStore(private val rooms: RoomStore) {
         })
     }
 
+    /**
+     * Who holds this name right now, or null when nobody does. Read while the player types,
+     * so the field can say "free" or "taken" before the button is pressed. A name that cannot
+     * be read comes back free and the claim itself is the authority: the transaction on save
+     * is what decides, not this check.
+     */
+    fun nameOwner(raw: String, onDone: (String?) -> Unit) {
+        val key = raw.trim().lowercase()
+        if (key.isBlank()) return onDone(null)
+        rooms.prepare { err ->
+            if (err != null) return@prepare onDone(null)
+            val r = ref("usernames/$key") ?: return@prepare onDone(null)
+            r.get().addOnCompleteListener { t ->
+                onDone(if (t.isSuccessful) str(t.result.value) else null)
+            }
+        }
+    }
+
     /** Find a player by player id (PZ-XXXX) or by username. */
     fun lookup(raw: String, onDone: (String?) -> Unit) {
         val v = raw.trim()
