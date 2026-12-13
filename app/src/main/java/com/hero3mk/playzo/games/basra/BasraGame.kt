@@ -294,7 +294,9 @@ object BasraGame : PlayzoGame {
         val n = players.size.coerceAtLeast(2)
         val names = players.map { it.name }
         val mySeat = players.indexOfFirst { it.uid == myUid }
-        val seed = room.letter.toIntOrNull() ?: 0
+        // The room's letter is mixed with the game's own name, so a room that played something
+        // else first does not deal the same shuffle again, and every phone still agrees.
+        val seed = (room.letter.ifBlank { "0" } + "-basra").hashCode()
         val isHost = room.host == myUid
         val logs = players.map { BasraLogic.decode(it.get("basra"), players.indexOf(it)) }
         val state = BasraLogic.replay(n, seed, BasraLogic.merge(logs))
