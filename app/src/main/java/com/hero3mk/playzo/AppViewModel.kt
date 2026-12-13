@@ -19,6 +19,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val store = RoomStore(app.applicationContext)
     private val local = LocalStore(app.applicationContext)
+    private val account = AccountStore(store)
 
     val configured: Boolean = store.configured
     val myUid: String? get() = store.uid
@@ -65,6 +66,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _recent = MutableStateFlow<List<RecentPlayer>>(emptyList())
     val recent: StateFlow<List<RecentPlayer>> = _recent
 
+    private val _friends = MutableStateFlow<List<Friend>>(emptyList())
+    val friends: StateFlow<List<Friend>> = _friends
+
+    private val _requests = MutableStateFlow<List<FriendRequest>>(emptyList())
+    val requests: StateFlow<List<FriendRequest>> = _requests
+
+    /** null while fine, otherwise the literal reason the server refused. */
+    private val _server = MutableStateFlow<String?>(null)
+    val server: StateFlow<String?> = _server
+
+    private val _notice = MutableStateFlow<String?>(null)
+    val notice: StateFlow<String?> = _notice
+
     private fun pushProfile(p: Profile) {
         _profile.value = p
         local.saveProfile(p)
@@ -76,8 +90,47 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setUsername(raw: String): String? {
         val problem = usernameProblem(raw)
         if (problem != null) return problem
-        pushProfile(_profile.value.copy(username = raw.trim()))
+        val p = _profile.value.copy(username = raw.trim())
+        pushProfile(p)
+        syncProfile()
         return null
+    }
+
+    /** Mirror the profile to the server so other people can find it. */
+    private fun syncProfile() {
+        if (!configured) return
+        account.saveProfile(_profile.value, playerId(store.uid)) { err ->
+            _server.value = err
+            if (err == null) _notice.value = null
+        }
+    }
+
+    fun addFriend(raw: String, onResult: (String?) -> Unit) {
+        if (!configured) {
+            onResult("offline")
+            return
+        }
+        account.lookup(raw) { target ->
+            if (target == null) {
+                onResult("notfound")
+                return@lookup
+            }
+            account.sendRequest(target) { err -> onResult(err) }
+        }
+    }
+
+    fun acceptFriend(uid: String) {
+        account.accept(uid) { err -> if (err != null) _server.value = err }
+    }
+
+    fun declineFriend(uid: String) = account.decline(uid)
+
+    fun removeFriend(uid: String) {
+        account.removeFriend(uid) { err -> if (err != null) _server.value = err }
+    }
+
+    fun blockFriend(uid: String) {
+        account.block(uid) { err -> if (err != null) _server.value = err }
     }
 
     fun setAvatar(i: Int) = pushProfile(_profile.value.copy(avatar = i.coerceIn(0, AVATAR_GLYPHS.size - 1)))
@@ -368,9 +421,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             .getOrDefault(Tab.Home)
         _gameId.value = local.game()
         restoreRoom()
+        if (configured) {
+            account.goOnline { err -> if (err != null) _server.value = err }
+            account.setFriendsSink { list -> _friends.value = list }
+            account.watchFriends { list -> _friends.value = list }
+            account.watchRequests { list -> _requests.value = list }
+            syncProfile()
+        }
     }
 
     override fun onCleared() {
+        account.stop()
         store.unwatch()
         super.onCleared()
     }

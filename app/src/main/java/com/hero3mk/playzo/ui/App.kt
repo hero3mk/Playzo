@@ -66,6 +66,9 @@ fun PlayzoApp(vm: AppViewModel) {
     val profile by vm.profile.collectAsState()
     val history by vm.history.collectAsState()
     val recent by vm.recent.collectAsState()
+    val friends by vm.friends.collectAsState()
+    val requests by vm.requests.collectAsState()
+    val server by vm.server.collectAsState()
     val error by vm.error.collectAsState()
     val busy by vm.busy.collectAsState()
     val detail by vm.detail.collectAsState()
@@ -148,7 +151,20 @@ fun PlayzoApp(vm: AppViewModel) {
                         )
                     }
                     kTab == Tab.Library -> LibraryScreen(t, lang) { vm.openGame(it) }
-                    kTab == Tab.Friends -> FriendsScreen(t, profile, vm.myPlayerId, recent)
+                    kTab == Tab.Friends -> FriendsScreen(
+                        t = t,
+                        profile = profile,
+                        pid = vm.myPlayerId,
+                        friends = friends,
+                        requests = requests,
+                        recent = recent,
+                        serverError = server,
+                        onAdd = vm::addFriend,
+                        onAccept = vm::acceptFriend,
+                        onDecline = vm::declineFriend,
+                        onRemove = vm::removeFriend,
+                        onBlock = vm::blockFriend
+                    )
                     kTab == Tab.Profile -> ProfileScreen(
                         t = t,
                         lang = lang,

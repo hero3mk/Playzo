@@ -67,6 +67,9 @@ class RoomStore(private val ctx: Context) {
         }
     }
 
+    /** The live database handle, shared with the account layer. */
+    val database: FirebaseDatabase? get() = db
+
     /** Sign in if needed, then hand back the uid. Used by reconnect on cold start. */
     fun prepare(onReady: (String?) -> Unit) = ensureAuth(onReady)
 

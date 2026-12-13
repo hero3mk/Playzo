@@ -103,7 +103,22 @@ data class Txt(
     val profileNote: String,
     val gamesWord: String,
     val winOfTmpl: String,
-    val placeTmpl: String
+    val placeTmpl: String,
+    val addFriend: String,
+    val addHint: String,
+    val addButton: String,
+    val requestsTitle: String,
+    val accept: String,
+    val decline: String,
+    val onlineNow: String,
+    val offlineNow: String,
+    val removeFriend: String,
+    val blockUser: String,
+    val notFoundUser: String,
+    val requestSent: String,
+    val noFriends: String,
+    val serverOff: String,
+    val nameTaken: String
 )
 
 val AR = Txt(
@@ -208,7 +223,22 @@ val AR = Txt(
     profileNote = "حسابك محفوظ على التليفون، ومتزامن مع السيرفر لما الأونلاين يتفعّل.",
     gamesWord = "ألعاب",
     winOfTmpl = "%1\$d من %2\$d",
-    placeTmpl = "المركز %d"
+    placeTmpl = "المركز %d",
+    addFriend = "ضيف صاحب",
+    addHint = "رقم اللاعب PZ-XXXX أو الاسم",
+    addButton = "ابعت طلب",
+    requestsTitle = "طلبات صداقة",
+    accept = "قبول",
+    decline = "رفض",
+    onlineNow = "متصل",
+    offlineNow = "مش متصل",
+    removeFriend = "شيل",
+    blockUser = "حظر",
+    notFoundUser = "مفيش لاعب بالرقم أو الاسم ده",
+    requestSent = "الطلب اتبعت",
+    noFriends = "لسه مفيش أصحاب، ابعت طلب برقم اللاعب",
+    serverOff = "السيرفر مش متفعل للحسابات لسه",
+    nameTaken = "الاسم ده محجوز، جرّب اسم تاني"
 )
 
 val EN = Txt(
@@ -313,7 +343,22 @@ val EN = Txt(
     profileNote = "Your profile is saved on the phone and syncs when online accounts land.",
     gamesWord = "games",
     winOfTmpl = "%1\$d of %2\$d",
-    placeTmpl = "Place %d"
+    placeTmpl = "Place %d",
+    addFriend = "Add a friend",
+    addHint = "Player ID PZ-XXXX or a username",
+    addButton = "Send request",
+    requestsTitle = "Friend requests",
+    accept = "Accept",
+    decline = "Decline",
+    onlineNow = "Online",
+    offlineNow = "Offline",
+    removeFriend = "Remove",
+    blockUser = "Block",
+    notFoundUser = "No player with that ID or name",
+    requestSent = "Request sent",
+    noFriends = "No friends yet. Send a request with a player ID",
+    serverOff = "Accounts are not enabled on the server yet",
+    nameTaken = "That name is taken, try another"
 )
 
 fun txt(lang: String): Txt = if (lang == "ar") AR else EN
