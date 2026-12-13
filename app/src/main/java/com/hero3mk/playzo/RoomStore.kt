@@ -237,10 +237,22 @@ class RoomStore(private val ctx: Context) {
                                     }
                                 return
                             }
-                            val seat = p.childrenCount.toInt()
+                            // A match that is already being played keeps the players it
+                            // started with. A seat taken mid-match would put a new colour on
+                            // a Ludo board and a new hand in a card game, so a stranger is
+                            // turned away with a reason instead.
+                            if (txt(metaSnap, "phase") == "play") {
+                                onDone("started")
+                                return
+                            }
                             val game = txt(metaSnap, "game").ifBlank { "stop" }
                             val cap = com.hero3mk.playzo.games.GameRegistry.byId(game)?.info?.maxPlayers ?: 4
-                            if (seat >= cap) {
+                            // The lowest free seat, not the number of players: after someone
+                            // leaves, counting would hand the next arrival a seat that is
+                            // already taken, and two players would share a colour.
+                            val taken = p.children.mapNotNull { num(it, "seat", -1L).takeIf { n -> n >= 0L }?.toInt() }.toSet()
+                            val seat = firstFreeSeat(taken, cap)
+                            if (seat < 0) {
                                 onDone("full")
                                 return
                             }
@@ -334,6 +346,10 @@ class RoomStore(private val ctx: Context) {
 
     /** A child node as a number, with a fallback. */
     private fun num(n: DataSnapshot, key: String, def: Long = 0L): Long = asNum(n.child(key).value, def)
+
+    /** The lowest seat nobody is sitting in, or -1 when the room is full. */
+    internal fun firstFreeSeat(taken: Set<Int>, cap: Int): Int =
+        (0 until cap).firstOrNull { it !in taken } ?: -1
 
     private fun parse(code: String, s: DataSnapshot): Room {
         val meta = s.child("meta")
