@@ -347,10 +347,6 @@ class RoomStore(private val ctx: Context) {
     /** A child node as a number, with a fallback. */
     private fun num(n: DataSnapshot, key: String, def: Long = 0L): Long = asNum(n.child(key).value, def)
 
-    /** The lowest seat nobody is sitting in, or -1 when the room is full. */
-    internal fun firstFreeSeat(taken: Set<Int>, cap: Int): Int =
-        (0 until cap).firstOrNull { it !in taken } ?: -1
-
     private fun parse(code: String, s: DataSnapshot): Room {
         val meta = s.child("meta")
         val phase = txt(meta, "phase").ifBlank { "lobby" }
@@ -666,3 +662,7 @@ class RoomStore(private val ctx: Context) {
         unwatch()
     }
 }
+
+/** The lowest seat nobody is sitting in, or -1 when the room is full. */
+internal fun firstFreeSeat(taken: Set<Int>, cap: Int): Int =
+    (0 until cap).firstOrNull { it !in taken } ?: -1

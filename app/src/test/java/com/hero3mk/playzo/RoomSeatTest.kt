@@ -12,25 +12,25 @@ class RoomSeatTest {
 
     @Test
     fun aFreshRoomGivesTheFirstSeat() {
-        assertEquals(0, RoomStore.firstFreeSeat(emptySet(), 4))
+        assertEquals(0, firstFreeSeat(emptySet(), 4))
     }
 
     @Test
     fun theNextArrivalGetsTheLowestFreeSeat() {
-        assertEquals(1, RoomStore.firstFreeSeat(setOf(0), 4))
-        assertEquals(2, RoomStore.firstFreeSeat(setOf(0, 1), 4))
+        assertEquals(1, firstFreeSeat(setOf(0), 4))
+        assertEquals(2, firstFreeSeat(setOf(0, 1), 4))
     }
 
     @Test
     fun afterSomeoneLeavesTheirSeatIsTheOneHandedOut() {
         // Seats 0 and 2 are taken because seat 1 left. Counting players would say "two", and
         // the new player would land on top of seat 2.
-        assertEquals(1, RoomStore.firstFreeSeat(setOf(0, 2), 4))
+        assertEquals(1, firstFreeSeat(setOf(0, 2), 4))
     }
 
     @Test
     fun aFullRoomHasNoSeat() {
-        assertEquals(-1, RoomStore.firstFreeSeat(setOf(0, 1, 2, 3), 4))
-        assertEquals(-1, RoomStore.firstFreeSeat(setOf(0, 1), 2))
+        assertEquals(-1, firstFreeSeat(setOf(0, 1, 2, 3), 4))
+        assertEquals(-1, firstFreeSeat(setOf(0, 1), 2))
     }
 }
