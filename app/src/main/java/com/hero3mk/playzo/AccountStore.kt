@@ -27,7 +27,9 @@ data class Friend(
     val frame: Int = 0,
     val banner: Int = 0,
     /** Wins per game id, for the per-game boards. */
-    val perGame: Map<String, Int> = emptyMap()
+    val perGame: Map<String, Int> = emptyMap(),
+    val photo: String = "",
+    val bannerPhoto: String = ""
 )
 
 /** An invite into a friend's room. It arrives in the same mailbox as friend requests. */
@@ -172,6 +174,8 @@ class AccountStore(private val rooms: RoomStore) {
                         games[id] = mapOf("matches" to st.matches, "wins" to st.wins, "points" to st.points)
                     }
                     map["perGame"] = games
+                    map["photo"] = profile.photo
+                    map["bannerPhoto"] = profile.bannerPhoto
                     map["updatedAt"] = ServerValue.TIMESTAMP
                     ref("profiles/$u")?.setValue(map)?.addOnCompleteListener { t ->
                         if (t.isSuccessful) {
@@ -332,7 +336,9 @@ class AccountStore(private val rooms: RoomStore) {
                     color = s.child("color").getValue(Long::class.java)?.toInt() ?: f.color,
                     frame = s.child("frame").getValue(Long::class.java)?.toInt() ?: f.frame,
                     banner = s.child("banner").getValue(Long::class.java)?.toInt() ?: f.banner,
-                    perGame = games
+                    perGame = games,
+                    photo = s.child("photo").getValue(String::class.java) ?: f.photo,
+                    bannerPhoto = s.child("bannerPhoto").getValue(String::class.java) ?: f.bannerPhoto
                 )
                 pushFriend()
             }

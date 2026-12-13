@@ -282,7 +282,11 @@ fun PlayzoApp(vm: AppViewModel) {
                         onFrame = vm::setFrame,
                         onBanner = vm::setBanner,
                         soundOn = vm.soundOn(),
-                        onSound = { vm.toggleSound(it) }
+                        onSound = { vm.toggleSound(it) },
+                        onPhoto = vm::setPhoto,
+                        onBannerPhoto = vm::setBannerPhoto,
+                        onClearPhoto = vm::clearPhoto,
+                        onClearBannerPhoto = vm::clearBannerPhoto
                     )
                     else -> HomeScreen(
                         t = t,

@@ -35,7 +35,9 @@ class LocalStore(ctx: Context) {
                 matches = o.optInt("matches", 0),
                 wins = o.optInt("wins", 0),
                 points = o.optInt("points", 0),
-                perGame = per
+                perGame = per,
+                photo = o.optString("photo", ""),
+                bannerPhoto = o.optString("bannerPhoto", "")
             )
         } catch (e: Exception) {
             Profile()
@@ -58,6 +60,8 @@ class LocalStore(ctx: Context) {
             games.put(k, JSONObject().put("m", v.matches).put("w", v.wins).put("p", v.points))
         }
         o.put("perGame", games)
+        o.put("photo", p.photo)
+        o.put("bannerPhoto", p.bannerPhoto)
         sp.edit().putString("profile", o.toString()).apply()
     }
 

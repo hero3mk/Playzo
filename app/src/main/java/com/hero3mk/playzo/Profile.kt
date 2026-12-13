@@ -14,7 +14,10 @@ data class Profile(
     val matches: Int = 0,
     val wins: Int = 0,
     val points: Int = 0,
-    val perGame: Map<String, GameStat> = emptyMap()
+    val perGame: Map<String, GameStat> = emptyMap(),
+    /** The player's own photo and banner as compressed base64 JPEG, empty when not set. */
+    val photo: String = "",
+    val bannerPhoto: String = ""
 )
 
 data class GameStat(val matches: Int = 0, val wins: Int = 0, val points: Int = 0)

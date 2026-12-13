@@ -172,6 +172,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setColor(i: Int) = pushProfile(_profile.value.copy(color = i.coerceIn(0, AVATAR_COLORS.size - 1)))
     fun setFrame(i: Int) = pushProfile(_profile.value.copy(frame = i.coerceIn(0, AVATAR_FRAMES - 1)))
 
+    /** Store a compressed picture on the profile: local first, then the server copy. */
+    fun setPhoto(base64: String) {
+        pushProfile(_profile.value.copy(photo = base64))
+        syncProfile()
+    }
+
+    fun setBannerPhoto(base64: String) {
+        pushProfile(_profile.value.copy(bannerPhoto = base64))
+        syncProfile()
+    }
+
+    fun clearPhoto() {
+        pushProfile(_profile.value.copy(photo = ""))
+        syncProfile()
+    }
+
+    fun clearBannerPhoto() {
+        pushProfile(_profile.value.copy(bannerPhoto = ""))
+        syncProfile()
+    }
+
     fun setBanner(i: Int) = pushProfile(_profile.value.copy(banner = i.coerceIn(0, com.hero3mk.playzo.ui.BANNER_COUNT - 1)))
 
     // ---- room ----

@@ -1,6 +1,17 @@
 package com.hero3mk.playzo.ui
 
+import android.graphics.Bitmap
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import com.hero3mk.playzo.Photo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -83,8 +94,34 @@ fun ProfileScreen(
     onFrame: (Int) -> Unit,
     onBanner: (Int) -> Unit,
     soundOn: Boolean,
-    onSound: (Boolean) -> Unit
+    onSound: (Boolean) -> Unit,
+    onPhoto: (String) -> Unit = {},
+    onBannerPhoto: (String) -> Unit = {},
+    onClearPhoto: () -> Unit = {},
+    onClearBannerPhoto: () -> Unit = {}
 ) {
+    val ctx = LocalContext.current
+    var pendingAvatar by remember { mutableStateOf<Bitmap?>(null) }
+    var pendingBanner by remember { mutableStateOf<Bitmap?>(null) }
+    var photoNote by remember { mutableStateOf<String?>(null) }
+
+    val pickAvatar = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val src = Photo.load(ctx, uri, Photo.AVATAR * 4, Photo.AVATAR * 4)
+        if (src == null) photoNote = Photo.problem(lang == "ar", "read")
+        else pendingAvatar = Photo.crop(src, Photo.AVATAR, Photo.AVATAR)
+    }
+    val pickBanner = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val src = Photo.load(ctx, uri, Photo.BANNER_W, Photo.BANNER_H)
+        if (src == null) photoNote = Photo.problem(lang == "ar", "read")
+        else pendingBanner = Photo.crop(src, Photo.BANNER_W, Photo.BANNER_H)
+    }
+
     var draft by remember(profile.username) { mutableStateOf(profile.username) }
     var problem by remember { mutableStateOf<String?>(null) }
     var savedTick by remember { mutableStateOf(0) }
@@ -101,7 +138,17 @@ fun ProfileScreen(
 
         // Identity: the chosen banner sits behind the avatar, the avatar on the front plane.
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))) {
-            BannerArt(profile.banner, Modifier.matchParentSize())
+            val bannerBitmap = remember(profile.bannerPhoto) { Photo.bitmap(profile.bannerPhoto) }
+            if (bannerBitmap != null) {
+                Image(
+                    bitmap = bannerBitmap.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize()
+                )
+            } else {
+                BannerArt(profile.banner, Modifier.matchParentSize())
+            }
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(contentAlignment = Alignment.Center) {
                     Canvas(Modifier.size(84.dp)) {
@@ -179,6 +226,77 @@ fun ProfileScreen(
         } else if (savedTick > 0) {
             Spacer(Modifier.height(6.dp))
             Text(t.saved, color = Mint, style = Type.caption)
+        }
+
+        Spacer(Modifier.height(18.dp))
+        SectionHeader(if (lang == "ar") "صورتك من الجاليري" else "YOUR OWN PHOTOS", accent = Cyan)
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            Box(
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Cyan.a(0.16f))
+                    .clickable {
+                        photoNote = null
+                        pickAvatar.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }
+                    .padding(vertical = 11.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    if (lang == "ar") "صورة البروفايل" else "Profile photo",
+                    style = Type.body,
+                    color = Ink,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Box(
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(NeonPurple.a(0.16f))
+                    .clickable {
+                        photoNote = null
+                        pickBanner.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }
+                    .padding(vertical = 11.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    if (lang == "ar") "بانر البروفايل" else "Profile banner",
+                    style = Type.body,
+                    color = Ink,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            photoNote ?: if (lang == "ar") {
+                "الصورة: " + Photo.kb(profile.photo) + " ك.ب  ·  البانر: " + Photo.kb(profile.bannerPhoto) +
+                    " ك.ب. بتتحفظ على حسابك، من غير أي تخزين مدفوع."
+            } else {
+                "Photo " + Photo.kb(profile.photo) + " KB  ·  banner " + Photo.kb(profile.bannerPhoto) +
+                    " KB. Saved on your own profile, with no paid storage."
+            },
+            style = Type.caption,
+            color = if (photoNote != null) Color(0xFFFF9AA6) else Muted
+        )
+        if (profile.photo.isNotBlank() || profile.bannerPhoto.isNotBlank()) {
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (profile.photo.isNotBlank()) {
+                    TextButton(onClick = onClearPhoto) {
+                        Text(if (lang == "ar") "شيل الصورة" else "Remove photo", style = Type.caption, color = Muted)
+                    }
+                }
+                if (profile.bannerPhoto.isNotBlank()) {
+                    TextButton(onClick = onClearBannerPhoto) {
+                        Text(if (lang == "ar") "شيل البانر" else "Remove banner", style = Type.caption, color = Muted)
+                    }
+                }
+            }
         }
 
         Spacer(Modifier.height(20.dp))
@@ -462,6 +580,72 @@ fun ProfileScreen(
         Spacer(Modifier.height(16.dp))
         Text(t.profileNote, style = Type.caption, color = Muted.a(0.65f))
         Spacer(Modifier.height(14.dp))
+    }
+
+    val avatarPreview = pendingAvatar
+    if (avatarPreview != null) {
+        AlertDialog(
+            onDismissRequest = { pendingAvatar = null },
+            confirmButton = {
+                TextButton(onClick = {
+                    Photo.encode(avatarPreview, Photo.AVATAR_QUALITY)?.let { onPhoto(it) }
+                    pendingAvatar = null
+                }) { Text(t.save, color = Cyan, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingAvatar = null }) { Text(t.cancel, color = Muted) }
+            },
+            title = { Text(if (lang == "ar") "كده شكلها هتبان" else "This is how it will look", color = Ink) },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Image(
+                        bitmap = avatarPreview.asImageBitmap(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(120.dp).clip(CircleShape)
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        if (lang == "ar") "مربع، مقصوص من النص" else "Square, cropped from the centre",
+                        style = Type.caption,
+                        color = Muted
+                    )
+                }
+            }
+        )
+    }
+
+    val bannerPreview = pendingBanner
+    if (bannerPreview != null) {
+        AlertDialog(
+            onDismissRequest = { pendingBanner = null },
+            confirmButton = {
+                TextButton(onClick = {
+                    Photo.encode(bannerPreview, Photo.BANNER_QUALITY)?.let { onBannerPhoto(it) }
+                    pendingBanner = null
+                }) { Text(t.save, color = Cyan, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingBanner = null }) { Text(t.cancel, color = Muted) }
+            },
+            title = { Text(if (lang == "ar") "كده شكل البانر" else "This is how the banner will look", color = Ink) },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Image(
+                        bitmap = bannerPreview.asImageBitmap(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxWidth().height(110.dp).clip(RoundedCornerShape(12.dp))
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        if (lang == "ar") "شريط عريض، مقصوص من النص" else "A wide strip, cropped from the centre",
+                        style = Type.caption,
+                        color = Muted
+                    )
+                }
+            }
+        )
     }
 }
 

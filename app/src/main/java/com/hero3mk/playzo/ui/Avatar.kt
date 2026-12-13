@@ -1,6 +1,12 @@
 package com.hero3mk.playzo.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
@@ -126,12 +132,24 @@ fun PlayerAvatar(profile: Profile, size: Dp = 44.dp) {
                 else -> drawCircle(color = base.a(0.55f), radius = r * 0.98f, style = Stroke(width = r * 0.05f))
             }
         }
-        Text(
-            text = glyph,
-            color = Ink,
-            fontSize = (size.value * 0.40f).sp,
-            fontWeight = FontWeight.Black
-        )
+        val picture = remember(profile.photo) { com.hero3mk.playzo.Photo.bitmap(profile.photo) }
+        if (picture != null) {
+            Image(
+                bitmap = picture.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(size * 0.74f)
+                    .clip(CircleShape)
+            )
+        } else {
+            Text(
+                text = glyph,
+                color = Ink,
+                fontSize = (size.value * 0.40f).sp,
+                fontWeight = FontWeight.Black
+            )
+        }
     }
 }
 
