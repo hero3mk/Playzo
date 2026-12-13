@@ -690,10 +690,15 @@ object LudoGame : PlayzoGame {
         }
 
         fun play(token: Int) {
-            if (!myTurn || myRoll !in 1..6 || tumbling) return
+            if (!myTurn || myRoll !in 1..6 || tumbling) {
+                tapLine = "play refused: turn $myTurn roll $myRoll tumbling $tumbling seat $mySeat"
+                return
+            }
             val mine = logs.getOrNull(mySeat) ?: emptyList()
-            vm.setMyField("ludo", LudoLogic.encode(mine + LudoLogic.Move(mySeat, myRoll, token, stamp())))
+            val mv = LudoLogic.Move(mySeat, myRoll, token, stamp())
+            vm.setMyField("ludo", LudoLogic.encode(mine + mv))
             vm.setMyField("roll", "")
+            tapLine = "played pawn $token with $myRoll · at ${mv.at} · was ${mine.size} moves"
             Sound.tap()
         }
 
