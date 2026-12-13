@@ -179,19 +179,22 @@ private fun DrawScope.mark(id: String, accent: Color) {
             drawOval(ink.a(0.85f), Offset(30f, 62f), Size(40f, 20f))
             drawCircle(accent, 5f, Offset(50f, 72f))
         }
-        // Card Clash: a fan of cards.
-        "cards" -> {
-            for (k in -1..1) {
-                val ang = k * 16f * PI.toFloat() / 180f
-                val cx = 50f + sin(ang) * 26f
-                val cy = 52f + (1f - cos(ang)) * 20f
-                drawRoundRect(
-                    if (k == 0) accent else ink.a(0.35f),
-                    Offset(cx - 12f, cy - 20f), Size(24f, 40f),
-                    androidx.compose.ui.geometry.CornerRadius(4f),
-                    style = if (k == 0) Stroke(4f) else Stroke(3f)
-                )
-            }
+        // Basra: cards on the table and a sweep over them.
+        "basra" -> {
+            drawRoundRect(
+                ink.a(0.16f), Offset(16f, 44f), Size(26f, 38f),
+                androidx.compose.ui.geometry.CornerRadius(5f)
+            )
+            drawRoundRect(
+                ink.a(0.28f), Offset(58f, 44f), Size(26f, 38f),
+                androidx.compose.ui.geometry.CornerRadius(5f)
+            )
+            drawRoundRect(
+                accent.a(0.92f), Offset(37f, 34f), Size(26f, 38f),
+                androidx.compose.ui.geometry.CornerRadius(5f)
+            )
+            drawArc(accent, 190f, 160f, false, Offset(22f, 8f), Size(56f, 30f), style = Stroke(4f))
+            drawCircle(accent, 4.5f, Offset(74f, 24f))
         }
         else -> {
             ring(Offset(50f, 50f), 30f, accent, 4f)
