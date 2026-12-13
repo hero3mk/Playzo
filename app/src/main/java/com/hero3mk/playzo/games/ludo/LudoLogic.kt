@@ -160,6 +160,27 @@ object LudoLogic {
 
     fun hasWon(tokens: List<Int>): Boolean = tokens.all { it == HOME }
 
+    // ---- turning the board so the player holding the phone sits at the bottom left ----
+
+    /** Quarter turns clockwise for a seat: seat 0 starts top left, so it turns three. */
+    fun rotFor(seat: Int): Int = if (seat < 0) 0 else Math.floorMod(3 - seat, 4)
+
+    /** One cell or point, turned about the middle of the 15x15 grid. */
+    fun turned(cell: Pair<Int, Int>, rot: Int): Pair<Int, Int> = when (rot) {
+        1 -> (14 - cell.second) to cell.first
+        2 -> (14 - cell.first) to (14 - cell.second)
+        3 -> cell.second to (14 - cell.first)
+        else -> cell
+    }
+
+    /**
+     * Which colour owns a centre triangle once the board is turned. The triangle at the bottom
+     * of the screen must belong to the player looking at it, or a red yard ends up holding
+     * green pawns.
+     */
+    fun centreOwner(screenTriangle: Int, rot: Int): Int =
+        Math.floorMod(screenTriangle + 1 - rot, 4)
+
     /** How many of a colour's tokens are home, which is how the losers are ranked. */
     fun homeCount(tokens: List<Int>): Int = tokens.count { it == HOME }
 

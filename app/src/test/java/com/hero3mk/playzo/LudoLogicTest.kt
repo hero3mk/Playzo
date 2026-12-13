@@ -319,6 +319,32 @@ class LudoLogicTest {
         assertEquals(0, after.turn)
     }
 
+    // The board is turned so the player holding the phone sits at the bottom left. Everything
+    // a colour owns has to come from that one turn: the yard block, its home column, its start
+    // cell and its centre triangle. A board where a red yard holds green pawns is worse than no
+    // rotation at all, so this test pins the whole set together.
+    @Test
+    fun turningTheBoardKeepsEveryColourTogether() {
+        for (seat in 0 until 4) {
+            val rot = LudoLogic.rotFor(seat)
+            val ox = if (seat == 1 || seat == 2) 9 else 0
+            val oy = if (seat == 2 || seat == 3) 9 else 0
+            val block = listOf(0 to 0, 5 to 0, 0 to 5, 5 to 5).map { LudoLogic.turned(it, rot) }
+            assertEquals("yard x for seat $seat", 0, ox + block.minOf { it.first })
+            assertEquals("yard y for seat $seat", 9, oy + block.minOf { it.second })
+
+            val column = LudoLogic.turned(LudoLogic.HOME_COLUMNS[seat].first(), rot)
+            assertEquals("column x for seat $seat", 7, column.first)
+            assertTrue("column y for seat $seat", column.second >= 9)
+
+            val start = LudoLogic.turned(LudoLogic.TRACK_CELLS[LudoLogic.STARTS[seat]], rot)
+            assertTrue("start cell for seat $seat", start.second >= 9)
+
+            // the triangle at the bottom of the screen belongs to the player looking at it
+            assertEquals("centre for seat $seat", seat, LudoLogic.centreOwner(2, rot))
+        }
+    }
+
     // Rule 9, the other half: the win is not a label drawn over a live game. Once the fourth
     // pawn is home the match is over and a late move from any seat changes nothing.
     @Test

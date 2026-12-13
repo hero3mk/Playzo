@@ -140,14 +140,9 @@ object LudoGame : PlayzoGame {
      * bottom left, the way every Ludo app does it. Everything on the grid goes through here;
      * the dice, the buttons and the header text are not rotated.
      */
-    private fun rotFor(mySeat: Int): Int = if (mySeat < 0) 0 else Math.floorMod(3 - mySeat, 4)
+    private fun rotFor(mySeat: Int): Int = LudoLogic.rotFor(mySeat)
 
-    private fun turned(c: Pair<Int, Int>, rot: Int): Pair<Int, Int> = when (rot) {
-        1 -> (14 - c.second) to c.first
-        2 -> (14 - c.first) to (14 - c.second)
-        3 -> c.second to (14 - c.first)
-        else -> c
-    }
+    private fun turned(c: Pair<Int, Int>, rot: Int): Pair<Int, Int> = LudoLogic.turned(c, rot)
 
     private fun turnedDir(d: Offset, rot: Int): Offset = when (rot) {
         1 -> Offset(-d.y, d.x)
@@ -366,23 +361,29 @@ object LudoGame : PlayzoGame {
             for (c in 0 until 4) {
                 val ox = if (c == 0 || c == 3) 0 else 9
                 val oy = if (c == 0 || c == 1) 0 else 9
+                // The yard is a six-cell block, so it is turned as a block: its new top left is
+                // the smallest of its four turned corners. Without this the fill stays put while
+                // the pawns inside it move, which is how a red yard ends up holding green pawns.
+                val blockCorners = listOf(0 to 0, 5 to 0, 0 to 5, 5 to 5).map { turned(it, rot) }
+                val bx = ox + blockCorners.minOf { it.first }
+                val by = oy + blockCorners.minOf { it.second }
                 val pad = cell * 0.14f
                 drawRoundRect(
                     color = lerp(COLOURS[c], PAWN_EDGE, 0.54f),
-                    topLeft = Offset(ox * cell + pad, oy * cell + pad),
+                    topLeft = Offset(bx * cell + pad, by * cell + pad),
                     size = Size(6 * cell - pad * 2f, 6 * cell - pad * 2f),
                     cornerRadius = CornerRadius(cell * 0.48f)
                 )
                 drawRoundRect(
                     color = COLOURS[c],
-                    topLeft = Offset(ox * cell + pad, oy * cell + pad),
+                    topLeft = Offset(bx * cell + pad, by * cell + pad),
                     size = Size(6 * cell - pad * 2f, 6 * cell - pad * 2f),
                     cornerRadius = CornerRadius(cell * 0.48f),
                     style = Stroke(width = line * 1.6f)
                 )
                 drawRoundRect(
                     color = lerp(COLOURS[c], PAWN_EDGE, 0.34f),
-                    topLeft = Offset(ox * cell + cell * 0.72f, oy * cell + cell * 0.72f),
+                    topLeft = Offset(bx * cell + cell * 0.72f, by * cell + cell * 0.72f),
                     size = Size(cell * 4.56f, cell * 4.56f),
                     cornerRadius = CornerRadius(cell * 0.40f)
                 )
@@ -440,8 +441,8 @@ object LudoGame : PlayzoGame {
             for (c in 0 until 4) {
                 val a = corners[c]
                 val b = corners[(c + 1) % 4]
-                // Triangle 0 is the top arm, and the top arm belongs to colour 1.
-                val owner = (c + 1) % 4
+                // Triangle 0 is the top of the screen; which colour owns it depends on the turn.
+                val owner = LudoLogic.centreOwner(c, rot)
                 val tri = Path().apply {
                     moveTo(a.x, a.y)
                     lineTo(b.x, b.y)
