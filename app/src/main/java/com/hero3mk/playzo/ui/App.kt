@@ -34,6 +34,11 @@ import com.hero3mk.playzo.Tab
 import com.hero3mk.playzo.Txt
 import com.hero3mk.playzo.games.GameRegistry
 import com.hero3mk.playzo.txt
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
 
 internal fun errorText(t: Txt, code: String?): String? = when (code) {
     null -> null
@@ -106,6 +111,18 @@ fun PlayzoApp(vm: AppViewModel) {
         AuroraBackground {
             val barVisible = overlay == null && gameId == null && solo == null
             val roomNow = room
+            var seenRequests by remember { mutableStateOf(requests.size) }
+            var banner by remember { mutableStateOf<String?>(null) }
+            LaunchedEffect(requests.size) {
+                if (requests.size > seenRequests) {
+                    banner = if (lang == "ar") "وصلك طلب صداقة جديد" else "You have a new friend request"
+                    seenRequests = requests.size
+                    kotlinx.coroutines.delay(4200)
+                    banner = null
+                } else {
+                    seenRequests = requests.size
+                }
+            }
             AnimatedContent(
                 targetState = route,
                 transitionSpec = {
@@ -206,7 +223,20 @@ fun PlayzoApp(vm: AppViewModel) {
             }
             if (barVisible) {
                 Box(Modifier.align(Alignment.BottomCenter)) {
-                    PlayzoBottomBar(tab, t) { vm.setTab(it) }
+                    PlayzoBottomBar(tab, t, requests.size) { vm.setTab(it) }
+                }
+            }
+            banner?.let { msg ->
+                Box(Modifier.align(Alignment.TopCenter).padding(top = 54.dp)) {
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Mint.copy(alpha = 0.18f))
+                            .border(1.dp, Mint.copy(alpha = 0.45f), RoundedCornerShape(50))
+                            .padding(horizontal = 16.dp, vertical = 9.dp)
+                    ) {
+                        Text(msg, style = Type.caption, color = Ink, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
             if (roomNow != null) {

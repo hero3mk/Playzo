@@ -107,7 +107,7 @@ private fun tabIcon(tab: Tab, color: Color) {
 }
 
 @Composable
-private fun RowScope.TabItem(tab: Tab, label: String, active: Boolean, onPick: () -> Unit) {
+private fun RowScope.TabItem(tab: Tab, label: String, active: Boolean, badge: Int = 0, onPick: () -> Unit) {
     val scale by animateFloatAsState(if (active) 1f else 0.94f, Springs.press, label = "tabscale")
     val tint = if (active) NeonPurple else Muted
     Column(
@@ -124,7 +124,24 @@ private fun RowScope.TabItem(tab: Tab, label: String, active: Boolean, onPick: (
             .padding(vertical = 9.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        tabIcon(tab, tint)
+        Box(contentAlignment = Alignment.TopEnd) {
+            tabIcon(tab, tint)
+            if (badge > 0) {
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Mint)
+                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                ) {
+                    Text(
+                        if (badge > 9) "9+" else "$badge",
+                        color = Bg,
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                }
+            }
+        }
         Spacer(Modifier.height(4.dp))
         Text(
             label,
@@ -137,7 +154,7 @@ private fun RowScope.TabItem(tab: Tab, label: String, active: Boolean, onPick: (
 
 /** The persistent bottom navigation: four real tabs, spring feedback, purple when active. */
 @Composable
-fun PlayzoBottomBar(tab: Tab, t: Txt, onPick: (Tab) -> Unit) {
+fun PlayzoBottomBar(tab: Tab, t: Txt, requests: Int = 0, onPick: (Tab) -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
@@ -157,7 +174,7 @@ fun PlayzoBottomBar(tab: Tab, t: Txt, onPick: (Tab) -> Unit) {
         ) {
             TabItem(Tab.Home, t.tabHome, tab == Tab.Home) { onPick(Tab.Home) }
             TabItem(Tab.Library, t.tabLibrary, tab == Tab.Library) { onPick(Tab.Library) }
-            TabItem(Tab.Friends, t.tabFriends, tab == Tab.Friends) { onPick(Tab.Friends) }
+            TabItem(Tab.Friends, t.tabFriends, tab == Tab.Friends, requests) { onPick(Tab.Friends) }
             TabItem(Tab.Profile, t.tabProfile, tab == Tab.Profile) { onPick(Tab.Profile) }
         }
     }
