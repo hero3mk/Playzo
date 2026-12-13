@@ -5,6 +5,7 @@ import com.hero3mk.playzo.ui.a
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -693,21 +694,38 @@ object LudoGame : PlayzoGame {
         }
     }
 
-    /** A real die face: pips, a bevel, and a tumble while it is being thrown. */
+    /** A real die face: pips, a bevel, and a throw that lifts, turns and settles. */
     @Composable
     private fun Die(
         face: Int,
         enabled: Boolean,
-        spin: Float,
+        tumbling: Boolean,
         ar: Boolean,
         onRoll: () -> Unit
     ) {
-        val scale = 1f + 0.12f * sin(spin * PI.toFloat()).toFloat()
+        // The throw is one animation, owned here so both boards behave the same: it lifts off
+        // the surface, turns fast and slows into the face it landed on. Driving the rotation
+        // from the wall clock made it stutter and stop dead, because it only changed when a
+        // new random face happened to recompose the die.
+        val throwAt = remember { Animatable(0f) }
+        LaunchedEffect(tumbling) {
+            if (tumbling) {
+                throwAt.snapTo(0f)
+                throwAt.animateTo(1f, tween(durationMillis = 480, easing = LinearOutSlowInEasing))
+            } else {
+                throwAt.snapTo(0f)
+            }
+        }
+        val p = throwAt.value
+        val lift = sin(p * PI.toFloat()).toFloat()
+        val scale = 1f + 0.10f * lift
         Canvas(
             Modifier
                 .size(66.dp)
                 .graphicsLayer {
-                    rotationZ = spin * 360f * 2f
+                    rotationZ = p * 720f
+                    rotationX = 18f * lift
+                    translationY = -10.dp.toPx() * lift
                     scaleX = scale
                     scaleY = scale
                 }
@@ -781,9 +799,11 @@ object LudoGame : PlayzoGame {
         LaunchedEffect(tumbling) {
             if (!tumbling) return@LaunchedEffect
             val start = System.currentTimeMillis()
-            while (System.currentTimeMillis() - start < 520L) {
+            var gap = 52L
+            while (System.currentTimeMillis() - start < 460L) {
                 face = Random.nextInt(1, 7)
-                delay(70)
+                delay(gap)
+                gap = (gap * 1.22).toLong().coerceAtMost(130L)
             }
             tumbling = false
         }
@@ -895,7 +915,7 @@ object LudoGame : PlayzoGame {
                         Die(
                             face = if (tumbling) face else shownRoll,
                             enabled = myTurn && myRoll == 0 && !tumbling,
-                            spin = if (tumbling) (System.currentTimeMillis() % 400L) / 400f else 0f,
+                            tumbling = tumbling,
                             ar = ar
                         ) {
                             rollNow()
@@ -940,9 +960,11 @@ object LudoGame : PlayzoGame {
         LaunchedEffect(tumbling) {
             if (!tumbling) return@LaunchedEffect
             val start = System.currentTimeMillis()
-            while (System.currentTimeMillis() - start < 520L) {
+            var gap = 52L
+            while (System.currentTimeMillis() - start < 460L) {
                 face = Random.nextInt(1, 7)
-                delay(70)
+                delay(gap)
+                gap = (gap * 1.22).toLong().coerceAtMost(130L)
             }
             roll = pending
             tumbling = false
@@ -1048,7 +1070,7 @@ object LudoGame : PlayzoGame {
                         Die(
                             face = if (tumbling) face else roll,
                             enabled = roll == 0 && !tumbling,
-                            spin = if (tumbling) (System.currentTimeMillis() % 400L) / 400f else 0f,
+                            tumbling = tumbling,
                             ar = ar
                         ) {
                             if (roll == 0 && !tumbling) {
