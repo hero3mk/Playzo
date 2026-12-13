@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -14,6 +16,17 @@ val keyReady: Boolean = !ksPath.isNullOrBlank() && !ksPass.isNullOrBlank() &&
 
 fun env(name: String): String = (System.getenv(name) ?: "").trim()
 
+// Firebase config lives in firebase.properties (public by design: it ships inside every APK).
+// A CI variable or secret of the same name wins when it is set.
+val fbProps = Properties()
+val fbFile = rootProject.file("firebase.properties")
+if (fbFile.exists()) fbFile.inputStream().use { fbProps.load(it) }
+
+fun cfg(name: String): String {
+    val fromEnv = env(name)
+    return if (fromEnv.isNotEmpty()) fromEnv else (fbProps.getProperty(name) ?: "").trim()
+}
+
 android {
     namespace = "com.hero3mk.playzo"
     compileSdk = 34
@@ -24,10 +37,10 @@ android {
         targetSdk = 34
         versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1)
         versionName = "0.1." + versionCode
-        buildConfigField("String", "FB_API_KEY", "\"${env("FB_API_KEY")}\"")
-        buildConfigField("String", "FB_APP_ID", "\"${env("FB_APP_ID")}\"")
-        buildConfigField("String", "FB_PROJECT_ID", "\"${env("FB_PROJECT_ID")}\"")
-        buildConfigField("String", "FB_DB_URL", "\"${env("FB_DB_URL")}\"")
+        buildConfigField("String", "FB_API_KEY", "\"${cfg("FB_API_KEY")}\"")
+        buildConfigField("String", "FB_APP_ID", "\"${cfg("FB_APP_ID")}\"")
+        buildConfigField("String", "FB_PROJECT_ID", "\"${cfg("FB_PROJECT_ID")}\"")
+        buildConfigField("String", "FB_DB_URL", "\"${cfg("FB_DB_URL")}\"")
     }
 
     signingConfigs {

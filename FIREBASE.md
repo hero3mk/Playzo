@@ -1,26 +1,18 @@
-# تشغيل اللعب أونلاين (مرة واحدة بس)
+# Firebase for Playzo
 
-التطبيق بيستخدم Firebase Realtime Database على الخطة المجانية. مفيش فلوس ومفيش كارت.
-محتاجين ٤ قيم بس من حسابك في جوجل، وبعدها كل حاجة تلقائي.
+The project exists: **playzo-a18f0**, Spark plan (no cost, no card).
+Realtime Database: `https://playzo-a18f0-default-rtdb.europe-west1.firebasedatabase.app` (Belgium, europe-west1).
+Anonymous sign-in is enabled. Rules are published from `firebase-rules.json`.
 
-## الخطوات (من تليفونك)
+The four values live in `firebase.properties` at the repo root. They are not secrets: they ship
+inside every APK, and the safety comes from the database rules.
 
-1. افتح `console.firebase.google.com` وسجّل دخول بحساب جوجل.
-2. **Create a project** → الاسم `playzo` → Continue → اقفل Google Analytics → **Create project**.
-3. من القائمة: **Build → Realtime Database → Create Database**
-   - Location: `europe-west1` (أقرب واحد لمصر)
-   - **Start in test mode**
-4. تبويب **Rules**: امسح اللي موجود والصق محتوى `firebase-rules.json` من الريبو، وبعدها **Publish**.
-5. ⚙️ **Project settings → Your apps → Add app → Android**
-   - Android package name: `com.hero3mk.playzo`
-   - Register app.
-6. هتلاقي في الصفحة: **App ID** و **API key** و **Project ID**.
-   وفي صفحة Realtime Database فوق: **Database URL** (زي `https://playzo-xxxx-default-rtdb.europe-west1.firebasedatabase.app`).
-7. ابعت الأربعة دول.
+CI can override them with repository variables or secrets of the same names
+(`FB_API_KEY`, `FB_APP_ID`, `FB_PROJECT_ID`, `FB_DB_URL`).
 
-مش أسرار: القيم دي بتتحط جوه كل نسخة من التطبيق، والأمان كله جاي من الـ Rules.
+## Rules
 
-## بعد كده
-
-القيم بتتحط في GitHub كـ Variables في الريبو (`FB_API_KEY`, `FB_APP_ID`, `FB_PROJECT_ID`, `FB_DB_URL`)
-والـ build الجاي هيطلع نسخة اللعب فيها شغال.
+`firebase-rules.json` is the source of truth. Paste it into the Realtime Database Rules tab and
+Publish after any change. In short: anyone signed in can read a room, a player can write only
+their own seat and their own answers, and only the host can move the room between phases or
+write scores.
