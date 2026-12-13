@@ -169,7 +169,7 @@ class AccountStore(private val rooms: RoomStore) {
             return
         }
         val data = mapOf("at" to ServerValue.TIMESTAMP, "from" to me)
-        val updates = HashMap<String, Any>()
+        val updates = HashMap<String, Any?>()
         updates["requests/$targetUid/$me"] = data
         updates["outgoing/$me/$targetUid"] = data
         db?.reference?.updateChildren(updates)?.addOnCompleteListener { t ->
@@ -180,7 +180,7 @@ class AccountStore(private val rooms: RoomStore) {
     fun accept(fromUid: String, onDone: (String?) -> Unit) {
         val me = uid ?: return onDone("auth")
         val now = ServerValue.TIMESTAMP
-        val updates = HashMap<String, Any>()
+        val updates = HashMap<String, Any?>()
         updates["friends/$me/$fromUid"] = mapOf("since" to now)
         updates["friends/$fromUid/$me"] = mapOf("since" to now)
         updates["requests/$me/$fromUid"] = null
@@ -192,7 +192,7 @@ class AccountStore(private val rooms: RoomStore) {
 
     fun decline(fromUid: String) {
         val me = uid ?: return
-        val updates = HashMap<String, Any>()
+        val updates = HashMap<String, Any?>()
         updates["requests/$me/$fromUid"] = null
         updates["outgoing/$fromUid/$me"] = null
         db?.reference?.updateChildren(updates)
@@ -200,7 +200,7 @@ class AccountStore(private val rooms: RoomStore) {
 
     fun removeFriend(otherUid: String, onDone: (String?) -> Unit) {
         val me = uid ?: return onDone("auth")
-        val updates = HashMap<String, Any>()
+        val updates = HashMap<String, Any?>()
         updates["friends/$me/$otherUid"] = null
         updates["friends/$otherUid/$me"] = null
         db?.reference?.updateChildren(updates)?.addOnCompleteListener { t ->
@@ -210,7 +210,7 @@ class AccountStore(private val rooms: RoomStore) {
 
     fun block(otherUid: String, onDone: (String?) -> Unit) {
         val me = uid ?: return onDone("auth")
-        val updates = HashMap<String, Any>()
+        val updates = HashMap<String, Any?>()
         updates["blocked/$me/$otherUid"] = true
         updates["friends/$me/$otherUid"] = null
         updates["requests/$me/$otherUid"] = null
