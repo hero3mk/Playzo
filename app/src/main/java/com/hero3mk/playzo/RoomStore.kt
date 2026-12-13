@@ -428,7 +428,7 @@ class RoomStore(private val ctx: Context) {
 
         return Room(
             code, host, game, phase, round, rounds, letter, endsAt, players, answers, marks,
-            draw, chat, countdown, kicked, pass, extraMeta, kickedNames
+            draw, chat, countdown, kicked, kickedNames, pass, extraMeta
         )
     }
 
