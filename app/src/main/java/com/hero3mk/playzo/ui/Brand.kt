@@ -8,12 +8,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -32,43 +30,37 @@ fun PlayzoMark(size: Dp = 96.dp, glow: Float = 1f) {
         val cy = this.size.height / 2f
         val r = w * 0.40f
 
+        // The portal: a sweep of purple into cyan, brightest at the top right.
         drawCircle(
             brush = Brush.sweepGradient(listOf(Purple, NeonPurple, Cyan, Purple)),
             radius = r,
             center = Offset(cx, cy),
-            style = Stroke(width = w * 0.075f),
-            alpha = 0.55f * glow
-        )
-        drawArc(
-            color = Cyan,
-            startAngle = -40f,
-            sweepAngle = 150f,
-            useCenter = false,
-            topLeft = Offset(cx - r * 0.78f, cy - r * 0.78f),
-            size = Size(r * 1.56f, r * 1.56f),
-            style = Stroke(width = w * 0.045f, cap = StrokeCap.Round),
-            alpha = 0.9f * glow
+            style = Stroke(width = w * 0.06f),
+            alpha = 0.75f * glow
         )
 
-        val stroke = Stroke(width = w * 0.095f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-        val left = cx - r * 0.42f
-        val top = cy - r * 0.62f
-        val bottom = cy + r * 0.62f
-        val bowlRight = cx + r * 0.42f
-        val bowlMid = cy - r * 0.06f
-
+        // The P is one filled glyph with a real counter, laid out in a 100x100 box.
+        val u = w / 100f
+        fun gx(x: Float) = cx + (x - 50f) * u
+        fun gy(y: Float) = cy + (y - 50f) * u
         val p = Path().apply {
-            moveTo(left, bottom)
-            lineTo(left, top)
-            lineTo(bowlRight - r * 0.05f, top)
-            cubicTo(
-                bowlRight + r * 0.28f, top,
-                bowlRight + r * 0.28f, bowlMid,
-                bowlRight - r * 0.05f, bowlMid
-            )
-            lineTo(left, bowlMid)
+            fillType = PathFillType.EvenOdd
+            moveTo(gx(28.5f), gy(78f))
+            lineTo(gx(28.5f), gy(22f))
+            lineTo(gx(54.5f), gy(22f))
+            cubicTo(gx(63.89f), gy(22f), gx(71.5f), gy(29.61f), gx(71.5f), gy(39f))
+            cubicTo(gx(71.5f), gy(48.39f), gx(63.89f), gy(56f), gx(54.5f), gy(56f))
+            lineTo(gx(40.5f), gy(56f))
+            lineTo(gx(40.5f), gy(78f))
+            close()
+            moveTo(gx(40.5f), gy(31f))
+            lineTo(gx(54.5f), gy(31f))
+            cubicTo(gx(58.92f), gy(31f), gx(62.5f), gy(34.58f), gx(62.5f), gy(39f))
+            cubicTo(gx(62.5f), gy(43.42f), gx(58.92f), gy(47f), gx(54.5f), gy(47f))
+            lineTo(gx(40.5f), gy(47f))
+            close()
         }
-        drawPath(p, color = Ink, style = stroke)
+        drawPath(p, color = Ink)
     }
 }
 
