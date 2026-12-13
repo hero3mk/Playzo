@@ -253,8 +253,8 @@ class BasraLogicTest {
         )
         var cur = s
         cur = BasraLogic.apply(cur, BasraLogic.Move(0, 5, BasraLogic.HEARTS, 0)) // takes the five
-        cur = BasraLogic.apply(cur, BasraLogic.Move(0, 3, BasraLogic.SPADES, 1)) // takes nothing
-        cur = BasraLogic.apply(cur, BasraLogic.Move(1, 9, BasraLogic.SPADES, 2)) // takes nothing
+        cur = BasraLogic.apply(cur, BasraLogic.Move(1, 9, BasraLogic.SPADES, 1)) // takes nothing
+        cur = BasraLogic.apply(cur, BasraLogic.Move(0, 3, BasraLogic.SPADES, 2)) // takes nothing
         assertEquals(0, cur.basras[0])
         cur = BasraLogic.apply(cur, BasraLogic.Move(1, 10, BasraLogic.DIAMONDS, 3)) // last card, hand over
         // Seat 0 took two cards early, then collected the four left on the ground, one of which
