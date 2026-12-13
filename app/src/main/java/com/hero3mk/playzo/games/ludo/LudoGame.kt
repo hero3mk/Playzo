@@ -1044,15 +1044,28 @@ object LudoGame : PlayzoGame {
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                Board(
-                    state = state,
-                    players = players,
-                    mySeat = state.turn,
-                    roll = roll,
-                    showMoves = !tumbling,
-                    onToken = { play(it) },
-                    arText = ar
-                )
+                // Practice carries the same headers as a room, so the board never looks like a
+                // different game: each yard's corner says who is playing it, and the seat to
+                // move is lit. The names are made here because there is no room to read them.
+                val seats = List(players) { i ->
+                    Player(
+                        uid = "solo-" + i,
+                        name = if (i == 0) (if (ar) "انت" else "You") else (if (ar) "الموبايل" else "Phone"),
+                        seat = i
+                    )
+                }
+                Box(Modifier.fillMaxWidth()) {
+                    Board(
+                        state = state,
+                        players = players,
+                        mySeat = state.turn,
+                        roll = roll,
+                        showMoves = !tumbling,
+                        onToken = { play(it) },
+                        arText = ar
+                    )
+                    YardHeads(state, seats, emptyMap(), state.turn)
+                }
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Box(
