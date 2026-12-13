@@ -56,6 +56,7 @@ internal fun errorText(t: Txt, code: String?): String? = when (code) {
     "code" -> t.errCode
     "notfound" -> t.errNotFound
     "full" -> t.errFull
+    "kicked" -> t.errKicked
     "exists" -> t.errExists
     "offline" -> t.errOffline
     "nonet" -> t.errNoNet
@@ -179,7 +180,8 @@ fun PlayzoApp(vm: AppViewModel) {
             val roomNow = room
             LaunchedEffect(roomNow?.kicked) {
                 val u = vm.myUid
-                if (roomNow != null && u != null && roomNow.kicked.contains(u)) vm.leave()
+                // Being removed is not a silent bounce: leave, then say who did it and why.
+                if (roomNow != null && u != null && roomNow.kicked.contains(u)) vm.removedByHost()
             }
             var seenRequests by remember { mutableStateOf(requests.size) }
             var banner by remember { mutableStateOf<String?>(null) }
@@ -365,7 +367,19 @@ fun PlayzoApp(vm: AppViewModel) {
                 }
             }
             banner?.let { msg ->
-                Box(Modifier.align(Alignment.TopCenter).padding(top = 54.dp)) {
+                // A toast over the header hid the subtitle it was meant to sit beside, so it now
+                // floats clear of both the header and the room's pinned controls.
+                Box(
+                    Modifier.align(Alignment.BottomCenter).padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        bottom = when {
+                            overlay == "lobby" -> 200.dp
+                            barVisible -> 118.dp
+                            else -> 24.dp
+                        }
+                    )
+                ) {
                     Box(
                         Modifier
                             .clip(RoundedCornerShape(50))

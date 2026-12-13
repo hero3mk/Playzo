@@ -162,6 +162,7 @@ class RoomStore(private val ctx: Context) {
                     room.updateChildren(data).addOnCompleteListener { t ->
                         if (t.isSuccessful) {
                             Diag.log("create: room written")
+                            markOnline(code, u)
                             onDone(null)
                         } else {
                             lastError = describe("create-write", t.exception)
@@ -216,7 +217,7 @@ class RoomStore(private val ctx: Context) {
                         onDone("notfound")
                         return
                     }
-                    val need = metaSnap.child("pass").getValue(String::class.java) ?: ""
+                    val need = txt(metaSnap, "pass")
                     if (need.isNotBlank() && need != passHash) {
                         onDone("pass")
                         return
@@ -227,6 +228,7 @@ class RoomStore(private val ctx: Context) {
                                 room.child("players").child(u).child("name").setValue(name)
                                     .addOnCompleteListener { t ->
                                         if (t.isSuccessful) {
+                                            markOnline(code, u)
                                             onDone(null)
                                         } else {
                                             lastError = describe("join-name", t.exception)
@@ -236,7 +238,7 @@ class RoomStore(private val ctx: Context) {
                                 return
                             }
                             val seat = p.childrenCount.toInt()
-                            val game = metaSnap.child("game").getValue(String::class.java) ?: "stop"
+                            val game = txt(metaSnap, "game").ifBlank { "stop" }
                             val cap = com.hero3mk.playzo.games.GameRegistry.byId(game)?.info?.maxPlayers ?: 4
                             if (seat >= cap) {
                                 onDone("full")
@@ -246,6 +248,7 @@ class RoomStore(private val ctx: Context) {
                                 .addOnCompleteListener { t ->
                                     if (t.isSuccessful) {
                                         Diag.log("join: seat taken")
+                                        markOnline(code, u)
                                         onDone(null)
                                     } else {
                                         lastError = describe("join-write", t.exception)
@@ -277,7 +280,17 @@ class RoomStore(private val ctx: Context) {
         unwatch()
         val l = object : ValueEventListener {
             override fun onDataChange(s: DataSnapshot) {
-                onRoom(if (s.exists()) parse(code, s) else null)
+                if (!s.exists()) {
+                    onRoom(null)
+                    return
+                }
+                // A listener that throws takes the app down with it, so a room that cannot be
+                // parsed leaves the last good board on screen and is written to the log instead.
+                val r = runCatching { parse(code, s) }.getOrElse { e ->
+                    lastError = describe("room-parse", e)
+                    return
+                }
+                onRoom(r)
             }
 
             override fun onCancelled(error: DatabaseError) {
@@ -311,25 +324,34 @@ class RoomStore(private val ctx: Context) {
         else -> null
     }
 
+    /** Whatever a node holds, as a number, with a fallback. Never throws on a wrong type. */
+    private fun asNum(v: Any?, def: Long = 0L): Long = asText(v)?.toLongOrNull() ?: def
+
+    /** A child node as text, blank when it is missing or is itself an object. */
+    private fun txt(n: DataSnapshot, key: String): String = asText(n.child(key).value) ?: ""
+
+    /** A child node as a number, with a fallback. */
+    private fun num(n: DataSnapshot, key: String, def: Long = 0L): Long = asNum(n.child(key).value, def)
+
     private fun parse(code: String, s: DataSnapshot): Room {
         val meta = s.child("meta")
-        val phase = meta.child("phase").getValue(String::class.java) ?: "lobby"
-        val host = meta.child("host").getValue(String::class.java) ?: ""
-        val round = meta.child("round").getValue(Long::class.java)?.toInt() ?: 1
-        val rounds = meta.child("rounds").getValue(Long::class.java)?.toInt() ?: ROUNDS
-        val game = meta.child("game").getValue(String::class.java) ?: "stop"
-        val letter = meta.child("letter").getValue(String::class.java) ?: ""
-        val draw = meta.child("draw").getValue(String::class.java) ?: ""
-        val countdown = meta.child("countdown").getValue(Long::class.java) ?: 0L
-        val pass = meta.child("pass").getValue(String::class.java) ?: ""
-        val endsAt = meta.child("endsAt").getValue(Long::class.java) ?: 0L
+        val phase = txt(meta, "phase").ifBlank { "lobby" }
+        val host = txt(meta, "host")
+        val round = num(meta, "round", 1L).toInt()
+        val rounds = num(meta, "rounds", ROUNDS.toLong()).toInt()
+        val game = txt(meta, "game").ifBlank { "stop" }
+        val letter = txt(meta, "letter")
+        val draw = txt(meta, "draw")
+        val countdown = num(meta, "countdown")
+        val pass = txt(meta, "pass")
+        val endsAt = num(meta, "endsAt")
 
         val players = ArrayList<Player>()
         s.child("players").children.forEach { p ->
             val u = p.key
             if (u != null) {
-                val name = p.child("name").getValue(String::class.java) ?: "?"
-                val seat = p.child("seat").getValue(Long::class.java)?.toInt() ?: 0
+                val name = txt(p, "name").ifBlank { "?" }
+                val seat = num(p, "seat").toInt()
                 val extra = HashMap<String, String>()
                 p.children.forEach { c ->
                     val k = c.key
@@ -347,12 +369,12 @@ class RoomStore(private val ctx: Context) {
         val chat = ArrayList<ChatMsg>()
         s.child("players").children.forEach { p ->
             val u = p.key
-            val nm = p.child("name").getValue(String::class.java) ?: "?"
+            val nm = txt(p, "name").ifBlank { "?" }
             if (u != null) {
                 p.child("chat").children.forEach { m ->
-                    val text = m.child("t").getValue(String::class.java)
+                    val text = asText(m.child("t").value)
                     if (!text.isNullOrBlank()) {
-                        val at = m.child("at").getValue(Long::class.java) ?: 0L
+                        val at = num(m, "at")
                         chat.add(ChatMsg(u, nm, text, at))
                     }
                 }
@@ -369,7 +391,7 @@ class RoomStore(private val ctx: Context) {
         val kicked = HashSet<String>()
         meta.child("kicked").children.forEach { k ->
             val u = k.key
-            if (u != null && k.getValue(String::class.java) == "1") kicked.add(u)
+            if (u != null && asText(k.value) == "1") kicked.add(u)
         }
 
         val answers = HashMap<String, List<String>>()
@@ -377,7 +399,7 @@ class RoomStore(private val ctx: Context) {
             val u = p.key
             if (u != null) {
                 answers[u] = (0 until CATS).map { i ->
-                    p.child(i.toString()).getValue(String::class.java) ?: ""
+                    txt(p, i.toString())
                 }
             }
         }
@@ -391,7 +413,7 @@ class RoomStore(private val ctx: Context) {
                     val u = p.key
                     if (u != null) {
                         per[u] = (0 until CATS).map { i ->
-                            (p.child(i.toString()).getValue(Long::class.java) ?: 0L).toInt()
+                            (asNum(p.child(i.toString()).value)).toInt()
                         }
                     }
                 }
@@ -417,6 +439,8 @@ class RoomStore(private val ctx: Context) {
         room.child("marks").removeValue()
         val updates = HashMap<String, Any?>()
         updates["meta/game"] = gameId
+        // A kick belongs to the room as it was, not to the next match.
+        updates["meta/kicked"] = null
         updates["meta/round"] = 1
         updates["meta/winner"] = ""
         if (gameId == "mafia") {
@@ -461,6 +485,17 @@ class RoomStore(private val ctx: Context) {
     }
 
     /** The host marks a player for removal; that player's own client then leaves. */
+    /**
+     * This seat is live. Firebase sets the same field to "0" the moment the connection drops,
+     * so a player who loses signal shows as offline instead of a seat that looks occupied.
+     */
+    private fun markOnline(code: String, u: String) {
+        val ref = root ?: return
+        val online = ref.child("rooms").child(code).child("players").child(u).child("online")
+        online.setValue("1")
+        online.onDisconnect().setValue("0")
+    }
+
     fun kick(code: String, target: String) {
         val ref = root ?: return
         ref.child("rooms").child(code).child("meta").child("kicked").child(target).setValue("1")
@@ -512,7 +547,7 @@ class RoomStore(private val ctx: Context) {
                 val answers = HashMap<String, List<String>>()
                 for (u in uids) {
                     answers[u] = (0 until CATS).map { i ->
-                        snap.child(u).child(i.toString()).getValue(String::class.java) ?: ""
+                        asText(snap.child(u).child(i.toString()).value) ?: ""
                     }
                 }
                 val scores = StopLogic.scoreRound(uids, answers, letter) { cat, w -> Words.has(cat, w) }

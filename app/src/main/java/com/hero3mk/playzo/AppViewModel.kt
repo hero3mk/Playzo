@@ -512,6 +512,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         clearError()
     }
 
+    /** The host removed me from the room: leave, then say so instead of bouncing silently. */
+    fun removedByHost() {
+        leave()
+        _error.value = "kicked"
+    }
+
     fun startGame() {
         val c = code ?: return
         val r = _room.value ?: return

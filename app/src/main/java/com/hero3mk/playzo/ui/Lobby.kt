@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.hero3mk.playzo.Room
 import com.hero3mk.playzo.Txt
 import com.hero3mk.playzo.games.GameRegistry
@@ -78,6 +79,8 @@ fun LobbyScreen(
     val ctx = LocalContext.current
     val isHost = myUid != null && room.host == myUid
     var copied by remember { mutableStateOf(false) }
+    // Removing a player is permanent for this room code, so it asks first.
+    var kickAsk by remember { mutableStateOf<com.hero3mk.playzo.Player?>(null) }
     val me = room.player(myUid)
     val iAmReady = me?.get("ready") == "1"
     val othersReady = room.players.filter { it.uid != room.host }.all { it.get("ready") == "1" }
@@ -165,10 +168,17 @@ fun LobbyScreen(
                         }
                         if (p != null && p.uid != room.host) {
                             Spacer(Modifier.width(8.dp))
+                            // A dropped connection is shown, not hidden: the seat stays and says
+                            // so, instead of the player quietly vanishing from the room.
+                            val gone = p.get("online") == "0"
                             Text(
-                                if (p.get("ready") == "1") "✓" else "…",
-                                color = if (p.get("ready") == "1") Mint else Muted,
-                                fontSize = 14.sp,
+                                when {
+                                    gone -> if (lang == "ar") "غير متصل" else "offline"
+                                    p.get("ready") == "1" -> "✓"
+                                    else -> "…"
+                                },
+                                color = if (gone) Rose else if (p.get("ready") == "1") Mint else Muted,
+                                fontSize = if (gone) 11.sp else 14.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -178,7 +188,7 @@ fun LobbyScreen(
                                 Modifier
                                     .clip(RoundedCornerShape(50))
                                     .background(Rose.a(0.18f))
-                                    .clickable { onKick(p.uid) }
+                                    .clickable { kickAsk = p }
                                     .padding(horizontal = 8.dp, vertical = 2.dp)
                             ) {
                                 Text("✕", color = Rose, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -370,6 +380,67 @@ fun LobbyScreen(
                 )
             }
             TextButton(onClick = onLeave) { Text(t.leave, color = Muted) }
+        }
+    }
+
+    val ask = kickAsk
+    if (ask != null) {
+        Dialog(onDismissRequest = { kickAsk = null }) {
+            Column(
+                Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(CardBg)
+                    .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    if (lang == "ar") "شيل ${ask.name} من الروم؟" else "Remove ${ask.name} from the room?",
+                    color = Ink,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    if (lang == "ar") "مش هيعرف يرجع بالكود ده تاني."
+                    else "They will not be able to come back with this code.",
+                    color = Muted,
+                    fontSize = 13.sp
+                )
+                Spacer(Modifier.height(16.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(CardHi)
+                            .clickable { kickAsk = null }
+                            .padding(vertical = 12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            if (lang == "ar") "إلغاء" else "Cancel",
+                            color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Rose.a(0.22f))
+                            .clickable {
+                                onKick(ask.uid)
+                                kickAsk = null
+                            }
+                            .padding(vertical = 12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            if (lang == "ar") "شيل" else "Remove",
+                            color = Rose, fontSize = 14.sp, fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
         }
     }
 }
