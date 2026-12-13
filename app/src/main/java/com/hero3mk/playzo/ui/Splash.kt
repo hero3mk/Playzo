@@ -138,6 +138,14 @@ fun SplashScreen(onDone: () -> Unit) {
             )
         }
     }
+    // Hoisted so the draw pass allocates nothing per frame.
+    val streaks = remember {
+        listOf(
+            floatArrayOf(0.55f, 0.20f, 0.10f),
+            floatArrayOf(1.25f, 0.75f, 0.08f),
+            floatArrayOf(2.20f, 0.35f, 0.07f)
+        )
+    }
     val inward = remember {
         List(26) {
             floatArrayOf(
@@ -252,11 +260,7 @@ fun SplashScreen(onDone: () -> Unit) {
             drawLayer(nearStars, 1.00f, 1.00f)
 
             // Shooting streaks.
-            listOf(
-                floatArrayOf(0.55f, 0.20f, 0.10f),
-                floatArrayOf(1.25f, 0.75f, 0.08f),
-                floatArrayOf(2.20f, 0.35f, 0.07f)
-            ).forEach { s ->
+            streaks.forEach { s ->
                 val q = ramp(t, s[0], s[0] + s[2])
                 if (q > 0f && q < 1f) {
                     val x = -120f + q * (size.width + 240f)
