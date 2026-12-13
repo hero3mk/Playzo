@@ -1,0 +1,36 @@
+package com.hero3mk.playzo
+
+import kotlin.random.Random
+
+/**
+ * Room codes and player IDs are different things and look similar enough to be confused, which
+ * is how a correct code ends up rejected. One function builds a code and the same one reads it,
+ * so the two can never drift apart again.
+ *
+ * A room code is four characters from [ALPHABET], which has no digits and no look-alike letters
+ * (no I, no O, no 1, no 0). A player ID is "PZ-" followed by four characters that may include
+ * digits, so a player ID typed into the code box is recognised and said out loud instead of
+ * being silently cut into something that cannot exist.
+ */
+object RoomCode {
+
+    /** No digits, no I, no O: nothing that can be misread as another character. */
+    const val ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ"
+
+    fun generate(random: Random = Random.Default): String {
+        val sb = StringBuilder(4)
+        repeat(4) { sb.append(ALPHABET[random.nextInt(ALPHABET.length)]) }
+        return sb.toString()
+    }
+
+    /** Whatever was typed, as the code it means: uppercase, letters and digits, four of them. */
+    fun normalise(raw: String): String =
+        raw.uppercase().filter { it.isLetterOrDigit() }.take(4)
+
+    /** True when what was typed is a player ID rather than a room code. */
+    fun looksLikePlayerId(raw: String): Boolean {
+        val t = raw.trim().uppercase()
+        if (t.startsWith("PZ-") || t.startsWith("PZ")) return true
+        return t.count { it.isLetterOrDigit() } > 4
+    }
+}

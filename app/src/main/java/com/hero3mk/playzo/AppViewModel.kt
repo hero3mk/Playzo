@@ -333,7 +333,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             pushProfile(_profile.value.copy(username = n))
             syncProfile()
         }
-        val c = raw.trim().uppercase()
+        // A player ID looks like a room code and is not one: say so instead of cutting it down
+        // to four characters and then reporting that no room exists.
+        if (RoomCode.looksLikePlayerId(raw)) {
+            fail("playerid")
+            return
+        }
+        val c = RoomCode.normalise(raw)
         if (c.length != 4) {
             fail("code")
             return
@@ -631,12 +637,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         store.backToLobby(c)
     }
 
-    private fun newCode(): String {
-        val letters = "ABCDEFGHJKLMNPQRSTUVWXYZ"
-        val sb = StringBuilder()
-        repeat(4) { sb.append(letters.random()) }
-        return sb.toString()
-    }
+    private fun newCode(): String = RoomCode.generate()
 
     init {
         Words.load(app.applicationContext)

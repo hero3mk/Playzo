@@ -57,6 +57,7 @@ internal fun errorText(t: Txt, code: String?): String? = when (code) {
     "notfound" -> t.errNotFound
     "full" -> t.errFull
     "kicked" -> t.errKicked
+    "playerid" -> t.errPlayerId
     "exists" -> t.errExists
     "offline" -> t.errOffline
     "nonet" -> t.errNoNet
