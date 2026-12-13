@@ -190,21 +190,30 @@ fun LobbyScreen(
                 )
                 if (isHost && GameRegistry.ready().size > 1) {
                     Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        GameRegistry.ready().forEach { g ->
-                            val selected = g.info.id == room.game
-                            Box(
-                                Modifier
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(if (selected) Purple else CardHi)
-                                    .clickable { onPickGame(g.info.id) }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp)
-                            ) {
-                                Text(
-                                    if (lang == "ar") g.info.nameAr else g.info.nameEn,
-                                    color = if (selected) Ink else Muted,
-                                    fontSize = 12.sp
-                                )
+                    // Fifteen games will not fit on one line, so they wrap in threes.
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        GameRegistry.ready().chunked(3).forEach { rowGames ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                rowGames.forEach { g ->
+                                    val selected = g.info.id == room.game
+                                    Box(
+                                        Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(if (selected) Purple else CardHi)
+                                            .clickable { onPickGame(g.info.id) }
+                                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            if (lang == "ar") g.info.nameAr else g.info.nameEn,
+                                            color = if (selected) Ink else Muted,
+                                            fontSize = 12.sp,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                                repeat(3 - rowGames.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
                     }
