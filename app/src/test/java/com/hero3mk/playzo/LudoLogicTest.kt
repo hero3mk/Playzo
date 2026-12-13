@@ -80,7 +80,7 @@ class LudoLogicTest {
         assertTrue(LudoLogic.legal(listOf(56, H, H, H), 6).isEmpty())
         assertEquals(listOf(0), LudoLogic.legal(listOf(55, H, H, H), 2))
         assertTrue(LudoLogic.legal(listOf(55, H, H, H), 3).isEmpty())
-        assertTrue(LudoLogic.legal(listOf(LudoLogic.HOME, 0, 0, 0), 3).isEmpty())
+        assertTrue(LudoLogic.legal(listOf(H, H, H, H), 3).isEmpty())
     }
 
     // Rule 5: capture a single opponent, never on a safe or start cell, never a block.
