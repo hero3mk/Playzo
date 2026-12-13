@@ -200,6 +200,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _savedRoom = MutableStateFlow<String?>(null)
     val savedRoom: StateFlow<String?> = _savedRoom
 
+    /** How each seated player looks, for the identity headers on a game board. */
+    private val _looks = MutableStateFlow<Map<String, com.hero3mk.playzo.Profile>>(emptyMap())
+    val looks: StateFlow<Map<String, com.hero3mk.playzo.Profile>> = _looks
+
     private val _room = MutableStateFlow<Room?>(null)
     val room: StateFlow<Room?> = _room
 
@@ -387,6 +391,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         account.setActivity(r.code, r.game, locked)
                     }
                 }
+                // One listener per seat, so a board can show who is who. watchLook ignores a
+                // uid it is already watching, so this costs nothing on later snapshots.
+                r.players.forEach { p ->
+                    store.watchLook(p.uid) { look ->
+                        val now = _looks.value
+                        if (now[p.uid] != look) _looks.value = now + (p.uid to look)
+                    }
+                }
                 val mine = r.player(store.uid)
                 if (r.phase == "lobby" && mine != null) {
                     // A fresh match starts on a fresh board, for every game, not just Ludo.
@@ -508,6 +520,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         activityLocked = null
         account.clearActivity()
         store.unwatch()
+        _looks.value = emptyMap()
         code = null
         minimized = false
         local.setLastRoom(null)

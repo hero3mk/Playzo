@@ -66,6 +66,18 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.border
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.runtime.collectAsState
+import com.hero3mk.playzo.Player
+import com.hero3mk.playzo.Profile
+import com.hero3mk.playzo.ui.PlayerAvatar
+import com.hero3mk.playzo.ui.BannerArt
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.asImageBitmap
 
 /** Ludo: four pawns each, one die, first player home wins. */
 object LudoGame : PlayzoGame {
@@ -452,6 +464,94 @@ object LudoGame : PlayzoGame {
         }
     }
 
+    /**
+     * The four identity headers, one per yard corner. Each is a single row of cells at the
+     * outer edge of its yard, where the board has nothing else to draw, so the playing square
+     * keeps its size and its cell size.
+     *
+     * Nothing here animates and nothing decodes: the avatar and the banner come from
+     * Photo.bitmap, which decodes each distinct image once and keeps it, and the turn is a
+     * plain colour and border change, so passing the turn costs one recomposition.
+     */
+    @Composable
+    private fun YardHeads(
+        state: LudoLogic.State,
+        players: List<Player>,
+        looks: Map<String, Profile>,
+        mySeat: Int
+    ) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val cell = maxWidth / 15f
+            players.take(4).forEachIndexed { seat, p ->
+                val left = if (seat == 1 || seat == 2) 9f else 0f
+                val top = if (seat == 2 || seat == 3) 14f else 0f
+                val look = looks[p.uid]
+                val turn = state.winner < 0 && state.turn == seat
+                val colour = COLOURS[seat.coerceIn(0, 3)]
+                Column(
+                    Modifier
+                        .offset(x = cell * (left + 0.22f), y = cell * (top + 0.06f))
+                        .size(width = cell * 5.56f, height = cell * 0.92f)
+                        .clip(RoundedCornerShape(cell * 0.34f))
+                        .background(if (turn) colour.a(0.30f) else Color(0xFF0B0912).a(0.55f))
+                        .border(
+                            width = if (turn) cell * 0.055f else cell * 0.022f,
+                            color = if (turn) colour else colour.a(0.42f),
+                            shape = RoundedCornerShape(cell * 0.34f)
+                        )
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().weight(1f).padding(horizontal = cell * 0.13f),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (look != null) {
+                            PlayerAvatar(look, cell * 0.62f)
+                        } else {
+                            Box(
+                                Modifier
+                                    .size(cell * 0.62f)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(colour)
+                            )
+                        }
+                        Spacer(Modifier.width(cell * 0.11f))
+                        Text(
+                            p.name,
+                            color = if (turn) Ink else Muted,
+                            fontSize = (cell.value * 0.42f).sp,
+                            fontWeight = if (turn) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    // A thin band of the player's own banner along the bottom edge.
+                    if (look != null && look.bannerPhoto.isNotBlank()) {
+                        val bmp = remember(look.bannerPhoto) { com.hero3mk.playzo.Photo.bitmap(look.bannerPhoto) }
+                        if (bmp != null) {
+                            Image(
+                                bitmap = bmp.asImageBitmap(),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxWidth().height(cell * 0.16f)
+                            )
+                        } else {
+                            Band(look.banner, cell, colour)
+                        }
+                    } else {
+                        Band(look?.banner ?: 0, cell, colour)
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun Band(index: Int, cell: androidx.compose.ui.unit.Dp, colour: Color) {
+        Box(Modifier.fillMaxWidth().height(cell * 0.16f)) {
+            BannerArt(index, Modifier.fillMaxSize())
+        }
+    }
+
     /** A real die face: pips, a bevel, and a tumble while it is being thrown. */
     @Composable
     private fun Die(
@@ -520,6 +620,7 @@ object LudoGame : PlayzoGame {
     override fun Screen(t: Txt, vm: AppViewModel, room: Room, myUid: String?) {
         val ar = t.isAr
         val players = room.ordered().take(4)
+        val looks by vm.looks.collectAsState()
         val n = players.size.coerceAtLeast(1)
         val mySeat = players.indexOfFirst { it.uid == myUid }
         val logs = players.map { LudoLogic.decode(it.get("ludo"), players.indexOf(it)) }
@@ -613,14 +714,19 @@ object LudoGame : PlayzoGame {
                     style = "tokens"
                 )
             } else {
-                Board(
-                    state = state,
-                    players = n,
-                    mySeat = mySeat,
-                    roll = myRoll,
-                    showMoves = !tumbling && myTurn,
-                    onToken = { play(it) }
-                )
+                Box(Modifier.fillMaxWidth()) {
+                    Board(
+                        state = state,
+                        players = n,
+                        mySeat = mySeat,
+                        roll = myRoll,
+                        showMoves = !tumbling && myTurn,
+                        onToken = { play(it) }
+                    )
+                    // Who is who, on the board itself: each yard's own corner carries the
+                    // player's avatar, name and banner, and the one to move is lit.
+                    YardHeads(state, players, looks, mySeat)
+                }
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Die(

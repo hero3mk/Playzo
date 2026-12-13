@@ -311,6 +311,8 @@ class RoomStore(private val ctx: Context) {
         }
         listener = null
         watched = null
+        lookListeners.forEach { (uid, vl) -> ref?.child("profiles")?.child(uid)?.removeEventListener(vl) }
+        lookListeners.clear()
     }
 
     /** Whatever a node holds, as text. Null for a nested object, which is never a field. */
@@ -502,6 +504,36 @@ class RoomStore(private val ctx: Context) {
         val online = ref.child("rooms").child(code).child("players").child(u).child("online")
         online.setValue("1")
         online.onDisconnect().setValue("0")
+    }
+
+    private val lookListeners = HashMap<String, ValueEventListener>()
+
+    /**
+     * How one seated player looks: their own photo and banner when they set them, the drawn
+     * avatar and banner when they did not. One listener per seat, kept until the room closes.
+     */
+    fun watchLook(uid: String, onLook: (com.hero3mk.playzo.Profile) -> Unit) {
+        val ref = root ?: return
+        if (lookListeners.containsKey(uid)) return
+        val l = object : ValueEventListener {
+            override fun onDataChange(s: DataSnapshot) {
+                onLook(
+                    com.hero3mk.playzo.Profile(
+                        username = txt(s, "username"),
+                        avatar = num(s, "avatar").toInt(),
+                        color = num(s, "color").toInt(),
+                        frame = num(s, "frame").toInt(),
+                        banner = num(s, "banner").toInt(),
+                        photo = txt(s, "photo"),
+                        bannerPhoto = txt(s, "bannerPhoto")
+                    )
+                )
+            }
+
+            override fun onCancelled(error: DatabaseError) {}
+        }
+        lookListeners[uid] = l
+        ref.child("profiles").child(uid).addValueEventListener(l)
     }
 
     /** Remove a player. Their name is kept with the mark so the host can undo it by name. */
