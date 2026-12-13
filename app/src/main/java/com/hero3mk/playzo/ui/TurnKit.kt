@@ -31,24 +31,108 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hero3mk.playzo.Player
 import com.hero3mk.playzo.Txt
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 
-/** The frame every game screen shares: a way back, the name, and the state of the match. */
+/**
+ * The frame every game screen shares: a way back, the name, the state of the match, its own
+ * accent, an instructions sheet, an optional clock and an optional scoreboard.
+ */
 @Composable
 fun GameShell(
     title: String,
     subtitle: String,
     onExit: () -> Unit,
+    accent: Color = NeonPurple,
+    rules: List<String> = emptyList(),
+    timerEndsAt: Long? = null,
+    scoreboard: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    var showRules by remember { mutableStateOf(false) }
+    var left by remember(timerEndsAt) {
+        mutableStateOf(if (timerEndsAt == null) 0L else ((timerEndsAt - System.currentTimeMillis()) / 1000L).coerceAtLeast(0L))
+    }
+    LaunchedEffect(timerEndsAt) {
+        if (timerEndsAt == null) return@LaunchedEffect
+        while (true) {
+            val s2 = ((timerEndsAt - System.currentTimeMillis()) / 1000L).coerceAtLeast(0L)
+            left = s2
+            if (s2 <= 0L) break
+            delay(500)
+        }
+    }
+
     Column(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 12.dp)
     ) {
-        TextButton(onClick = onExit) { Text("‹  " + title, style = Type.body, color = NeonPurple) }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onExit, modifier = Modifier.weight(1f)) {
+                Text("‹  " + title, style = Type.body, color = NeonPurple)
+            }
+            if (timerEndsAt != null) {
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(if (left <= 10L) Rose.copy(alpha = 0.22f) else accent.copy(alpha = 0.16f))
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        String.format("%d:%02d", left / 60L, left % 60L),
+                        style = Type.caption,
+                        color = if (left <= 10L) Rose else accent,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+            }
+            if (rules.isNotEmpty()) {
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(CardBg.copy(alpha = 0.6f))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) {
+                            showRules = !showRules
+                            Sound.tap()
+                        }
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text("?", style = Type.caption, color = if (showRules) accent else Muted, fontWeight = FontWeight.Black)
+                }
+            }
+        }
         Spacer(Modifier.height(2.dp))
         Text(subtitle, style = Type.caption, color = Muted)
+        if (showRules && rules.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            GlassCard(Modifier.fillMaxWidth(), tint = accent.copy(alpha = 0.10f)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                    rules.forEach { line ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                            Text("•", style = Type.body, color = accent)
+                            Spacer(Modifier.width(8.dp))
+                            Text(line, style = Type.body, color = Ink)
+                        }
+                    }
+                }
+            }
+        }
+        if (scoreboard != null) {
+            Spacer(Modifier.height(10.dp))
+            scoreboard()
+        }
         Spacer(Modifier.height(16.dp))
         content()
         Spacer(Modifier.height(20.dp))
@@ -98,7 +182,8 @@ fun GameResult(
     canRematch: Boolean,
     onRematch: () -> Unit,
     onExit: () -> Unit,
-    won: Boolean = true
+    won: Boolean = true,
+    ar: Boolean = false
 ) {
     val pop = punch(1)
     androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -126,14 +211,18 @@ fun GameResult(
                     onClick = onRematch,
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Bg)
-                ) { Text("↺", style = Type.title, fontWeight = FontWeight.Black) }
+                ) {
+                    Text("↺  " + (if (ar) "ماتش تاني" else "Rematch"), style = Type.title, fontWeight = FontWeight.Black)
+                }
                 Spacer(Modifier.height(10.dp))
             }
             Button(
                 onClick = onExit,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = CardBg.copy(alpha = 0.7f), contentColor = Ink)
-            ) { Text("←", style = Type.title, fontWeight = FontWeight.Black) }
+            ) {
+                Text("←  " + (if (ar) "خروج" else "Exit"), style = Type.title, fontWeight = FontWeight.Black)
+            }
         }
     }
 }
@@ -170,4 +259,6 @@ fun LetterKey(letter: String, used: Boolean, accent: Color, onClick: () -> Unit)
 }
 
 /** Gradient used by every board, so the games feel like one family. */
+internal val Rose = Color(0xFFFF6B8A)
+
 internal val boardBrush: Brush = Brush.verticalGradient(listOf(CardBg.copy(alpha = 0.72f), Bg2.copy(alpha = 0.72f)))
