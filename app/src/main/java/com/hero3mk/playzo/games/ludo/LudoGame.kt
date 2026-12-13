@@ -407,8 +407,10 @@ object LudoGame : PlayzoGame {
 
             // Yards: a light tint of the colour, a coloured border, four sockets in a centred 2x2.
             for (c in 0 until 4) {
-                val ox = if (c == 0 || c == 3) 0 else 9
-                val oy = if (c == 0 || c == 1) 0 else 9
+                // The same corners the logic uses: clockwise in seat order, so every yard sits
+                // beside the home column its pawns come back down.
+                val ox = if (c == 1 || c == 2) 9 else 0
+                val oy = if (c == 2 || c == 3) 9 else 0
                 // The yard is a six-cell block, so it is turned as a block: its new top left is
                 // the smallest of its four turned corners. Without this the fill stays put while
                 // the pawns inside it move, which is how a red yard ends up holding green pawns.

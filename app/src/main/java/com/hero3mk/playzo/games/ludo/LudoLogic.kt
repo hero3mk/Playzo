@@ -60,8 +60,11 @@ object LudoLogic {
 
     /** The four yard sockets, one centred 2x2 block per colour. */
     fun yardCells(colour: Int): List<Pair<Int, Int>> {
-        val ox = if (colour == 0 || colour == 3) 0 else 9
-        val oy = if (colour == 0 || colour == 1) 0 else 9
+        // Corners run clockwise in seat order: 0 top left, 1 top right, 2 bottom right,
+        // 3 bottom left. Each seat's yard has to sit beside its own home column, which is why
+        // seat 2 is on the right and seat 3 at the bottom.
+        val ox = if (colour == 1 || colour == 2) 9 else 0
+        val oy = if (colour == 2 || colour == 3) 9 else 0
         return listOf(
             (ox + 1) to (oy + 1), (ox + 4) to (oy + 1),
             (ox + 1) to (oy + 4), (ox + 4) to (oy + 4)
