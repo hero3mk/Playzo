@@ -242,4 +242,65 @@ class LudoLogicTest {
         assertEquals(13 to 13, LudoLogic.yardCells(2).last())
         assertEquals(1 to 1, LudoLogic.yardCells(0).first())
     }
+
+    // Rule 5, the other half: a pawn that is standing on a safe cell is not safe because of a
+    // flag somewhere, it is safe because capture only ever looks at track cells. Landing there
+    // is legal and the two pawns share the cell.
+    @Test
+    fun landingOnAnOpponentOnASafeCellIsLegalAndCapturesNothing() {
+        for (safe in LudoLogic.SAFE) {
+            val mine = Math.floorMod(safe - LudoLogic.STARTS[0], LudoLogic.TRACK)
+            val theirs = Math.floorMod(safe - LudoLogic.STARTS[1], LudoLogic.TRACK)
+            // seat 0 sits one cell short of the safe cell, so a roll of one lands on it
+            val all = mapOf(0 to listOf(mine - 1, H, H, H), 1 to listOf(theirs, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE))
+            assertEquals("safe $safe", listOf(0), LudoLogic.legalFor(0, 1, all))
+            assertTrue("safe $safe", LudoLogic.captured(0, mine, all).isEmpty())
+        }
+    }
+
+    // Rule 3, the other half: the home column is off the shared track, so no opponent can ever
+    // reach it. Capture must return nothing whatever the opponent is standing on.
+    @Test
+    fun aPawnInItsOwnColumnCanNeverBeCaptured() {
+        for (c in 0 until 4) {
+            val other = (c + 1) % 4
+            for (col in 52..56) {
+                for (track in 0 until LudoLogic.TRACK) {
+                    val theirs = Math.floorMod(track - LudoLogic.STARTS[other], LudoLogic.TRACK)
+                    val all = mapOf(
+                        c to listOf(col, H, H, H),
+                        other to listOf(theirs, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE)
+                    )
+                    assertTrue("column $col vs cell $track", LudoLogic.captured(other, theirs, all).isEmpty())
+                }
+            }
+        }
+    }
+
+    // Rule 9, the other half: the win is not a label drawn over a live game. Once the fourth
+    // pawn is home the match is over and a late move from any seat changes nothing.
+    @Test
+    fun theMatchStopsTheMomentTheFourthPawnIsHome() {
+        val log = ArrayList<LudoLogic.Move>()
+        var at = 1
+        fun add(seat: Int, roll: Int, token: Int) {
+            log.add(LudoLogic.Move(seat, roll, token, at++))
+        }
+        // Seat 1 never moves a pawn, it passes every turn, so nothing is captured or blocked.
+        // Seat 0 walks each pawn out on a six and then one cell at a time all the way home.
+        for (pawn in 0 until LudoLogic.TOKENS) {
+            add(0, 6, pawn)
+            repeat(57) {
+                add(0, 1, pawn)
+                add(1, 3, LudoLogic.PASS)
+            }
+        }
+        val st = LudoLogic.replay(2, log)
+        assertEquals(0, st.winner)
+        assertEquals(4, LudoLogic.homeCount(st.tokens[0]))
+        assertEquals(List(LudoLogic.TOKENS) { LudoLogic.BASE }, st.tokens[1])
+        // A move logged after the win is ignored: same board, same turn, same move count.
+        assertEquals(st, LudoLogic.replay(2, log + LudoLogic.Move(1, 6, 0, at)))
+        assertEquals(st, LudoLogic.replay(2, log + LudoLogic.Move(0, 6, 0, at)))
+    }
 }
