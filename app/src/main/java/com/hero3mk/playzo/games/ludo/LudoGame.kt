@@ -364,9 +364,11 @@ object LudoGame : PlayzoGame {
                 // The yard is a six-cell block, so it is turned as a block: its new top left is
                 // the smallest of its four turned corners. Without this the fill stays put while
                 // the pawns inside it move, which is how a red yard ends up holding green pawns.
-                val blockCorners = listOf(0 to 0, 5 to 0, 0 to 5, 5 to 5).map { turned(it, rot) }
-                val bx = ox + blockCorners.minOf { it.first }
-                val by = oy + blockCorners.minOf { it.second }
+                val blockCorners = listOf(
+                    ox to oy, ox + 5 to oy, ox to oy + 5, ox + 5 to oy + 5
+                ).map { turned(it, rot) }
+                val bx = blockCorners.minOf { it.first }
+                val by = blockCorners.minOf { it.second }
                 val pad = cell * 0.14f
                 drawRoundRect(
                     color = lerp(COLOURS[c], PAWN_EDGE, 0.54f),

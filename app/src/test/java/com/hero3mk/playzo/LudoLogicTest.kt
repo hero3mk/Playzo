@@ -329,9 +329,11 @@ class LudoLogicTest {
             val rot = LudoLogic.rotFor(seat)
             val ox = if (seat == 1 || seat == 2) 9 else 0
             val oy = if (seat == 2 || seat == 3) 9 else 0
-            val block = listOf(0 to 0, 5 to 0, 0 to 5, 5 to 5).map { LudoLogic.turned(it, rot) }
-            assertEquals("yard x for seat $seat", 0, ox + block.minOf { it.first })
-            assertEquals("yard y for seat $seat", 9, oy + block.minOf { it.second })
+            val block = listOf(
+                ox to oy, ox + 5 to oy, ox to oy + 5, ox + 5 to oy + 5
+            ).map { LudoLogic.turned(it, rot) }
+            assertEquals("yard x for seat $seat", 0, block.minOf { it.first })
+            assertEquals("yard y for seat $seat", 9, block.minOf { it.second })
 
             val column = LudoLogic.turned(LudoLogic.HOME_COLUMNS[seat].first(), rot)
             assertEquals("column x for seat $seat", 7, column.first)
