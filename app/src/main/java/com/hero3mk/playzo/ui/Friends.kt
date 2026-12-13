@@ -79,7 +79,9 @@ fun FriendsScreen(
         Text(t.friendsTitle, style = Type.display, color = Ink)
         if (serverError != null) {
             Spacer(Modifier.height(8.dp))
-            Text(t.serverOff, style = Type.caption, color = Gold)
+            // The real reason, not a guess about the console. "Accounts are not enabled" is
+            // only true when the anonymous sign-in itself is what failed.
+            Text(errorText(t, serverError) ?: t.serverOff, style = Type.caption, color = Gold)
         }
 
         Spacer(Modifier.height(16.dp))
@@ -130,7 +132,7 @@ fun FriendsScreen(
                             "notfound" -> t.notFoundUser
                             "self" -> t.notFoundUser
                             "taken" -> t.nameTaken
-                            else -> t.serverOff
+                            else -> errorText(t, err) ?: t.serverOff
                         }
                     }
                 },

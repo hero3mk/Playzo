@@ -61,6 +61,7 @@ internal fun errorText(t: Txt, code: String?): String? = when (code) {
     "offline" -> t.errOffline
     "nonet" -> t.errNoNet
     "pass" -> if (t.errPass.isBlank()) t.errCode else t.errPass
+    "auth" -> t.serverOff
     else -> t.errNetwork
 }
 
@@ -239,7 +240,8 @@ fun PlayzoApp(vm: AppViewModel) {
                             onSolo = { id ->
                                 vm.minimize()
                                 solo = id
-                            }
+                            },
+                            onUnKick = vm::unKick
                         )
                     }
                     kOverlay == "game" -> {

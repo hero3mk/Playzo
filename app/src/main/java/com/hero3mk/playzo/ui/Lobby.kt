@@ -74,7 +74,8 @@ fun LobbyScreen(
     onKick: (String) -> Unit = {},
     onCountdown: () -> Unit = {},
     onPass: (String) -> Unit = {},
-    onSolo: (String) -> Unit = {}
+    onSolo: (String) -> Unit = {},
+    onUnKick: (String) -> Unit = {}
 ) {
     val ctx = LocalContext.current
     val isHost = myUid != null && room.host == myUid
@@ -183,16 +184,54 @@ fun LobbyScreen(
                             )
                         }
                         if (isHost && p != null && p.uid != room.host) {
-                            Spacer(Modifier.width(10.dp))
+                            // Kept well away from the ready tick and drawn as a quiet button:
+                            // a host must not delete a friend's evening with one stray tap.
+                            Spacer(Modifier.width(18.dp))
                             Box(
                                 Modifier
                                     .clip(RoundedCornerShape(50))
-                                    .background(Rose.a(0.18f))
                                     .clickable { kickAsk = p }
-                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
                             ) {
-                                Text("✕", color = Rose, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text("⋯", color = Muted, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                             }
+                        }
+                    }
+                }
+            }
+
+            if (isHost && room.kicked.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    if (lang == "ar") "مشطوبين من الروم" else "Removed from this room",
+                    color = Muted,
+                    fontSize = 12.sp,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                room.kicked.forEach { u ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            room.kickedNames[u] ?: ((if (lang == "ar") "لاعب " else "Player ") + u.takeLast(4)),
+                            color = Ink,
+                            fontSize = 13.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Box(
+                            Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(Cyan.a(0.18f))
+                                .clickable { onUnKick(u) }
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                if (lang == "ar") "رجّعه" else "Invite back",
+                                color = Cyan,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
                 }

@@ -389,9 +389,14 @@ class RoomStore(private val ctx: Context) {
         }
 
         val kicked = HashSet<String>()
+        val kickedNames = HashMap<String, String>()
         meta.child("kicked").children.forEach { k ->
             val u = k.key
-            if (u != null && asText(k.value) == "1") kicked.add(u)
+            if (u != null) {
+                kicked.add(u)
+                val v = asText(k.value) ?: ""
+                if (v.isNotBlank() && v != "1") kickedNames[u] = v
+            }
         }
 
         val answers = HashMap<String, List<String>>()
@@ -421,7 +426,10 @@ class RoomStore(private val ctx: Context) {
             }
         }
 
-        return Room(code, host, game, phase, round, rounds, letter, endsAt, players, answers, marks, draw, chat, countdown, kicked, pass, extraMeta)
+        return Room(
+            code, host, game, phase, round, rounds, letter, endsAt, players, answers, marks,
+            draw, chat, countdown, kicked, pass, extraMeta, kickedNames
+        )
     }
 
     fun submitAnswers(code: String, round: Int, answers: List<String>) {
@@ -496,9 +504,17 @@ class RoomStore(private val ctx: Context) {
         online.onDisconnect().setValue("0")
     }
 
-    fun kick(code: String, target: String) {
+    /** Remove a player. Their name is kept with the mark so the host can undo it by name. */
+    fun kick(code: String, target: String, name: String = "") {
         val ref = root ?: return
-        ref.child("rooms").child(code).child("meta").child("kicked").child(target).setValue("1")
+        ref.child("rooms").child(code).child("meta").child("kicked").child(target)
+            .setValue(if (name.isBlank()) "1" else name.take(24))
+    }
+
+    /** Put a removed player back: the same screen that removes can undo it. */
+    fun unKick(code: String, target: String) {
+        val ref = root ?: return
+        ref.child("rooms").child(code).child("meta").child("kicked").child(target).removeValue()
     }
 
     /** The host starts a countdown; every phone shows the same number. */

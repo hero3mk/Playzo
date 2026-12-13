@@ -47,6 +47,8 @@ data class Room(
     val countdown: Long = 0L,
     /** Players the host has removed; their own client takes them out of the room. */
     val kicked: Set<String> = emptySet(),
+    /** Who each removed player was, so the host can put them back by name. */
+    val kickedNames: Map<String, String> = emptyMap(),
     /** Hash of the room password, empty when the room is open. */
     val pass: String = "",
     /** Every other field the host wrote into meta, for the games that need their own state. */

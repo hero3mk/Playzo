@@ -531,10 +531,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun kick(target: String) {
         val c = code ?: return
-        store.kick(c, target)
+        val name = _room.value?.player(target)?.name ?: ""
+        store.kick(c, target, name)
     }
 
     /** Host presses start: three seconds of countdown, then the match begins. */
+    fun unKick(target: String) {
+        val c = code ?: return
+        store.unKick(c, target)
+    }
+
     fun beginCountdown(seconds: Int = 3) {
         val c = code ?: return
         store.countdown(c, System.currentTimeMillis() + seconds * 1000L)
