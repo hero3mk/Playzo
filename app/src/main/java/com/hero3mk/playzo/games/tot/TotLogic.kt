@@ -3,7 +3,7 @@ package com.hero3mk.playzo.games.tot
 /** This or That: quick pairs, and the point goes to whoever agrees with the crowd. */
 object TotLogic {
 
-    data class Pair(val aAr: String, val aEn: String, val bAr: String, val bEn: String)
+    data class Duo(val aAr: String, val aEn: String, val bAr: String, val bEn: String)
 
     val PAIRS = listOf(
         Pair("بحر", "Sea", "جبل", "Mountain"),
@@ -20,7 +20,7 @@ object TotLogic {
         Pair("ماضي", "Past", "مستقبل", "Future")
     )
 
-    fun pair(round: Int): Pair = PAIRS[Math.floorMod(round - 1, PAIRS.size)]
+    fun pair(round: Int): Duo = PAIRS[Math.floorMod(round - 1, PAIRS.size)]
 
     fun counts(votes: Map<String, String>): Pair<Int, Int> =
         votes.values.count { it == "a" } to votes.values.count { it == "b" }
