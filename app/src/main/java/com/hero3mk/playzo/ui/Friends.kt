@@ -1,6 +1,7 @@
 package com.hero3mk.playzo.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +41,7 @@ import com.hero3mk.playzo.FriendRequest
 import com.hero3mk.playzo.Profile
 import com.hero3mk.playzo.RecentPlayer
 import com.hero3mk.playzo.Txt
+import com.hero3mk.playzo.levelFor
 
 /**
  * Friends: your player id, requests in and out, the friend list with live presence,

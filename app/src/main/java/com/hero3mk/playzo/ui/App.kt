@@ -11,6 +11,9 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.ripple.rememberRipple
@@ -41,6 +44,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 
 internal fun errorText(t: Txt, code: String?): String? = when (code) {
     null -> null
@@ -115,6 +119,7 @@ fun PlayzoApp(vm: AppViewModel) {
         LocalLayoutDirection provides dir,
         LocalIndication provides ripple
     ) {
+        CrashGuard(ar = lang == "ar") {
         AuroraBackground {
             val barVisible = overlay == null && gameId == null && solo == null
             val roomNow = room
@@ -317,6 +322,7 @@ fun PlayzoApp(vm: AppViewModel) {
                     onSend = vm::sendChat
                 )
             }
+        }
         }
     }
 }
