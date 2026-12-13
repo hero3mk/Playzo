@@ -38,6 +38,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hero3mk.playzo.Achievement
+import com.hero3mk.playzo.Achievements
 import com.hero3mk.playzo.AVATAR_COLORS
 import com.hero3mk.playzo.AVATAR_FRAMES
 import com.hero3mk.playzo.AVATAR_GLYPHS
@@ -307,6 +309,25 @@ fun ProfileScreen(
         }
 
         Spacer(Modifier.height(22.dp))
+        SectionHeader(if (lang == "ar") "الإنجازات" else "Achievements", accent = Gold)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "${Achievements.count(profile)} / ${Achievements.all.size}",
+            style = Type.caption,
+            color = Muted
+        )
+        Spacer(Modifier.height(10.dp))
+        Achievements.all.chunked(3).forEach { rowItems ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                rowItems.forEach { a ->
+                    AchievementBadge(a, profile, lang == "ar", Modifier.weight(1f))
+                }
+                repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+
+        Spacer(Modifier.height(22.dp))
         SectionHeader(t.perGameTitle, accent = NeonPurple)
         Spacer(Modifier.height(8.dp))
         if (profile.perGame.isEmpty()) {
@@ -360,5 +381,36 @@ fun ProfileScreen(
         Spacer(Modifier.height(16.dp))
         Text(t.profileNote, style = Type.caption, color = Muted.copy(alpha = 0.65f))
         Spacer(Modifier.height(14.dp))
+    }
+}
+
+/** One badge: lit when earned, with the bar to it when not. */
+@Composable
+private fun AchievementBadge(a: Achievement, p: Profile, ar: Boolean, modifier: Modifier = Modifier) {
+    val done = Achievements.done(p, a)
+    Column(
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (done) Gold.copy(alpha = 0.14f) else CardBg.copy(alpha = 0.5f))
+            .border(
+                1.dp,
+                if (done) Gold.copy(alpha = 0.42f) else Color.White.copy(alpha = 0.06f),
+                RoundedCornerShape(16.dp)
+            )
+            .padding(10.dp)
+    ) {
+        Text(a.glyph, fontSize = 18.sp, color = if (done) Gold else Muted)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            if (ar) a.nameAr else a.nameEn,
+            style = Type.caption,
+            color = if (done) Ink else Muted,
+            fontWeight = FontWeight.Bold,
+            maxLines = 2
+        )
+        if (!done) {
+            Spacer(Modifier.height(6.dp))
+            XpBar(progress = Achievements.progress(p, a), height = 4.dp)
+        }
     }
 }
