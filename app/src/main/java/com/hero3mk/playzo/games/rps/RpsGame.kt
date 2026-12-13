@@ -118,8 +118,9 @@ object RpsGame : PlayzoGame {
                     accent = if (won) Mint else NeonPurple,
                     canRematch = isHost,
                     onRematch = vm::backToLobby,
-                    onExit = vm::leave
-                )
+                    onExit = vm::leave,
+            ar = ar
+        )
             } else {
                 GlassCard(Modifier.fillMaxWidth()) {
                     Row(
@@ -211,8 +212,9 @@ object RpsGame : PlayzoGame {
                     onRematch = {
                         round = 1; mine = 0; theirs = 0; myPick = ""; theirPick = ""
                     },
-                    onExit = onExit
-                )
+                    onExit = onExit,
+            ar = ar
+        )
             } else {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     RpsLogic.PICKS.forEach { pick ->

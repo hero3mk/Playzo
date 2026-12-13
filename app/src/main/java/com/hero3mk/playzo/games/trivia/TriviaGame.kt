@@ -149,8 +149,9 @@ object TriviaGame : PlayzoGame {
                     accent = Cyan,
                     canRematch = isHost,
                     onRematch = vm::backToLobby,
-                    onExit = vm::leave
-                )
+                    onExit = vm::leave,
+            ar = ar
+        )
             } else if (room.letter.isBlank()) {
                 WaitLine(if (ar) "بنجهز الأسئلة" else "Dealing the questions")
             } else {
@@ -229,8 +230,9 @@ object TriviaGame : PlayzoGame {
                     accent = Cyan,
                     canRematch = true,
                     onRematch = { round = 1; score = 0; picked = ""; seed = 5 },
-                    onExit = onExit
-                )
+                    onExit = onExit,
+            ar = ar
+        )
             } else {
                 GlassCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(16.dp)) {

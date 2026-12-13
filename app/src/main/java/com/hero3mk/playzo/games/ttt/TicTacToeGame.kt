@@ -127,8 +127,9 @@ object TicTacToeGame : PlayzoGame {
                     accent = if (won) Mint else NeonPurple,
                     canRematch = isHost,
                     onRematch = vm::backToLobby,
-                    onExit = vm::leave
-                )
+                    onExit = vm::leave,
+            ar = ar
+        )
             } else {
                 TttBoard(board, TicTacToeLogic.winningCells(board), myTurn) { cell ->
                     if (myTurn && TicTacToeLogic.legal(board, cell)) {
@@ -210,8 +211,9 @@ object TicTacToeGame : PlayzoGame {
                         thinking = false
                         round += 1
                     },
-                    onExit = onExit
-                )
+                    onExit = onExit,
+            ar = ar
+        )
             } else {
                 TttBoard(board, TicTacToeLogic.winningCells(board), !thinking) { cell ->
                     if (TicTacToeLogic.legal(board, cell)) {

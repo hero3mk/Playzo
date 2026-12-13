@@ -178,8 +178,9 @@ object MemoryGame : PlayzoGame {
                     accent = Cyan,
                     canRematch = isHost,
                     onRematch = vm::backToLobby,
-                    onExit = vm::leave
-                )
+                    onExit = vm::leave,
+            ar = ar
+        )
                 Spacer(Modifier.height(10.dp))
                 Scores(players, state, Cyan)
             } else {
@@ -266,8 +267,9 @@ object MemoryGame : PlayzoGame {
                         seed = ((System.currentTimeMillis() / 1000) % 90000).toInt()
                         mineLog = emptyList(); aiLog = emptyList(); seen = emptyMap()
                     },
-                    onExit = onExit
-                )
+                    onExit = onExit,
+            ar = ar
+        )
             } else {
                 WaitLine(
                     when {

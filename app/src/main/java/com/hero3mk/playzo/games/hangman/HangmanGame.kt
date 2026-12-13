@@ -115,8 +115,9 @@ object HangmanGame : PlayzoGame {
                     accent = Mint,
                     canRematch = isHost,
                     onRematch = vm::backToLobby,
-                    onExit = vm::leave
-                )
+                    onExit = vm::leave,
+            ar = ar
+        )
             } else {
                 GlassCard(Modifier.fillMaxWidth()) {
                     Column(
@@ -221,8 +222,9 @@ object HangmanGame : PlayzoGame {
                         word = HangmanLogic.pick(ar)
                         letters = ""
                     },
-                    onExit = onExit
-                )
+                    onExit = onExit,
+            ar = ar
+        )
             } else {
                 val alphabet = if (ar) ALPHABET_AR else ALPHABET_EN
                 alphabet.chunked(7).forEach { row ->

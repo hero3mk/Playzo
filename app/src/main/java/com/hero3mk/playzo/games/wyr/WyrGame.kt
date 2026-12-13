@@ -120,8 +120,9 @@ object WyrGame : PlayzoGame {
                     accent = NeonPurple,
                     canRematch = isHost,
                     onRematch = vm::backToLobby,
-                    onExit = vm::leave
-                )
+                    onExit = vm::leave,
+            ar = ar
+        )
             } else {
                 GlassCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -206,8 +207,9 @@ object WyrGame : PlayzoGame {
                     onRematch = {
                         round = 1; mine = 0; phone = 0; myPick = ""; theirPick = ""
                     },
-                    onExit = onExit
-                )
+                    onExit = onExit,
+            ar = ar
+        )
             } else {
                 GlassCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {

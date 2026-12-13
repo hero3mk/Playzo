@@ -136,8 +136,9 @@ object ScrambleGame : PlayzoGame {
                     accent = NeonPurple,
                     canRematch = isHost,
                     onRematch = vm::backToLobby,
-                    onExit = vm::leave
-                )
+                    onExit = vm::leave,
+            ar = ar
+        )
             } else if (answer.isBlank()) {
                 WaitLine(if (ar) "لحظة…" else "One moment…")
             } else {
@@ -225,8 +226,9 @@ object ScrambleGame : PlayzoGame {
                     accent = NeonPurple,
                     canRematch = true,
                     onRematch = { round = 1; score = 0; typed = ""; lastOk = false; answer = ScrambleLogic.pick(ar, 7919) },
-                    onExit = onExit
-                )
+                    onExit = onExit,
+            ar = ar
+        )
             } else {
                 GlassCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {

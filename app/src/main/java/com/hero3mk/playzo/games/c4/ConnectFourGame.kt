@@ -114,8 +114,9 @@ object ConnectFourGame : PlayzoGame {
                     accent = if (won == myMark) Mint else Cyan,
                     canRematch = isHost,
                     onRematch = vm::backToLobby,
-                    onExit = vm::leave
-                )
+                    onExit = vm::leave,
+            ar = ar
+        )
             } else {
                 C4Board(board, myTurn) { col ->
                     if (myTurn && ConnectFourLogic.canPlay(board, col)) {
@@ -193,8 +194,9 @@ object ConnectFourGame : PlayzoGame {
                         thinking = false
                         round += 1
                     },
-                    onExit = onExit
-                )
+                    onExit = onExit,
+            ar = ar
+        )
             } else {
                 C4Board(board, !thinking) { col ->
                     if (ConnectFourLogic.canPlay(board, col)) {

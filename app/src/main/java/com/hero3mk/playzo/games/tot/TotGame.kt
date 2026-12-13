@@ -124,8 +124,9 @@ object TotGame : PlayzoGame {
                     accent = Mint,
                     canRematch = isHost,
                     onRematch = vm::backToLobby,
-                    onExit = vm::leave
-                )
+                    onExit = vm::leave,
+            ar = ar
+        )
             } else {
                 GlassCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -193,8 +194,9 @@ object TotGame : PlayzoGame {
                     accent = Mint,
                     canRematch = true,
                     onRematch = { round = 1; mine = 0; phone = 0; myPick = ""; theirPick = "" },
-                    onExit = onExit
-                )
+                    onExit = onExit,
+            ar = ar
+        )
             } else {
                 GlassCard(Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
