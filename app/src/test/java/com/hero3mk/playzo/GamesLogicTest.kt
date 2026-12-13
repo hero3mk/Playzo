@@ -79,10 +79,12 @@ class GamesLogicTest {
         for (i in 0..3) ConnectFourLogic.drop(v, 2, 2)
         assertEquals(2, ConnectFourLogic.winner(v))
 
+        // a rising diagonal: (0,0) (1,1) (2,2) (3,3) all player 1
         val d = ConnectFourLogic.empty()
-        ConnectFourLogic.drop(d, 0, 1); ConnectFourLogic.drop(d, 0, 2)
+        ConnectFourLogic.drop(d, 0, 1)
         ConnectFourLogic.drop(d, 1, 2); ConnectFourLogic.drop(d, 1, 1)
-        ConnectFourLogic.drop(d, 2, 2); ConnectFourLogic.drop(d, 2, 1)
+        ConnectFourLogic.drop(d, 2, 2); ConnectFourLogic.drop(d, 2, 2); ConnectFourLogic.drop(d, 2, 1)
+        ConnectFourLogic.drop(d, 3, 2); ConnectFourLogic.drop(d, 3, 2); ConnectFourLogic.drop(d, 3, 2)
         ConnectFourLogic.drop(d, 3, 1)
         assertEquals(1, ConnectFourLogic.winner(d))
     }
@@ -110,7 +112,7 @@ class GamesLogicTest {
 
     @Test
     fun hangmanRevealsOnlyTriedLetters() {
-        assertEquals("P _ N _ T", HangmanLogic.revealed("planet", "pn t"))
+        assertEquals("P _ _ N _ T", HangmanLogic.revealed("planet", "pn t"))
         assertEquals(0, HangmanLogic.wrongCount("planet", "pn"))
         assertEquals(2, HangmanLogic.wrongCount("planet", "pnxy"))
     }
@@ -119,7 +121,7 @@ class GamesLogicTest {
     fun hangmanWinAndLoss() {
         assertTrue(HangmanLogic.solved("planet", "planet"))
         assertFalse(HangmanLogic.solved("planet", "plane"))
-        assertTrue(HangmanLogic.lost("planet", "xyzabc"))
+        assertTrue(HangmanLogic.lost("planet", "xyzbcd"))
         assertFalse(HangmanLogic.lost("planet", "xyza"))
         assertTrue(HangmanLogic.finished("planet", "planet"))
     }
