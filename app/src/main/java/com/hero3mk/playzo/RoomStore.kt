@@ -5,6 +5,8 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.MutableData
+import com.google.firebase.database.Transaction
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.DatabaseReference
 import com.google.firebase.database.FirebaseDatabase
@@ -256,17 +258,45 @@ class RoomStore(private val ctx: Context) {
                                 onDone("full")
                                 return
                             }
-                            room.child("players").child(u).setValue(playerMap(name, seat))
-                                .addOnCompleteListener { t ->
-                                    if (t.isSuccessful) {
-                                        Diag.log("join: seat taken")
-                                        markOnline(code, u)
-                                        onDone(null)
-                                    } else {
-                                        lastError = describe("join-write", t.exception)
-                                        onDone("network")
+                            // The seat is claimed by a transaction on its own index, so two
+                            // players who join in the same moment cannot both take it: the
+                            // database decides, and the loser moves to the next free seat.
+                            fun claimSeat(want: Int) {
+                                val seatRef = room.child("seats").child(want.toString())
+                                seatRef.runTransaction(object : Transaction.Handler {
+                                    override fun doTransaction(d: MutableData): Transaction.Result {
+                                        val owner = d.value as? String
+                                        if (owner != null && owner != u) return Transaction.abort()
+                                        d.value = u
+                                        return Transaction.success(d)
                                     }
-                                }
+
+                                    override fun onComplete(error: DatabaseError?, committed: Boolean, snap: DataSnapshot?) {
+                                        if (error != null) {
+                                            lastError = describe("join-seat", error.toException())
+                                            onDone("network")
+                                            return
+                                        }
+                                        if (!committed) {
+                                            val next = want + 1
+                                            if (next >= cap) onDone("full") else claimSeat(next)
+                                            return
+                                        }
+                                        room.child("players").child(u).setValue(playerMap(name, want))
+                                            .addOnCompleteListener { t ->
+                                                if (t.isSuccessful) {
+                                                    Diag.log("join: seat " + want + " claimed")
+                                                    markOnline(code, u)
+                                                    onDone(null)
+                                                } else {
+                                                    lastError = describe("join-write", t.exception)
+                                                    onDone("network")
+                                                }
+                                            }
+                                    }
+                                })
+                            }
+                            claimSeat(seat)
                         }
 
                         override fun onCancelled(error: DatabaseError) {

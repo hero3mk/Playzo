@@ -43,3 +43,30 @@ What the rules allow, in short:
 | `outgoing/<uid>/<to>` | requests this player sent |
 | `blocked/<uid>/<other>` | blocked players |
 | `history/<uid>/<room code>` | one finished match, written once |
+
+## What the rules enforce (and what they cannot)
+
+The rules in `firebase-rules.json` are the only server-side authority this project has, since
+there is no paid backend. What they refuse, today:
+
+- **Reading a room you are not in.** A room is readable by its own players. A stranger can read
+  it only while it is still joinable (the room is not in play and has fewer than four players),
+  which is what the join screen needs and nothing more.
+- **Taking a seat.** A seat is claimed through a transaction on `rooms/<code>/seats/<n>`: the
+  write succeeds only when the seat is free or already yours, so two players joining in the same
+  moment cannot both land in it. The player node's `seat` must then match that claim, and a seat
+  can never be changed once written.
+- **Editing or deleting a move log.** `players/<uid>/ludo` and `players/<uid>/basra` only ever
+  grow: the new value must begin with the old one. They can be cleared only when the room is
+  back in the lobby, which is when a rematch clears them.
+- **Writing another player's node.** `players/<uid>` is writable only by `auth.uid == uid`.
+- **Writing the room's meta.** Only the host.
+
+What the rules cannot do, and this is stated rather than hidden: they cannot re-run the Ludo
+rules, so they cannot prove a move was legal, that it was the right seat's turn, or that a die
+roll is honest. A player can write a well-formed but illegal entry into their own log. What the
+app does about that is on the client: every phone replays the log through the same engine, which
+drops any entry that is out of turn, a pass when a move exists, an illegal move, a roll outside
+1..6, and anything after a win. The entry is still visible to everyone in the log, so cheating is
+detectable, not impossible. Closing that gap needs a server, which needs a paid plan, which the
+project does not take.
