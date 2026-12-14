@@ -34,8 +34,19 @@ class AccountFlowTest {
     }
 
     @Test
-    fun aNewPhoneSigningInIsARestore() {
-        assertEquals(AccountTransition.Restored, accountTransition("fresh-uid", "real-uid", linked = false))
+    fun aNewPhoneSigningInSwitchesAndRestoresThatAccount() {
+        // A phone always has its own anonymous uid before anyone signs in, so signing in to another
+        // account is a switch: the cache on this phone belongs to the guest, and it must be wiped
+        // before the account's own data is shown.
+        val t = accountTransition("fresh-uid", "real-uid", linked = false)
+        assertEquals(AccountTransition.Switched, t)
+        assertTrue(mustWipeLocal("fresh-uid", "real-uid"))
+        assertEquals(AccountState.Linked, accountStateAfter(t, AuthOutcome.SignedIn))
+    }
+
+    @Test
+    fun aPhoneWithNoUserAtAllIsARestore() {
+        assertEquals(AccountTransition.Restored, accountTransition(null, "real-uid", linked = false))
         assertEquals(AccountState.Linked, accountStateAfter(AccountTransition.Restored, AuthOutcome.SignedIn))
     }
 
