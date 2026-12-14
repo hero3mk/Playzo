@@ -68,7 +68,7 @@ import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.random.Random
+import com.hero3mk.playzo.Dice
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.border
@@ -898,7 +898,7 @@ object LudoGame : PlayzoGame {
             val start = System.currentTimeMillis()
             var gap = 40L
             while (System.currentTimeMillis() - start < LudoDie.throwMs.toLong()) {
-                face = Random.nextInt(1, 7)
+                face = Dice.roll()
                 delay(gap)
                 gap = (gap * 1.25).toLong().coerceAtMost(90L)
             }
@@ -918,7 +918,7 @@ object LudoGame : PlayzoGame {
 
         fun rollNow() {
             if (!myTurn || myRoll != 0 || tumbling) return
-            val v = Random.nextInt(1, 7)
+            val v = Dice.roll()
             tumbling = true
             Sound.dice()
             // The room holds the roll, not my own seat, and the write is a transaction so a
@@ -937,7 +937,6 @@ object LudoGame : PlayzoGame {
             val mine = logs.getOrNull(mySeat) ?: emptyList()
             val mv = LudoLogic.Move(mySeat, myRoll, token, stamp())
             vm.setMyLog("ludo", LudoLogic.encode(mine + mv))
-            vm.clearDie()
             tapLine = "played pawn $token with $myRoll · at ${mv.at} · was ${mine.size} moves"
             Sound.tap()
         }
@@ -961,7 +960,6 @@ object LudoGame : PlayzoGame {
                 "ludo",
                 LudoLogic.encode(mine + LudoLogic.Move(mySeat, myRoll, LudoLogic.PASS, stamp()))
             )
-            vm.clearDie()
         }
 
         GameShell(
@@ -1134,7 +1132,7 @@ object LudoGame : PlayzoGame {
             val start = System.currentTimeMillis()
             var gap = 52L
             while (System.currentTimeMillis() - start < 460L) {
-                face = Random.nextInt(1, 7)
+                face = Dice.roll()
                 delay(gap)
                 gap = (gap * 1.22).toLong().coerceAtMost(130L)
             }
@@ -1179,7 +1177,7 @@ object LudoGame : PlayzoGame {
             if (state.turn == 0 || tumbling || LudoLogic.over(state)) return@LaunchedEffect
             if (roll == 0) {
                 delay(700)
-                pending = Random.nextInt(1, 7)
+                pending = Dice.roll()
                 tumbling = true
                 Sound.dice()
             }
@@ -1299,10 +1297,10 @@ object LudoGame : PlayzoGame {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         Modifier
-                            .size(92.dp)
+                            .size(LudoDie.touch)
                             .clickable(enabled = state.turn == 0 && roll == 0 && !tumbling) {
                                 if (roll == 0 && !tumbling) {
-                                    pending = Random.nextInt(1, 7)
+                                    pending = Dice.roll()
                                     tumbling = true
                                     Sound.dice()
                                 }
@@ -1317,7 +1315,7 @@ object LudoGame : PlayzoGame {
                         ) {
                             if (roll == 0 && !tumbling) {
                                 // The value lands when the tumble ends, so pawns only light up after it.
-                                pending = Random.nextInt(1, 7)
+                                pending = Dice.roll()
                                 tumbling = true
                                 Sound.dice()
                             }

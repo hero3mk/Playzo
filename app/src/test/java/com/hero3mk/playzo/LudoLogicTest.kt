@@ -247,13 +247,43 @@ class LudoLogicTest {
     // The die lives in the room, and a seat gets exactly one roll per move: a second tap while
     // the first write is in flight must not replace the number the board will use.
     @Test
-    fun oneRollPerMovePerSeat() {
-        assertTrue(LudoLogic.dieFree(-1, -1, 0, 0, 0))
-        assertFalse(LudoLogic.dieFree(0, 0, 5, 0, 0))
-        // The next move of the same seat is a fresh roll.
-        assertTrue(LudoLogic.dieFree(0, 0, 5, 0, 1))
-        // Another seat may roll over a die it does not own.
-        assertTrue(LudoLogic.dieFree(0, 0, 5, 1, 0))
+    fun oneDiePerMoveAndItOnlyEverMovesForward() {
+        // The first roll of a match has no die behind it.
+        assertTrue(LudoLogic.dieWritable(-1, 0, 0))
+        // Once the move is written the next move may roll.
+        assertTrue(LudoLogic.dieWritable(0, 6, 1))
+        // The move that already has a die is never rolled again, by anyone: this is the re-roll
+        // a client would otherwise use to keep the face it likes.
+        assertFalse(LudoLogic.dieWritable(0, 6, 0))
+        assertFalse(LudoLogic.dieWritable(0, 2, 0))
+        // And nobody rolls ahead of the board either.
+        assertFalse(LudoLogic.dieWritable(5, 6, 1))
+    }
+
+    @Test
+    fun theBoardUsesTheFaceExactlyAsRolled() {
+        val tokens = listOf(
+            List(LudoLogic.TOKENS) { LudoLogic.BASE },
+            List(LudoLogic.TOKENS) { LudoLogic.BASE }
+        )
+        // No face is remapped, for any seat: what was rolled is what the board reads.
+        for (seat in 0..1) {
+            val st = LudoLogic.State(tokens, seat, -1, 0, 3)
+            for (face in 1..6) {
+                assertEquals("face $face for seat $seat", face, LudoLogic.dieValue(st, seat, face, 3))
+                assertEquals(
+                    "another seat's die is not mine",
+                    0, LudoLogic.dieValue(st, 1 - seat, face, 3)
+                )
+                assertEquals(
+                    "a die from an earlier move is stale",
+                    0, LudoLogic.dieValue(st, seat, face, 4)
+                )
+            }
+            // A value outside the die is never a face.
+            assertEquals(0, LudoLogic.dieValue(st, seat, 0, 3))
+            assertEquals(0, LudoLogic.dieValue(st, seat, 7, 3))
+        }
     }
 
     // A finished match has to record a real result: one winner, and places behind it, not a win

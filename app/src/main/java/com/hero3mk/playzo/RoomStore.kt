@@ -564,11 +564,11 @@ class RoomStore(private val ctx: Context) {
         ref.child("rooms").child(code).child("die").runTransaction(object : Transaction.Handler {
             override fun doTransaction(m: MutableData): Transaction.Result {
                 val cur = m.value as? Map<*, *>
-                val curSeat = asNum(cur?.get("seat"), -1L).toInt()
                 val curN = asNum(cur?.get("n"), -1L).toInt()
                 val curV = asNum(cur?.get("v")).toInt()
-                if (!LudoLogic.dieFree(curSeat, curN, curV, seat, at)) {
-                    // This seat has already rolled for this move. Keep the first roll.
+                if (!LudoLogic.dieWritable(curN, curV, at)) {
+                    // This move already has a die. Keep the first roll: a roll is never replaced
+                    // and never taken back, whoever writes it.
                     return Transaction.abort()
                 }
                 m.value = mapOf(
@@ -584,7 +584,10 @@ class RoomStore(private val ctx: Context) {
         })
     }
 
-    /** Clear the die once the move it belongs to has been written. Only its own seat may. */
+    /**
+     * Clear the die. Only outside play: the rules refuse a delete while the phase is play, so a
+     * die cannot be taken back mid-move. This is the reset between matches.
+     */
     fun clearDie(code: String) {
         val ref = root ?: return
         ref.child("rooms").child(code).child("die").removeValue()

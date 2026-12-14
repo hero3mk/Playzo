@@ -444,8 +444,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     // Each phone clears its own seat because the rules only let a player write
                     // their own: ready and the online flag are the only fields that survive.
                     // Only non-empty values are written, so this cannot loop on its own writes.
-                    // The room's die belongs to one seat, so the seat that rolled it clears it.
-                    if (r.dieV != 0 && r.dieSeat == mine.seat) store.clearDie(c)
+                    // The room's die belongs to one seat, so that seat clears it, and the host
+                    // clears it too in case the seat that rolled it has left.
+                    if (r.dieV != 0 && (r.dieSeat == mine.seat || r.host == store.uid)) store.clearDie(c)
                     val keep = setOf("ready", "online")
                     mine.extra.forEach { (k, v) ->
                         if (k !in keep && v.isNotEmpty()) store.setMyField(c, k, "")

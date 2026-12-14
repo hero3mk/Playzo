@@ -415,10 +415,15 @@ object LudoLogic {
         if (seat == state.turn && at == state.moves && value in 1..6) value else 0
 
     /**
-     * True when a roll may be written. A seat gets one roll per move: a second tap while the
-     * first write is still in flight finds its own seat and move already in the room, and the
-     * write is refused instead of replacing the number the board is about to use.
+     * True when a roll may be written for the move at [at].
+     *
+     * One die per move, and only forward: the room keeps the die of the move being played, so a
+     * write is allowed only when there is no die yet or the stored one belongs to an earlier
+     * move. That is what stops a re-roll, which is the one thing a client could otherwise steer:
+     * without it a phone could roll, read the face, throw the die away and roll again until it
+     * liked the number. The rules enforce the same thing on the server side, so the check here
+     * is a fast local refusal, not the only guard.
      */
-    fun dieFree(curSeat: Int, curMove: Int, curValue: Int, seat: Int, at: Int): Boolean =
-        !(curSeat == seat && curMove == at && curValue in 1..6)
+    fun dieWritable(curMove: Int, curValue: Int, at: Int): Boolean =
+        curValue !in 1..6 || curMove < at
 }

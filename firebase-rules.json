@@ -26,7 +26,7 @@
           }
         },
         "die": {
-          ".write": "auth != null && ((newData.exists() && newData.child('seat').isNumber() && root.child('rooms').child($code).child('seats').child('' + newData.child('seat').val()).val() === auth.uid && root.child('rooms').child($code).child('meta').child('phase').val() === 'play') || (!newData.exists() && data.exists() && data.child('seat').isNumber() && root.child('rooms').child($code).child('seats').child('' + data.child('seat').val()).val() === auth.uid))",
+          ".write": "auth != null && ((newData.exists() && newData.child('seat').isNumber() && root.child('rooms').child($code).child('seats').child('' + newData.child('seat').val()).val() === auth.uid && root.child('rooms').child($code).child('meta').child('phase').val() === 'play' && (!data.exists() || (data.child('n').isNumber() && newData.child('n').isNumber() && newData.child('n').val() === data.child('n').val() + 1))) || (!newData.exists() && root.child('rooms').child($code).child('meta').child('host').val() === auth.uid))",
           ".validate": "!newData.exists() || (newData.hasChildren(['v','seat','n']) && newData.child('v').isNumber() && newData.child('v').val() >= 1 && newData.child('v').val() <= 6 && newData.child('seat').isNumber() && newData.child('n').isNumber())"
         },
         "seats": {
@@ -62,11 +62,21 @@
         ".read": "auth != null",
         ".write": "auth != null && auth.uid === $uid",
         ".validate": "!newData.hasChild('xp') && !newData.hasChild('wins') && !newData.hasChild('matches') && !newData.hasChild('points') && !newData.hasChild('perGame')",
-        "xp": { ".validate": "!newData.exists()" },
-        "wins": { ".validate": "!newData.exists()" },
-        "matches": { ".validate": "!newData.exists()" },
-        "points": { ".validate": "!newData.exists()" },
-        "perGame": { ".validate": "!newData.exists()" }
+        "xp": {
+          ".validate": "!newData.exists()"
+        },
+        "wins": {
+          ".validate": "!newData.exists()"
+        },
+        "matches": {
+          ".validate": "!newData.exists()"
+        },
+        "points": {
+          ".validate": "!newData.exists()"
+        },
+        "perGame": {
+          ".validate": "!newData.exists()"
+        }
       }
     },
     "usernames": {

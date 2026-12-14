@@ -83,10 +83,20 @@ there is no paid backend. What they refuse, today:
 - **Writing the room's meta.** Only the host.
 - **The die.** The roll lives in the room, at `rooms/<code>/die`, not in the rolling player's
   own node: `{v, seat, n}` where `n` is the move the roll belongs to. Only the player holding the
-  seat the node names may write or clear it, the face must be 1..6, and it can only be written
-  while the room is in play. The app writes it through a transaction, so a seat gets one roll per
-  move and a second tap cannot replace the number the board is about to use. The board reads the
-  room's die and ignores it unless it names the seat to play and the move being played.
+  seat the node names may write it, the face must be 1..6, and it can only be written while the
+  room is in play.
+  One die per move, and only forward: a write is accepted only when there is no die yet or the
+  stored one is for the move before, so `n` must be exactly the previous `n` plus one. That is
+  what stops a re-roll, which was the one part of the roll a client could steer: roll, read the
+  face, throw the die away, roll again until it likes the number. A player cannot delete the die
+  at all; only the host can, and that is the recovery for a roll that was written by someone who
+  then left, plus the reset between matches. The app also refuses a write locally through a
+  transaction, so a second tap cannot even try. The board reads the room's die and ignores it
+  unless it names the seat to play and the move being played.
+- **The face itself.** It is drawn on the phone that rolls, from a `SecureRandom` source
+  (`Dice.kt`), flat over 1..6, with no weighting by seat, turn, score or match state. That keeps
+  the app fair; it does not make the roll tamper-proof, because the phone that rolls still chooses
+  the number and writes it. A modified client can send 6 every time, and no rule can tell.
 
 What the rules cannot do, and this is stated rather than hidden: they cannot re-run the Ludo
 rules, so they cannot prove a move was legal, that it was the right seat's turn, or that a die
