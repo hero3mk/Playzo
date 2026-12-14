@@ -13,12 +13,19 @@ import java.io.File
  */
 class RulesFileTest {
 
-    private fun rules(): JSONObject {
-        val candidates = listOf("../firebase-rules.json", "firebase-rules.json")
-        val f = candidates.map { File(it) }.firstOrNull { it.isFile }
-            ?: throw AssertionError("firebase-rules.json not found from " + File(".").absolutePath)
-        return JSONObject(f.readText())
+    /** The rules file lives at the repository root, and a unit test may run from the module. */
+    private fun rulesFile(): File {
+        var dir: File? = File("").absoluteFile
+        repeat(5) {
+            val d = dir ?: return@repeat
+            val f = File(d, "firebase-rules.json")
+            if (f.isFile) return f
+            dir = d.parentFile
+        }
+        throw AssertionError("firebase-rules.json not found above " + File("").absolutePath)
     }
+
+    private fun rules(): JSONObject = JSONObject(rulesFile().readText())
 
     private fun at(vararg path: String): JSONObject {
         var o = rules()
