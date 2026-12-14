@@ -446,7 +446,11 @@ object LudoGame : PlayzoGame {
                 // seat to move is lifted toward white and ringed in white, and the other three
                 // sink toward the board. No blur and no extra layer, two flat tones.
                 val active = state.winner < 0 && state.turn == c
+                // A colour that is not in the match keeps its corner but reads as empty, so a
+                // two player game does not look like four yards of which two are still in play.
+                val seated = c < state.tokens.size
                 val yardFill = when {
+                    !seated -> lerp(BOARD_BG, Color.White, 0.06f)
                     active -> COLOURS[c]
                     else -> lerp(COLOURS[c], BOARD_BG, 0.22f)
                 }
@@ -570,8 +574,10 @@ object LudoGame : PlayzoGame {
 
             // Pawns, back to front so a shared cell reads as a stack.
             val allTokens = ArrayList<Tok>()
-            for (seat in 0 until 4) {
-                val positions = state.tokens.getOrNull(seat) ?: List(LudoLogic.TOKENS) { LudoLogic.BASE }
+            // Only the seats that are actually in the match. Drawing four pawns in an empty
+            // colour put ghosts in the yards of a two or three player game.
+            for (seat in state.tokens.indices) {
+                val positions = state.tokens.getOrNull(seat) ?: continue
                 positions.forEachIndexed { idx, pos ->
                     val cp = LudoLogic.cellFor(seat, pos, idx) ?: return@forEachIndexed
                     val to = if (pos == LudoLogic.BASE) 0 else pos + roll
@@ -843,6 +849,10 @@ object LudoGame : PlayzoGame {
         // What the last tap on the board actually resolved to. It stays on screen until the
         // next tap, so a screenshot tells us where the board thinks the finger landed.
         var tapLine by remember { mutableStateOf("") }
+        // One move per roll: the write takes a round trip, and a second tap inside that window
+        // used to write a second move with the same roll.
+        var submitting by remember { mutableStateOf(false) }
+        LaunchedEffect(state.moves, state.turn, myRoll) { submitting = false }
 
         // The die tumbles for about half a second, then the value it landed on stays.
         LaunchedEffect(tumbling) {
@@ -877,10 +887,11 @@ object LudoGame : PlayzoGame {
         }
 
         fun play(token: Int) {
-            if (!myTurn || myRoll !in 1..6 || tumbling) {
-                tapLine = "play refused: turn $myTurn roll $myRoll tumbling $tumbling seat $mySeat"
+            if (!myTurn || myRoll !in 1..6 || tumbling || submitting) {
+                tapLine = "play refused: turn $myTurn roll $myRoll tumbling $tumbling busy $submitting seat $mySeat"
                 return
             }
+            submitting = true
             val mine = logs.getOrNull(mySeat) ?: emptyList()
             val mv = LudoLogic.Move(mySeat, myRoll, token, stamp())
             vm.setMyField("ludo", LudoLogic.encode(mine + mv))
