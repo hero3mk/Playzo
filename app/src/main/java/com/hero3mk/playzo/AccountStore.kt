@@ -1,5 +1,8 @@
 package com.hero3mk.playzo
 
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
+import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
@@ -208,6 +211,48 @@ class AccountStore(private val rooms: RoomStore) {
                 }
             }
         }
+    }
+
+    /** The Firebase code behind a failed auth call, in the form authOutcome() understands. */
+    private fun codeOf(t: Throwable?): String? = (t as? FirebaseAuthException)?.errorCode
+
+    /**
+     * Attach Google to the anonymous account. This upgrades the user in place: the uid does not
+     * change, so the profile, the player id, friends, history and the public summary all stay
+     * exactly where they are. Nothing is copied and nothing is migrated.
+     */
+    fun linkGoogle(idToken: String, onDone: (AuthOutcome) -> Unit) {
+        val auth = FirebaseAuth.getInstance()
+        val user = auth.currentUser
+        if (user == null) {
+            onDone(AuthOutcome.Failed)
+            return
+        }
+        val cred = GoogleAuthProvider.getCredential(idToken, null)
+        user.linkWithCredential(cred).addOnCompleteListener { t ->
+            onDone(if (t.isSuccessful) AuthOutcome.Linked else authOutcome(codeOf(t.exception)))
+        }
+    }
+
+    /**
+     * Sign in to an account that already exists. This is the honest next step when a Google
+     * account belongs to another Playzo account: it opens that one, and this phone's guest
+     * progress does not come along.
+     */
+    fun signInGoogle(idToken: String, onDone: (AuthOutcome) -> Unit) {
+        val cred = GoogleAuthProvider.getCredential(idToken, null)
+        FirebaseAuth.getInstance().signInWithCredential(cred).addOnCompleteListener { t ->
+            onDone(if (t.isSuccessful) AuthOutcome.SignedIn else authOutcome(codeOf(t.exception)))
+        }
+    }
+
+    /**
+     * Leave the account. Listeners are detached first so nothing keeps writing under the old uid;
+     * the app then signs in as a fresh guest, which is why the local cache is re-keyed afterwards.
+     */
+    fun signOut() {
+        stop()
+        FirebaseAuth.getInstance().signOut()
     }
 
     /**

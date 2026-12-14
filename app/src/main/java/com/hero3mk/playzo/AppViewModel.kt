@@ -731,6 +731,56 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
+     * Link this guest to Google. The uid does not change, so nothing has to move: the profile,
+     * the player id, friends and history stay where they are, and only the account row changes.
+     */
+    fun linkGoogle(idToken: String) {
+        val before = store.uid
+        _account.value = AccountState.Busy
+        account.linkGoogle(idToken) { outcome ->
+            val after = store.uid
+            val transition = accountTransition(before, after, linked = true)
+            _account.value = accountStateAfter(transition, outcome)
+            _server.value = if (outcome == AuthOutcome.Linked) null else authMessage(outcome, _lang.value == "ar")
+            if (outcome == AuthOutcome.Linked) syncProfile()
+        }
+    }
+
+    /** Sign in to an account that already exists on another phone. */
+    fun signInGoogle(idToken: String) {
+        val before = store.uid
+        _account.value = AccountState.Busy
+        account.signInGoogle(idToken) { outcome ->
+            val after = store.uid
+            val transition = accountTransition(before, after, linked = false)
+            _account.value = accountStateAfter(transition, outcome)
+            if (transition != AccountTransition.SignedOut && outcome == AuthOutcome.SignedIn) {
+                adoptAccountCache()
+                syncProfile()
+            } else {
+                _server.value = authMessage(outcome, _lang.value == "ar")
+            }
+        }
+    }
+
+    /**
+     * Leave the account and carry on as a guest. The cache is wiped by switching to the new guest
+     * uid, so the next person on this phone never sees the account that just left.
+     */
+    fun signOutAccount() {
+        account.signOut()
+        _account.value = AccountState.Guest
+        _profile.value = Profile()
+        _history.value = emptyList()
+        _recent.value = emptyList()
+        _savedRoom.value = null
+        _friends.value = emptyList()
+        store.prepare { err ->
+            if (err == null) adoptAccountCache() else _server.value = authMessage(AuthOutcome.Offline, _lang.value == "ar")
+        }
+    }
+
+    /**
      * Point the local cache at the account that is signed in now. A different uid gets its own
      * cache, which is what keeps a signed-out phone from showing the previous player's numbers.
      */
