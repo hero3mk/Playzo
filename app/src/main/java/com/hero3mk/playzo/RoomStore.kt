@@ -243,7 +243,11 @@ class RoomStore(private val ctx: Context) {
                             // started with. A seat taken mid-match would put a new colour on
                             // a Ludo board and a new hand in a card game, so a stranger is
                             // turned away with a reason instead.
-                            if (txt(metaSnap, "phase") == "play") {
+                            // Only the lobby is joinable. A game may invent its own phases
+                            // after play starts (result, vote, input), so the test is that the
+                            // room is in the lobby, not that it is not in play.
+                            val phase = txt(metaSnap, "phase")
+                            if (phase.isNotBlank() && phase != "lobby") {
                                 onDone("started")
                                 return
                             }
@@ -685,11 +689,47 @@ class RoomStore(private val ctx: Context) {
         room.updateChildren(updates)
     }
 
+    /**
+     * Leave the room. If this player was the host the room is handed to the lowest seated
+     * player still in it, because a room whose host has gone can never start another match.
+     * The seat index is freed so the seat can be taken again, and the last player out removes
+     * the room rather than leaving an empty one behind for ever.
+     */
     fun leave(code: String) {
         val ref = root ?: return
         val u = uid ?: return
-        ref.child("rooms").child(code).child("players").child(u).removeValue()
+        val room = ref.child("rooms").child(code)
         unwatch()
+        room.child("players").addListenerForSingleValueEvent(object : ValueEventListener {
+            override fun onDataChange(players: DataSnapshot) {
+                val mine = num(players.child(u), "seat", -1L)
+                val others = players.children.filter { it.key != null && it.key != u }
+                val next = others.minByOrNull { num(it, "seat", 99L) }?.key
+                room.child("meta").child("host").addListenerForSingleValueEvent(object : ValueEventListener {
+                    override fun onDataChange(hostSnap: DataSnapshot) {
+                        val host = asText(hostSnap.value)
+                        val updates = HashMap<String, Any?>()
+                        if (host == u) {
+                            if (next != null) updates["meta/host"] = next
+                        }
+                        if (mine >= 0L) updates["seats/$mine"] = null
+                        updates["players/$u"] = null
+                        room.updateChildren(updates).addOnCompleteListener {
+                            // Nobody left: the room goes too, so no empty room is left behind.
+                            if (next == null && others.isEmpty()) room.removeValue()
+                        }
+                    }
+
+                    override fun onCancelled(error: DatabaseError) {
+                        room.child("players").child(u).removeValue()
+                    }
+                })
+            }
+
+            override fun onCancelled(error: DatabaseError) {
+                room.child("players").child(u).removeValue()
+            }
+        })
     }
 }
 

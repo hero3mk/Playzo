@@ -2,21 +2,21 @@
   "rules": {
     "rooms": {
       "$code": {
-        ".read": "auth != null && (data.child('players').child(auth.uid).exists() || (data.child('meta').child('phase').val() !== 'play' && data.child('players').numChildren() < 4))",
+        ".read": "auth != null && (data.child('players').child(auth.uid).exists() || (!data.child('meta').child('phase').exists() || data.child('meta').child('phase').val() === 'lobby') && data.child('players').numChildren() < 4)",
         "meta": {
-          ".write": "auth != null && ((data.exists() && data.child('host').val() === auth.uid) || (!data.exists() && newData.child('host').val() === auth.uid))"
+          ".write": "auth != null && ((data.exists() && data.child('host').val() === auth.uid) || (!data.exists() && newData.child('host').val() === auth.uid) || (data.exists() && !root.child('rooms').child($code).child('players').child(data.child('host').val()).exists()))"
         },
         "players": {
           "$uid": {
             ".write": "auth != null && auth.uid === $uid",
             "seat": {
-              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 4 && (!data.exists() || data.val() === newData.val()) && root.child('rooms').child($code).child('seats').child(newData.val()).val() === auth.uid"
+              ".validate": "!newData.exists() || (newData.isNumber() && newData.val() >= 0 && newData.val() < 4 && (!data.exists() || data.val() === newData.val()) && root.child('rooms').child($code).child('seats').child(newData.val()).val() === auth.uid)"
             },
             "ludo": {
-              ".validate": "newData.isString() && (root.child('rooms').child($code).child('meta').child('phase').val() !== 'play' || data.val() == null || newData.val().beginsWith(data.val()))"
+              ".validate": "!newData.exists() ? (!newData.parent().exists() || root.child('rooms').child($code).child('meta').child('phase').val() !== 'play') : (newData.isString() && (data.val() == null || newData.val().beginsWith(data.val())))"
             },
             "basra": {
-              ".validate": "newData.isString() && (root.child('rooms').child($code).child('meta').child('phase').val() !== 'play' || data.val() == null || newData.val().beginsWith(data.val()))"
+              ".validate": "!newData.exists() ? (!newData.parent().exists() || root.child('rooms').child($code).child('meta').child('phase').val() !== 'play') : (newData.isString() && (data.val() == null || newData.val().beginsWith(data.val())))"
             },
             "roll": {
               ".validate": "newData.isString() && newData.val().length <= 24"
@@ -26,7 +26,7 @@
         "seats": {
           "$seat": {
             ".write": "auth != null && (!data.exists() || data.val() === auth.uid)",
-            ".validate": "newData.val() === auth.uid"
+            ".validate": "!newData.exists() || newData.val() === auth.uid"
           }
         },
         "answers": {
@@ -39,7 +39,8 @@
         },
         "marks": {
           ".write": "auth != null && root.child('rooms').child($code).child('meta').child('host').val() === auth.uid"
-        }
+        },
+        ".write": "auth != null && data.child('players').child(auth.uid).exists() && data.child('players').numChildren() === 1"
       }
     },
     "profiles": {
