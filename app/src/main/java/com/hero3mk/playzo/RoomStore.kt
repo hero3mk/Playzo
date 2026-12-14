@@ -578,7 +578,7 @@ class RoomStore(private val ctx: Context) {
                 return Transaction.success(m)
             }
 
-            override fun onComplete(e: DatabaseError?, c: DataSnapshot?, s: Boolean) {
+            override fun onComplete(e: DatabaseError?, committed: Boolean, snap: DataSnapshot?) {
                 done(e?.message)
             }
         })
