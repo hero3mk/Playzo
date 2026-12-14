@@ -27,14 +27,18 @@ What the rules allow, in short:
   matching friend request exists (that is how accepting works). Requests can be written by the
   sender or removed by the receiver.
 - Blocked: a player writes only their own block list.
-- History: write-once per match, so a match cannot be counted twice.
+- History: write-once per match, so a match cannot be counted twice, and it is the only place a
+  result lives. XP, wins, matches, points and the per-game record are worked out from it by the
+  app (`Stats.kt`, `statsFrom`), never stored, so there is no total a player can write.
+- Profiles: identity only. The rules refuse `xp`, `wins`, `matches`, `points` and `perGame` on the
+  profile node and on each of those keys, so a profile write that carries one is rejected whole.
 
 ## What is stored where
 
 | Path | What |
 | --- | --- |
 | `rooms/<code>` | live room: meta, players, seats, answers, marks, logs, die |
-| `profiles/<uid>` | name, player id, avatar, level data, stats |
+| `profiles/<uid>` | name, player id, avatar, frame, banner, photos. Identity only: no earned numbers |
 | `usernames/<lowercase name>` | uid that owns the name |
 | `pids/<PZ-XXXX>` | uid that owns the player id |
 | `presence/<uid>` | online flag, cleared on disconnect |
@@ -42,7 +46,7 @@ What the rules allow, in short:
 | `requests/<uid>/<from>` | incoming friend requests |
 | `outgoing/<uid>/<to>` | requests this player sent |
 | `blocked/<uid>/<other>` | blocked players |
-| `history/<uid>/<room code>` | one finished match, written once |
+| `history/<uid>/<room code>` | one finished match, written once; every number in the app is worked out from it |
 
 ## What the rules enforce (and what they cannot)
 
@@ -60,6 +64,14 @@ there is no paid backend. What they refuse, today:
   grow: the new value must begin with the old one. They can be cleared only when the room is
   back in the lobby, which is when a rematch clears them.
 - **Writing another player's node.** `players/<uid>` is writable only by `auth.uid == uid`.
+- **Writing your own XP or wins.** There is nothing to write: the profile refuses `xp`, `wins`,
+  `matches`, `points` and `perGame` outright, and every number the app shows is computed from
+  `history` by the same function on every phone. A history row must look like a real match
+  (`game`, `points`, `place` 1..4, `at`), and a second write to the same match is refused.
+- **Reading someone else's history.** History is readable by any signed-in player, because that is
+  the only way a friend's derived level and wins can be shown with no server to aggregate them.
+  What that exposes is the match list (game, points, place, player count, time, room code), and
+  nothing editable. History stays writable only by its owner, once per match.
 - **Writing the room's meta.** Only the host.
 - **The die.** The roll lives in the room, at `rooms/<code>/die`, not in the rolling player's
   own node: `{v, seat, n}` where `n` is the move the roll belongs to. Only the player holding the
