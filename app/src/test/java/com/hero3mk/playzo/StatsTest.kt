@@ -11,7 +11,7 @@ import org.junit.Test
  */
 class StatsTest {
 
-    private fun m(code: String, game: String = "ludo", points: Int, place: Int, players: Int = 4, at: Long = 1_000L) =
+    private fun m(code: String, game: String = "ludo", points: Int = 0, place: Int, players: Int = 4, at: Long = 1_000L) =
         MatchEntry(code, game, points, place, players, at)
 
     @Test

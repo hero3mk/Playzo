@@ -28,7 +28,7 @@ class RulesFileTest {
 
     @Test
     fun theProfileRefusesEveryEarnedNumber() {
-        val profile = at("rules", "profiles", "$uid")
+        val profile = at("rules", "profiles", "\$uid")
         listOf("xp", "wins", "matches", "points", "perGame").forEach { key ->
             assertTrue("profile must refuse $key", profile.has(key))
             assertEquals("!newData.exists()", profile.getJSONObject(key).getString(".validate"))
@@ -41,7 +41,7 @@ class RulesFileTest {
 
     @Test
     fun aMatchIsWrittenOnceAndNeverEdited() {
-        val code = at("rules", "history", "$uid", "$code")
+        val code = at("rules", "history", "\$uid", "\$code")
         assertTrue(code.getString(".write").contains("!data.exists()"))
         val shape = code.getString(".validate")
         listOf("game", "points", "place", "at").forEach { key ->
@@ -51,6 +51,6 @@ class RulesFileTest {
 
     @Test
     fun historyIsReadableSoDerivedNumbersWorkBetweenPlayers() {
-        assertEquals("auth != null", at("rules", "history", "$uid").getString(".read"))
+        assertEquals("auth != null", at("rules", "history", "\$uid").getString(".read"))
     }
 }
