@@ -28,7 +28,8 @@ What the rules allow, in short:
   sender or removed by the receiver.
 - Blocked: a player writes only their own block list.
 - History: write-once per match, so a match cannot be counted twice, and it is the only place a
-  result lives. XP, wins, matches, points and the per-game record are worked out from it by the
+  result lives. A row is accepted only when the room it names has finished and the writer held a
+  seat in it; the room code itself never appears in the row. XP, wins, matches, points and the per-game record are worked out from it by the
   app (`Stats.kt`, `statsFrom`), never stored, so there is no total a player can write.
 - Profiles: identity only. The rules refuse `xp`, `wins`, `matches`, `points` and `perGame` on the
   profile node and on each of those keys, so a profile write that carries one is rejected whole.
@@ -46,7 +47,9 @@ What the rules allow, in short:
 | `requests/<uid>/<from>` | incoming friend requests |
 | `outgoing/<uid>/<to>` | requests this player sent |
 | `blocked/<uid>/<other>` | blocked players |
-| `history/<uid>/<room code>` | one finished match, written once; every number in the app is worked out from it |
+| `history/<uid>/<key>` | one finished match, written once; every number in the app is worked out from it |
+| `historyCodes/<uid>/<key>` | the room code behind that row, readable only by its owner |
+| `summary/<uid>` | the four numbers other players may see, written by that player |
 
 ## What the rules enforce (and what they cannot)
 
@@ -68,10 +71,15 @@ there is no paid backend. What they refuse, today:
   `matches`, `points` and `perGame` outright, and every number the app shows is computed from
   `history` by the same function on every phone. A history row must look like a real match
   (`game`, `points`, `place` 1..4, `at`), and a second write to the same match is refused.
-- **Reading someone else's history.** History is readable by any signed-in player, because that is
-  the only way a friend's derived level and wins can be shown with no server to aggregate them.
-  What that exposes is the match list (game, points, place, player count, time, room code), and
-  nothing editable. History stays writable only by its owner, once per match.
+- **Reading someone else's history.** A history node is readable by its owner and by the people on
+  that user's friend list, and by nobody else. The row carries no room code: the code is kept in
+  `historyCodes/<uid>/<key>`, readable only by its owner, where the rules use it to check the room
+  before accepting the row. The row's key is a SHA-256 of the uid and the code, so replaying the
+  same finished room lands on the same path. That is deduplication, not secrecy: a four letter
+  code is a small space and the hash could be brute-forced.
+- **The public summary.** `summary/<uid>` holds xp, matches, wins and points, is readable by any
+  signed-in player and written only by its owner, and the rules check its shape only. It is
+  written by the player's own phone, so it can be inflated. Closing that needs a server.
 - **Writing the room's meta.** Only the host.
 - **The die.** The roll lives in the room, at `rooms/<code>/die`, not in the rolling player's
   own node: `{v, seat, n}` where `n` is the move the roll belongs to. Only the player holding the
