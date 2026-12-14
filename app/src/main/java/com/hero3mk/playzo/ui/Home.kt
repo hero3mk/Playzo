@@ -77,8 +77,6 @@ fun HomeScreen(
     onOpenGame: (String) -> Unit,
     onResumeRoom: () -> Unit,
     friends: List<Friend> = emptyList(),
-    isClaimed: (Challenge) -> Boolean = { false },
-    onClaim: (Challenge) -> Unit = {},
     onJoinFriend: (Friend) -> Unit = {},
     onRanks: () -> Unit = {},
     savedRoom: String? = null,
@@ -205,7 +203,7 @@ fun HomeScreen(
         LiveNowCard(t, friends, onJoinFriend)
 
         Spacer(Modifier.height(14.dp))
-        ChallengesCard(t, history, isClaimed, onClaim)
+        ChallengesCard(t, history)
 
         Spacer(Modifier.height(14.dp))
         GlassCard(Modifier.fillMaxWidth(), onClick = onRanks) {

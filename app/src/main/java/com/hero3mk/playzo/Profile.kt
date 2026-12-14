@@ -21,7 +21,8 @@ data class Profile(
 data class GameStat(val matches: Int = 0, val wins: Int = 0, val points: Int = 0)
 
 data class MatchEntry(
-    val code: String,
+    /** The key this match is stored under, from historyKey(). Not the room code. */
+    val key: String,
     val game: String,
     val points: Int,
     val place: Int,

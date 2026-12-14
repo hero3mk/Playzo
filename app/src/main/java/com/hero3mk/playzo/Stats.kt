@@ -36,22 +36,43 @@ fun statsFrom(history: List<MatchEntry>): PlayerStats {
 }
 
 /**
+ * The key one match is stored under. It is derived from the room code and the player, so the same
+ * room always lands on the same key and a replay cannot add a second row, while the code itself
+ * never appears in the row a friend can read. A four letter code is a small space: this hides the
+ * code from a casual reader, not from someone determined to guess a million times.
+ */
+fun historyKey(uid: String, code: String): String {
+    val md = java.security.MessageDigest.getInstance("SHA-256")
+    val digest = md.digest(("$uid:$code").toByteArray())
+    val sb = StringBuilder()
+    for (i in 0 until 8) sb.append("%02x".format(digest[i]))
+    return sb.toString()
+}
+
+/**
+ * The list with one more match, unless this phone already recorded that room. Replaying the same
+ * finished room therefore adds no second row and no second XP credit.
+ */
+fun recordOnce(existing: List<MatchEntry>, entry: MatchEntry): List<MatchEntry> =
+    if (existing.any { it.key == entry.key }) existing else listOf(entry) + existing
+
+/**
  * One row of a history node, or null when the row is not a usable match. The rules only accept
  * rows of this shape; this is the second line of defence for a row written by an older build.
  */
 fun matchEntry(
-    code: String,
+    key: String,
     game: String?,
     points: Long?,
     place: Long?,
     players: Long?,
     at: Long?
 ): MatchEntry? {
-    if (code.isBlank() || game.isNullOrBlank()) return null
+    if (key.isBlank() || game.isNullOrBlank()) return null
     val p = place ?: return null
     if (p < 1L) return null
     return MatchEntry(
-        code = code,
+        key = key,
         game = game,
         points = (points ?: 0L).coerceAtLeast(0L).toInt(),
         place = p.toInt(),

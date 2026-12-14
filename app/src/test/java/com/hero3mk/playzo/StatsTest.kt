@@ -68,6 +68,27 @@ class StatsTest {
     }
 
     @Test
+    fun theKeyIsTheSameForOneRoomAndCarriesNoCode() {
+        val a = historyKey("uid-one", "ABCD")
+        assertEquals(a, historyKey("uid-one", "ABCD"))
+        assertTrue(a != historyKey("uid-one", "ABCE"))
+        assertTrue(a != historyKey("uid-two", "ABCD"))
+        assertTrue("the key must not contain the room code", !a.contains("ABCD"))
+        assertEquals(16, a.length)
+    }
+
+    @Test
+    fun replayingTheSameRoomAddsOneRowAndOneCredit() {
+        val first = m(historyKey("uid-one", "ABCD"), points = 30, place = 1)
+        val replay = m(historyKey("uid-one", "ABCD"), points = 30, place = 1)
+        val afterFirst = recordOnce(emptyList(), first)
+        val afterReplay = recordOnce(afterFirst, replay)
+        assertEquals(1, afterReplay.size)
+        assertEquals(xpForMatch(30, 1), statsFrom(afterReplay).xp)
+        assertEquals(1, statsFrom(afterReplay).wins)
+    }
+
+    @Test
     fun aBrokenHistoryRowIsNotAMatch() {
         assertNull(matchEntry("", "ludo", 10, 1, 4, 5))
         assertNull(matchEntry("AAAA", null, 10, 1, 4, 5))

@@ -71,8 +71,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _invites = MutableStateFlow<List<Invite>>(emptyList())
     val invites: StateFlow<List<Invite>> = _invites
 
-    private val _claimed = MutableStateFlow<Set<String>>(emptySet())
-    val claimed: StateFlow<Set<String>> = _claimed
 
     private val _friends = MutableStateFlow<List<Friend>>(emptyList())
     val friends: StateFlow<List<Friend>> = _friends
@@ -174,20 +172,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (code.isBlank()) return
         joinRoom(code)
     }
-
-    /** Claim a finished challenge: pays its XP once per period, and only when it is done. */
-    fun claim(c: Challenge): Boolean {
-        val now = System.currentTimeMillis()
-        val key = c.id + "@" + Challenges.periodKey(c.daily, now)
-        if (key in _claimed.value) return false
-        if (!Challenges.done(_history.value, c, now)) return false
-        local.addClaimed(key)
-        _claimed.value = local.claimed()
-        return true
-    }
-
-    fun claimedNow(c: Challenge): Boolean =
-        (c.id + "@" + Challenges.periodKey(c.daily, System.currentTimeMillis())) in _claimed.value
 
     fun acceptFriend(uid: String) {
         account.accept(uid) { err -> if (err != null) _server.value = err }
@@ -513,9 +497,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val place = if (ludo != null) LudoLogic.place(ludo, mySeat) else better + 1
         // One record, and it is the history: the profile is identity only, and every number the
         // app shows is worked out from this entry. Nothing about the result is written as a total.
-        val entry = MatchEntry(r.code, r.game, mine, place, r.players.size, System.currentTimeMillis())
+        val key = historyKey(me, r.code)
+        val entry = MatchEntry(key, r.game, mine, place, r.players.size, System.currentTimeMillis())
         local.addMatch(entry)
-        account.saveHistory(r.code, entry) { err -> if (err != null) Diag.log("history: $err") }
+        account.saveHistory(me, r.code, entry) { err -> if (err != null) Diag.log("history: $err") }
+        // The public summary is the only number other people see, and it is the same computed
+        // record this phone shows. It is written by the phone, so it can be inflated.
+        account.saveSummary(me, statsFrom(local.history())) { err ->
+            if (err != null) Diag.log("summary: $err")
+        }
         local.rememberPlayers(r.players, me)
         _history.value = local.history()
         _recent.value = local.recentPlayers()
@@ -722,7 +712,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             account.goOnline { err -> if (err != null) _server.value = err else ensurePid() }
             account.setFriendsSink { list -> _friends.value = list }
             account.onInvites = { list -> _invites.value = list }
-            _claimed.value = local.claimed()
             account.watchFriends { list -> _friends.value = list }
             account.watchRequests { list -> _requests.value = list }
             syncProfile()

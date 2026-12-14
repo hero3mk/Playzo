@@ -611,7 +611,7 @@ fun ProfileScreen(
                     Column(Modifier.weight(1f)) {
                         Text(gameName(h.game, lang), style = Type.body, color = Ink)
                         Text(
-                            "${h.code}  ·  ${String.format(t.placeTmpl, h.place)}  ·  ${ago(h.at)}",
+                            "${String.format(t.placeTmpl, h.place)}  ·  ${ago(h.at)}",
                             style = Type.caption,
                             color = Muted
                         )

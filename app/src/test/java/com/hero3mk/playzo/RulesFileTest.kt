@@ -50,9 +50,30 @@ class RulesFileTest {
     }
 
     @Test
-    fun historyIsReadableSoDerivedNumbersWorkBetweenPlayers() {
-        val uid = "\"\$uid\":"
-        val read = "\"history\":{$uid{\".read\":\"auth!=null\""
-        assertTrue("history must be readable by signed-in players", compact().contains(read))
+    fun historyIsReadableByItsOwnerAndTheirFriendsOnly() {
+        val t = compact()
+        assertTrue(
+            "history must be gated on the friend relation, not on being signed in",
+            t.contains("root.child('friends').child(\$uid).child(auth.uid).exists()")
+        )
+        assertTrue("the owner always reads their own history", t.contains("auth.uid===\$uid||root.child('friends')"))
+        assertTrue("a stranger must not read it", !t.contains("\"history\":{\"\$uid\":{\".read\":\"auth!=null\","))
+    }
+
+    @Test
+    fun aMatchMustProveTheRoomFinishedAndThatTheWriterPlayed() {
+        val t = compact()
+        assertTrue("the room must exist", t.contains("root.child('rooms').child(root.child('historyCodes')"))
+        assertTrue("the room must be finished", t.contains(".child('meta').child('phase').val()==='result'"))
+        assertTrue("the writer must have been seated", t.contains(".child('players').child(auth.uid).child('seat').isNumber()"))
+        assertTrue("the row must not carry a room code", t.contains("!newData.hasChild('code')"))
+        assertTrue("the code lives where only its owner can read it", t.contains("\"historyCodes\":{\"\$uid\":{\".read\":\"auth!=null&&auth.uid===\$uid\""))
+    }
+
+    @Test
+    fun thePublicSummaryIsShapedButNotProven() {
+        val t = compact()
+        assertTrue("the summary is readable by any signed-in player", t.contains("\"summary\":{\"\$uid\":{\".read\":\"auth!=null\""))
+        assertTrue("the summary must carry the four numbers", t.contains("hasChildren(['xp','matches','wins','points'])"))
     }
 }

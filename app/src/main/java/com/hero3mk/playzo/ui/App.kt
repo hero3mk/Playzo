@@ -92,7 +92,6 @@ fun PlayzoApp(vm: AppViewModel) {
     val server by vm.server.collectAsState()
     val invites by vm.invites.collectAsState()
     val savedRoom by vm.savedRoom.collectAsState()
-    val claimed by vm.claimed.collectAsState()
     val error by vm.error.collectAsState()
     val busy by vm.busy.collectAsState()
     val detail by vm.detail.collectAsState()
@@ -324,8 +323,6 @@ fun PlayzoApp(vm: AppViewModel) {
                         onOpenGame = vm::openGame,
                         onResumeRoom = vm::restoreRoomView,
                         friends = friends,
-                        isClaimed = { vm.claimedNow(it) },
-                        onClaim = { vm.claim(it) },
                         onJoinFriend = { vm.joinInvite(it.room) },
                         onRanks = { ranks = true },
                         savedRoom = savedRoom,

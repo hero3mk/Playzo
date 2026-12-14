@@ -215,22 +215,46 @@ class AccountStore(private val rooms: RoomStore) {
      * now, so this write is what every number in the app is worked out from. The rules refuse a
      * second write to the same match; that refusal means it is already recorded, not an error.
      */
-    fun saveHistory(code: String, entry: MatchEntry, onDone: (String?) -> Unit) {
-        val u = uid ?: return onDone("auth")
-        val data = mapOf(
-            "game" to entry.game,
-            "points" to entry.points,
-            "place" to entry.place,
-            "players" to entry.players,
-            "at" to entry.at
-        )
-        ref("history/$u/$code")?.setValue(data)?.addOnCompleteListener { t ->
-            if (t.isSuccessful) {
-                onDone(null)
-                return@addOnCompleteListener
+    fun saveHistory(uid: String, code: String, entry: MatchEntry, onDone: (String?) -> Unit) {
+        val u = uid
+        // The room code is written first, to a node only its owner can read: the rules use it to
+        // check that the room really finished and that this player was seated in it, and it is
+        // not part of the row a friend can read.
+        ref("historyCodes/$u/${entry.key}")?.setValue(code)?.addOnCompleteListener {
+            ref("history/$u/${entry.key}")?.setValue(
+                mapOf(
+                    "game" to entry.game,
+                    "points" to entry.points,
+                    "place" to entry.place,
+                    "players" to entry.players,
+                    "at" to entry.at
+                )
+            )?.addOnCompleteListener { t ->
+                if (t.isSuccessful) {
+                    onDone(null)
+                    return@addOnCompleteListener
+                }
+                val msg = describe("history", t.exception)
+                if (msg.contains("permission", true)) onDone(null) else onDone(msg)
             }
-            val msg = describe("history", t.exception)
-            if (msg.contains("permission", true)) onDone(null) else onDone(msg)
+        }
+    }
+
+    /**
+     * The public summary every player may read: the numbers a stranger is allowed to see. It is
+     * written by the player's own phone, so it can be inflated; the rules check its shape only.
+     * Closing that needs a server, which this project does not have.
+     */
+    fun saveSummary(uid: String, stats: PlayerStats, onDone: (String?) -> Unit) {
+        val data = mapOf(
+            "xp" to stats.xp,
+            "matches" to stats.matches,
+            "wins" to stats.wins,
+            "points" to stats.points,
+            "at" to ServerValue.TIMESTAMP
+        )
+        ref("summary/$uid")?.setValue(data)?.addOnCompleteListener { t ->
+            if (t.isSuccessful) onDone(null) else onDone(describe("summary", t.exception))
         }
     }
 
@@ -421,30 +445,17 @@ class AccountStore(private val rooms: RoomStore) {
         }
         profileListeners[other] = pl
         pr?.addValueEventListener(pl)
-        // A friend's numbers are worked out from their history, the same way their own phone
-        // works them out. Nothing about them is read from their profile any more.
-        val hr = ref("history/$other")
+        // A friend's numbers come from their public summary. Their history is theirs: it is only
+        // readable by them and by the people on their friend list, and nothing here needs it.
+        val hr = ref("summary/$other")
         val hl = object : ValueEventListener {
             override fun onDataChange(s: DataSnapshot) {
                 val f = friendMap[other] ?: return
-                val entries = s.children.mapNotNull { c ->
-                    val code = c.key ?: return@mapNotNull null
-                    matchEntry(
-                        code,
-                        str(c.child("game").value),
-                        num(c.child("points").value),
-                        num(c.child("place").value),
-                        num(c.child("players").value),
-                        num(c.child("at").value)
-                    )
-                }
-                val st = statsFrom(entries)
                 friendMap[other] = f.copy(
-                    xp = st.xp,
-                    wins = st.wins,
-                    matches = st.matches,
-                    points = st.points,
-                    perGame = st.perGame.mapValues { it.value.wins }
+                    xp = num(s.child("xp").value, 0L).toInt(),
+                    wins = num(s.child("wins").value, 0L).toInt(),
+                    matches = num(s.child("matches").value, 0L).toInt(),
+                    points = num(s.child("points").value, 0L).toInt()
                 )
                 pushFriend()
             }
@@ -484,7 +495,7 @@ class AccountStore(private val rooms: RoomStore) {
     }
 
     private fun detachFriend(other: String) {
-        historyListeners.remove(other)?.let { ref("history/$other")?.removeEventListener(it) }
+        historyListeners.remove(other)?.let { ref("summary/$other")?.removeEventListener(it) }
         profileListeners.remove(other)?.let { ref("profiles/$other")?.removeEventListener(it) }
         presenceListeners.remove(other)?.let { ref("presence/$other")?.removeEventListener(it) }
     }

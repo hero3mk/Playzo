@@ -50,9 +50,7 @@ private fun gameNameOf(id: String, ar: Boolean): String {
 @Composable
 fun ChallengesCard(
     t: Txt,
-    history: List<MatchEntry>,
-    isClaimed: (Challenge) -> Boolean,
-    onClaim: (Challenge) -> Unit
+    history: List<MatchEntry>
 ) {
     val ar = t.isAr
     val now = remember(history) { System.currentTimeMillis() }
@@ -75,7 +73,6 @@ fun ChallengesCard(
             Challenges.all.forEach { c ->
                 val value = Challenges.value(history, c, now)
                 val done = value >= c.goal
-                val claimed = isClaimed(c)
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically

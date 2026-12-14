@@ -50,7 +50,7 @@ class LocalStore(ctx: Context) {
             (0 until arr.length()).map { i ->
                 val o = arr.getJSONObject(i)
                 MatchEntry(
-                    o.optString("code", ""),
+                    o.optString("key", o.optString("code", "")),
                     o.optString("game", "ludo"),
                     o.optInt("points", 0),
                     o.optInt("place", 0),
@@ -64,9 +64,7 @@ class LocalStore(ctx: Context) {
     }
 
     fun addMatch(m: MatchEntry) {
-        val list = history().toMutableList()
-        if (list.any { it.code == m.code && it.at == m.at }) return
-        list.add(0, m)
+        val list = recordOnce(history(), m).toMutableList()
         // Nothing is trimmed: XP, wins and every other number are worked out from this list, so
         // dropping an old match would quietly lower the player's totals.
         val trimmed = list
@@ -74,7 +72,7 @@ class LocalStore(ctx: Context) {
         for (e in trimmed) {
             arr.put(
                 JSONObject()
-                    .put("code", e.code)
+                    .put("key", e.key)
                     .put("game", e.game)
                     .put("points", e.points)
                     .put("place", e.place)

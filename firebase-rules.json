@@ -121,11 +121,27 @@
     },
     "history": {
       "$uid": {
-        ".read": "auth != null",
-        "$code": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('friends').child($uid).child(auth.uid).exists())",
+        "$key": {
           ".write": "auth != null && auth.uid === $uid && !data.exists()",
-          ".validate": "newData.hasChildren(['game','points','place','at']) && newData.child('game').isString() && newData.child('game').val().length > 0 && newData.child('game').val().length <= 16 && newData.child('points').isNumber() && newData.child('points').val() >= 0 && newData.child('points').val() <= 100000 && newData.child('place').isNumber() && newData.child('place').val() >= 1 && newData.child('place').val() <= 4 && newData.child('at').isNumber() && newData.child('at').val() > 0"
+          ".validate": "newData.hasChildren(['game','points','place','at']) && !newData.hasChild('code') && newData.child('game').isString() && newData.child('game').val().length > 0 && newData.child('game').val().length <= 16 && newData.child('points').isNumber() && newData.child('points').val() >= 0 && newData.child('points').val() <= 100000 && newData.child('place').isNumber() && newData.child('place').val() >= 1 && newData.child('place').val() <= 4 && newData.child('at').isNumber() && newData.child('at').val() > 0 && root.child('historyCodes').child($uid).child($key).isString() && root.child('rooms').child(root.child('historyCodes').child($uid).child($key).val()).exists() && root.child('rooms').child(root.child('historyCodes').child($uid).child($key).val()).child('meta').child('phase').val() === 'result' && root.child('rooms').child(root.child('historyCodes').child($uid).child($key).val()).child('players').child(auth.uid).child('seat').isNumber()"
         }
+      }
+    },
+    "historyCodes": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$key": {
+          ".write": "auth != null && auth.uid === $uid && !data.exists()",
+          ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 8"
+        }
+      }
+    },
+    "summary": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['xp','matches','wins','points']) && newData.child('xp').isNumber() && newData.child('xp').val() >= 0 && newData.child('xp').val() <= 100000000 && newData.child('matches').isNumber() && newData.child('matches').val() >= 0 && newData.child('matches').val() <= 1000000 && newData.child('wins').isNumber() && newData.child('wins').val() >= 0 && newData.child('wins').val() <= 1000000 && newData.child('points').isNumber() && newData.child('points').val() >= 0 && newData.child('points').val() <= 100000000"
       }
     }
   }
