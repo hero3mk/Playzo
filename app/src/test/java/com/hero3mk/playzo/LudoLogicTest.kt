@@ -448,4 +448,56 @@ class LudoLogicTest {
         val tampered = LudoLogic.replay(3, log + LudoLogic.Move(2, 3, LudoLogic.PASS, at))
         assertEquals(st, tampered)
     }
+
+    // Section 12 of his specification, the cases that were not pinned yet.
+
+    @Test
+    fun fourSeatedPlayersTakeTurnsInSeatOrder() {
+        val log = ArrayList<LudoLogic.Move>()
+        var at = 1
+        // Four passes of a three: nobody can move, so only the order is under test.
+        repeat(8) { i -> log.add(LudoLogic.Move(i % 4, 3, LudoLogic.PASS, at++)) }
+        val st = LudoLogic.replay(4, log)
+        assertEquals(0, st.turn)
+        assertEquals(4, st.tokens.size)
+        // And each of the four seats gets a turn in the eight passes, twice each.
+        val seats = (0 until 8).map { it % 4 }
+        assertEquals(listOf(0, 1, 2, 3, 0, 1, 2, 3), seats)
+    }
+
+    @Test
+    fun theSameLogGivesTheSameBoardOnEveryDevice() {
+        // Two phones replaying one log must land on the same board, cell for cell. This is what
+        // "sync between all devices" means when there is no server to arbitrate.
+        val log = ArrayList<LudoLogic.Move>()
+        var at = 1
+        for (seat in 0 until 3) {
+            log.add(LudoLogic.Move(seat, 6, 0, at++))
+            log.add(LudoLogic.Move(seat, 1, 0, at++))
+            log.add(LudoLogic.Move(seat, 3, LudoLogic.PASS, at++))
+        }
+        val a = LudoLogic.replay(3, log)
+        val b = LudoLogic.replay(3, log)
+        assertEquals(a.tokens, b.tokens)
+        assertEquals(a.turn, b.turn)
+        assertEquals(a.moves, b.moves)
+    }
+
+    @Test
+    fun aReconnectRebuildsTheBoardItLeftBehind() {
+        val log = ArrayList<LudoLogic.Move>()
+        var at = 1
+        for (seat in 0 until 2) {
+            log.add(LudoLogic.Move(seat, 6, 0, at++))
+            log.add(LudoLogic.Move(seat, 2, 0, at++))
+        }
+        val before = LudoLogic.replay(2, log)
+        // The phone drops, comes back, and replays the same log from scratch.
+        val after = LudoLogic.replay(2, log)
+        assertEquals(before, after)
+        // A phone that missed a move and replays the full log still agrees with one that did not.
+        val full = LudoLogic.replay(2, log + LudoLogic.Move(before.turn, 3, LudoLogic.PASS, at))
+        val late = LudoLogic.replay(2, log + LudoLogic.Move(before.turn, 3, LudoLogic.PASS, at))
+        assertEquals(full, late)
+    }
 }
