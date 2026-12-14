@@ -9,9 +9,23 @@ import org.json.JSONObject
  * and the people they played with. SharedPreferences on purpose: it is free, instant and
  * works with no network. The server copy arrives with accounts.
  */
-class LocalStore(ctx: Context) {
+class LocalStore(ctx: Context, val uid: String = "") {
 
-    private val sp = ctx.getSharedPreferences("playzo_profile", Context.MODE_PRIVATE)
+    /**
+     * The cache is keyed by the account it belongs to. Before this, one phone held one cache, so
+     * after signing out the next person saw the last player's name, level and history.
+     */
+    private val sp = ctx.getSharedPreferences(localCacheKey(uid), Context.MODE_PRIVATE)
+
+    /**
+     * Copy a cache written before accounts had their own, once. Without this, an install from
+     * before this change would open on an empty profile because its data sits under the old key.
+     */
+    fun adoptLegacy(from: LocalStore) {
+        if (uid.isBlank() || profile().username.isNotBlank() || history().isNotEmpty()) return
+        saveProfile(from.profile())
+        from.history().reversed().forEach { addMatch(it) }
+    }
 
     fun profile(): Profile {
         val raw = sp.getString("profile", null) ?: return Profile()

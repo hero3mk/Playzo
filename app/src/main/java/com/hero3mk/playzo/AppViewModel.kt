@@ -19,7 +19,7 @@ enum class Tab { Home, Library, Friends, Profile }
 class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val store = RoomStore(app.applicationContext)
-    private val local = LocalStore(app.applicationContext)
+    private var local = LocalStore(app.applicationContext)
     private val account = AccountStore(store)
 
     val configured: Boolean = store.configured
@@ -709,7 +709,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _savedRoom.value = local.lastRoom()
         if (configured) try {
             // Check the ID only once the account exists: before that there is no uid to claim it.
-            account.goOnline { err -> if (err != null) _server.value = err else ensurePid() }
+            account.goOnline { err ->
+                if (err != null) _server.value = err else ensurePid()
+                // The cache follows the account: once the uid is known, this phone reads and writes
+                // only that account's profile and history.
+                adoptAccountCache()
+            }
             account.setFriendsSink { list -> _friends.value = list }
             account.onInvites = { list -> _invites.value = list }
             account.watchFriends { list -> _friends.value = list }
@@ -719,6 +724,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // Firebase is a network extra: if it misbehaves the app still opens.
             Diag.crash(t)
         }
+    }
+
+    /**
+     * Point the local cache at the account that is signed in now. A different uid gets its own
+     * cache, which is what keeps a signed-out phone from showing the previous player's numbers.
+     */
+    private fun adoptAccountCache() {
+        val uid = store.uid ?: return
+        if (local.uid == uid) return
+        val legacy = LocalStore(app.applicationContext)
+        local = LocalStore(app.applicationContext, uid)
+        local.adoptLegacy(legacy)
+        _profile.value = local.profile()
+        _name.value = _profile.value.username
+        _history.value = local.history()
+        _recent.value = local.recentPlayers()
     }
 
     override fun onCleared() {
