@@ -802,9 +802,19 @@ class LudoLogicTest {
         assertTrue("the face must be icon size, the old one was 84dp, was $face", face <= 34f)
         assertTrue("the touch box must stay a thumb target, was $touch", touch >= 48f)
         assertTrue("the touch box must be bigger than the face", touch > face)
+        // The throw is written for this size: a half turn or less, a slight tilt, and a crisp
+        // stop well under half a second. A long spin or a lift is what looked wrong before.
         assertTrue(
-            "the throw must scale down with the die, was ${LudoGame.LudoDie.lift.value}",
-            LudoGame.LudoDie.lift.value <= 4f
+            "the throw must be a half turn at most, was ${LudoGame.LudoDie.spin}",
+            LudoGame.LudoDie.spin <= 180f
+        )
+        assertTrue(
+            "the throw must be a small tilt, was ${LudoGame.LudoDie.tilt}",
+            LudoGame.LudoDie.tilt <= 10f
+        )
+        assertTrue(
+            "the throw must settle quickly, was ${LudoGame.LudoDie.throwMs}ms",
+            LudoGame.LudoDie.throwMs <= 320
         )
     }
 

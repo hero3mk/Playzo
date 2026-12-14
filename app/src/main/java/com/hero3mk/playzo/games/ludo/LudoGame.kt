@@ -764,7 +764,12 @@ object LudoGame : PlayzoGame {
         // a third of what it was. The box around it is a full thumb target.
         val face = 30.dp
         val touch = 48.dp
-        val lift = 3.5.dp
+        // The throw, written for this size rather than scaled down from the old one: a short
+        // half turn that stays exactly where the die lives, a small tilt for depth, and a quick
+        // crisp stop. No travel, no size change.
+        const val spin = 180f
+        const val tilt = 8f
+        const val throwMs = 240
     }
 
     /** A real die face: pips, a bevel, and a throw that lifts, turns and settles. */
@@ -776,31 +781,31 @@ object LudoGame : PlayzoGame {
         ar: Boolean,
         onRoll: () -> Unit
     ) {
-        // The throw is one animation, owned here so both boards behave the same: it lifts off
-        // the surface, turns fast and slows into the face it landed on. Driving the rotation
-        // from the wall clock made it stutter and stop dead, because it only changed when a
-        // new random face happened to recompose the die.
+        // The throw is one animation, owned here so both boards behave the same. At this size
+        // the old motion was the wrong shape: it lifted the die off the bar and spun it twice,
+        // which reads as a big object tumbling. This one tumbles in place, a half turn with a
+        // slight tilt, and settles in a quarter of a second. Driving the rotation from the wall
+        // clock made it stutter and stop dead, so it is still one animation, not a random face.
         val throwAt = remember { Animatable(0f) }
         LaunchedEffect(tumbling) {
             if (tumbling) {
                 throwAt.snapTo(0f)
-                throwAt.animateTo(1f, tween(durationMillis = 480, easing = LinearOutSlowInEasing))
+                throwAt.animateTo(
+                    1f,
+                    tween(durationMillis = LudoDie.throwMs, easing = FastOutSlowInEasing)
+                )
             } else {
                 throwAt.snapTo(0f)
             }
         }
         val p = throwAt.value
-        val lift = sin(p * PI.toFloat()).toFloat()
-        val scale = 1f + 0.10f * lift
+        val tilt = sin(p * PI.toFloat()).toFloat()
         Canvas(
             Modifier
                 .size(LudoDie.face)
                 .graphicsLayer {
-                    rotationZ = p * 720f
-                    rotationX = 18f * lift
-                    translationY = -LudoDie.lift.toPx() * lift
-                    scaleX = scale
-                    scaleY = scale
+                    rotationZ = p * LudoDie.spin
+                    rotationX = LudoDie.tilt * tilt
                 }
                 .clickable(enabled = enabled) {
                     if (enabled) onRoll()
@@ -885,15 +890,17 @@ object LudoGame : PlayzoGame {
             if (LudoLogic.over(state) && room.host == myUid) vm.setMeta("phase", "result")
         }
 
-        // The die tumbles for about half a second, then the value it landed on stays.
+        // The die tumbles for as long as its throw lasts, then the value it landed on stays.
+        // The faces change with the throw, so a small die settles crisply instead of flickering
+        // after it has already stopped.
         LaunchedEffect(tumbling) {
             if (!tumbling) return@LaunchedEffect
             val start = System.currentTimeMillis()
-            var gap = 52L
-            while (System.currentTimeMillis() - start < 460L) {
+            var gap = 40L
+            while (System.currentTimeMillis() - start < LudoDie.throwMs.toLong()) {
                 face = Random.nextInt(1, 7)
                 delay(gap)
-                gap = (gap * 1.22).toLong().coerceAtMost(130L)
+                gap = (gap * 1.25).toLong().coerceAtMost(90L)
             }
             tumbling = false
         }
