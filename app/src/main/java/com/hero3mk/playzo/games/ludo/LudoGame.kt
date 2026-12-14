@@ -857,13 +857,15 @@ object LudoGame : PlayzoGame {
             tumbling = false
         }
 
-        fun stamp(): Int {
+        fun stamp(): Long {
             // The move order is the log's own clock, not the phone's. If this phone's clock is
             // behind the host's, a move stamped from the wall clock alone would sort before the
             // move it answers, and the replay would drop it: the pawn would not move and the
             // player would call the board dead. So the stamp is always past the whole log.
-            val top = logs.flatten().maxOfOrNull { it.at } ?: 0
-            return maxOf(System.currentTimeMillis(), top.toLong() + 1L).toInt()
+            // It is a Long on purpose: epoch milliseconds do not fit in an Int, and truncating
+            // them wrapped the stamp to a negative number, which reorders every move after it.
+            val top = logs.flatten().maxOfOrNull { it.at } ?: 0L
+            return maxOf(System.currentTimeMillis(), top + 1L)
         }
 
         fun rollNow() {
@@ -1054,7 +1056,7 @@ object LudoGame : PlayzoGame {
             tumbling = false
         }
 
-        fun stamp(): Int = maxOf(System.currentTimeMillis(), (log.lastOrNull()?.at ?: 0).toLong() + 1L).toInt()
+        fun stamp(): Long = maxOf(System.currentTimeMillis(), (log.lastOrNull()?.at ?: 0L) + 1L)
 
         /** Apply a move for whoever is to play, used by the phone's own turns. */
         fun commit(token: Int) {

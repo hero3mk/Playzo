@@ -392,7 +392,7 @@ class LudoLogicTest {
     @Test
     fun theMatchStopsTheMomentTheFourthPawnIsHome() {
         val log = ArrayList<LudoLogic.Move>()
-        var at = 1
+        var at = 1L
         fun add(seat: Int, roll: Int, token: Int) {
             log.add(LudoLogic.Move(seat, roll, token, at++))
         }
@@ -439,7 +439,7 @@ class LudoLogicTest {
     @Test
     fun threeSeatedPlayersTakeTurnsInSeatOrderAndNeverTwice() {
         val log = ArrayList<LudoLogic.Move>()
-        var at = 1
+        var at = 1L
         // Everyone passes a three, so nothing moves and the order is the only thing under test.
         repeat(9) { i -> log.add(LudoLogic.Move(i % 3, 3, LudoLogic.PASS, at++)) }
         val st = LudoLogic.replay(3, log)
@@ -454,7 +454,7 @@ class LudoLogicTest {
     @Test
     fun fourSeatedPlayersTakeTurnsInSeatOrder() {
         val log = ArrayList<LudoLogic.Move>()
-        var at = 1
+        var at = 1L
         // Four passes of a three: nobody can move, so only the order is under test.
         repeat(8) { i -> log.add(LudoLogic.Move(i % 4, 3, LudoLogic.PASS, at++)) }
         val st = LudoLogic.replay(4, log)
@@ -470,7 +470,7 @@ class LudoLogicTest {
         // Two phones replaying one log must land on the same board, cell for cell. This is what
         // "sync between all devices" means when there is no server to arbitrate.
         val log = ArrayList<LudoLogic.Move>()
-        var at = 1
+        var at = 1L
         for (seat in 0 until 3) {
             log.add(LudoLogic.Move(seat, 6, 0, at++))
             log.add(LudoLogic.Move(seat, 1, 0, at++))
@@ -486,7 +486,7 @@ class LudoLogicTest {
     @Test
     fun aReconnectRebuildsTheBoardItLeftBehind() {
         val log = ArrayList<LudoLogic.Move>()
-        var at = 1
+        var at = 1L
         for (seat in 0 until 2) {
             log.add(LudoLogic.Move(seat, 6, 0, at++))
             log.add(LudoLogic.Move(seat, 2, 0, at++))
@@ -499,5 +499,86 @@ class LudoLogicTest {
         val full = LudoLogic.replay(2, log + LudoLogic.Move(before.turn, 3, LudoLogic.PASS, at))
         val late = LudoLogic.replay(2, log + LudoLogic.Move(before.turn, 3, LudoLogic.PASS, at))
         assertEquals(full, late)
+    }
+
+    // The defects he found in his own review of the repo, each with the test that proves it.
+
+    @Test
+    fun aPassIsRefusedWhenALegalMoveExists() {
+        // Seat 0 rolls a six, so it can bring a pawn out. Passing instead would skip its own
+        // turn, so the entry is dropped and the board does not change.
+        val log = listOf(LudoLogic.Move(0, 6, LudoLogic.PASS, 1L))
+        val st = LudoLogic.replay(2, log)
+        assertEquals(LudoLogic.BASE, st.tokens[0][0])
+        assertEquals(0, st.turn)
+        assertEquals(0, st.moves)
+        // With nothing to move, the same pass is honest and the turn moves on.
+        val stuck = LudoLogic.replay(2, listOf(LudoLogic.Move(0, 3, LudoLogic.PASS, 1L)))
+        assertEquals(1, stuck.turn)
+    }
+
+    @Test
+    fun aBlockIsTwoPawnsOfOneColourAndNotOneOfEach() {
+        // Seat 2 walks from position 5 to 7, so it passes over position 6.
+        val seat = 2
+        val from = 5
+        val to = 7
+        val over = LudoLogic.absolute(seat, 6)!!
+        val mine = listOf(from, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE)
+        val seat0At = (0..51).first { LudoLogic.absolute(0, it) == over }
+        val seat1At = Math.floorMod(over - LudoLogic.STARTS[1], 52)
+        // One pawn of seat 0 and one of seat 1 on the cell: two colours, one each.
+        val spread = mapOf(
+            0 to listOf(seat0At, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE),
+            1 to listOf(seat1At, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE),
+            seat to mine
+        )
+        assertFalse("one pawn each is not a block", LudoLogic.blocked(seat, from, to, spread))
+        // Two pawns of one colour on that cell is a block.
+        val stacked = mapOf(
+            0 to listOf(seat0At, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE),
+            1 to listOf(seat1At, seat1At, LudoLogic.BASE, LudoLogic.BASE),
+            seat to mine
+        )
+        assertTrue("two of one colour is a block", LudoLogic.blocked(seat, from, to, stacked))
+    }
+
+    @Test
+    fun onePawnOfEachColourOnACellIsTakenByBoth() {
+        val p = (1..51).first { LudoLogic.absolute(0, it) !in LudoLogic.SAFE }
+        val cell = LudoLogic.absolute(0, p)!!
+        val all = mapOf(
+            0 to listOf(p, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE),
+            1 to listOf(Math.floorMod(cell - LudoLogic.STARTS[1], 52), LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE),
+            2 to listOf(Math.floorMod(cell - LudoLogic.STARTS[2], 52), LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE)
+        )
+        val hits = LudoLogic.captured(0, p, all)
+        assertEquals(2, hits.size)
+        assertTrue(hits.contains(1 to 0))
+        assertTrue(hits.contains(2 to 0))
+    }
+
+    @Test
+    fun aStampSurvivesTheRoundTripAtFullSize() {
+        // Epoch milliseconds do not fit in an Int. The stamp is a Long and the log carries it.
+        val big = 1_767_000_000_123L
+        val log = listOf(LudoLogic.Move(0, 6, 0, big))
+        val back = LudoLogic.decode(LudoLogic.encode(log), 0)
+        assertEquals(log, back)
+        assertEquals(big, back[0].at)
+        // Two moves a millisecond apart keep their order after the round trip.
+        val first = LudoLogic.decode(LudoLogic.encode(listOf(LudoLogic.Move(0, 6, 0, big))), 0)
+        val second = LudoLogic.decode(LudoLogic.encode(listOf(LudoLogic.Move(0, 1, 0, big + 1))), 0)
+        val merged = LudoLogic.merge(listOf(first, second))
+        assertEquals(listOf(big, big + 1), merged.map { it.at })
+    }
+
+    @Test
+    fun twoMovesThatShareAStampAreBothKept() {
+        // Two phones can write in the same millisecond. The old merge dropped one of them,
+        // which lost a real move; only the same seat at the same stamp is a duplicate.
+        val a = LudoLogic.Move(0, 6, 0, 500L)
+        val b = LudoLogic.Move(1, 3, LudoLogic.PASS, 500L)
+        assertEquals(2, LudoLogic.merge(listOf(listOf(a), listOf(b))).size)
     }
 }

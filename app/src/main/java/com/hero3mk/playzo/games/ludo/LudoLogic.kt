@@ -101,13 +101,19 @@ object LudoLogic {
      * How many tokens of other colours stand on the same track cell, which is what makes a
      * block: two or more of one colour stop everyone else passing or landing.
      */
+    /**
+     * The biggest number of pawns any single other colour has on [cell]. A block is two pawns
+     * of the same colour, so one pawn of one colour plus one pawn of another is not a block:
+     * counting them together used to wall off a cell that nobody was actually blocking.
+     */
     private fun opponentsOn(cell: Int, seat: Int, all: Map<Int, List<Int>>): Int {
-        var n = 0
+        var most = 0
         for ((other, tokens) in all) {
             if (other == seat) continue
-            tokens.forEach { p -> if (absolute(other, p) == cell) n++ }
+            val n = tokens.count { p -> absolute(other, p) == cell }
+            if (n > most) most = n
         }
-        return n
+        return most
     }
 
     /** True when a block of two or more opponents sits anywhere from the step after [from] to [to]. */
@@ -154,11 +160,13 @@ object LudoLogic {
         val hits = ArrayList<Pair<Int, Int>>()
         for ((other, tokens) in all) {
             if (other == colour) continue
-            tokens.forEachIndexed { i, p ->
-                if (absolute(other, p) == abs) hits.add(other to i)
-            }
+            val here = tokens.indices.filter { i -> absolute(other, tokens[i]) == abs }
+            // Two of one colour on a cell is a block and cannot be landed on. One pawn of each
+            // of two colours is not a block: both of them go home.
+            if (here.size >= 2) return emptyList()
+            here.forEach { i -> hits.add(other to i) }
         }
-        return if (hits.size > 1) emptyList() else hits
+        return hits
     }
 
     fun hasWon(tokens: List<Int>): Boolean = tokens.all { it == HOME }
@@ -222,7 +230,7 @@ object LudoLogic {
      * One turn: which seat rolled, what it rolled, which token moved, and when.
      * A [token] of [PASS] means the seat rolled and had nothing legal to move.
      */
-    data class Move(val seat: Int, val roll: Int, val token: Int, val at: Int)
+    data class Move(val seat: Int, val roll: Int, val token: Int, val at: Long)
 
     data class State(
         val tokens: List<List<Int>>,
@@ -241,7 +249,11 @@ object LudoLogic {
 
     /** Each seat keeps its own log; the play order is carried on every move. */
     fun merge(perSeat: List<List<Move>>): List<Move> =
-        perSeat.flatten().sortedBy { it.at }.distinctBy { it.at }
+        // Two seats can write the same millisecond. Dropping one of them lost a real move, so
+        // only an exact duplicate of the same seat at the same stamp is removed.
+        perSeat.flatten()
+            .sortedWith(compareBy({ it.at }, { it.seat }))
+            .distinctBy { it.seat to it.at }
 
     /**
      * Rebuild the board by replaying the log. A move that breaks the rules is skipped, so a
@@ -266,6 +278,9 @@ object LudoLogic {
             val mine = tokens[turn]
 
             if (mv.token == PASS) {
+                // A pass is only honest when nothing could move. A seat that passes with a
+                // legal move in hand is trying to skip its own turn, so the entry is dropped.
+                if (legalFor(turn, mv.roll, board()).isNotEmpty()) return@forEach
                 // Nothing could move. A six still counts toward the three-six forfeit.
                 sixes = if (mv.roll == 6) sixes + 1 else 0
                 lastRoll = mv.roll
@@ -309,7 +324,7 @@ object LudoLogic {
     fun decode(raw: String?, seat: Int): List<Move> =
         (raw ?: "").split(",").mapNotNull { part ->
             val bits = part.trim().split(":")
-            val at = bits.getOrNull(0)?.toIntOrNull()
+            val at = bits.getOrNull(0)?.toLongOrNull()
             val roll = bits.getOrNull(1)?.toIntOrNull()
             val token = bits.getOrNull(2)?.toIntOrNull()
             if (at == null || roll == null || token == null) null else Move(seat, roll, token, at)
