@@ -259,6 +259,27 @@ object LudoLogic {
     /** True when every seat has a place, which is when the match is over. */
     fun over(state: State): Boolean = state.places.size >= state.tokens.size
 
+    /**
+     * The forced move plays itself. When exactly one pawn can legally move there is nothing to
+     * choose, so the board moves it with no tap; when there is a real choice it stays silent and
+     * waits for the player. It hands a move out once per roll, so a recomposition or a slow write
+     * cannot play the same roll twice.
+     */
+    class AutoPlay {
+        private var played = ""
+
+        /** The single pawn to move for [roll], or null when there is a choice or nothing moves. */
+        fun due(state: State, roll: Int, all: Map<Int, List<Int>>): Int? {
+            if (roll !in 1..6) return null
+            val legal = legalFor(state.turn, roll, all)
+            if (legal.size != 1) return null
+            val key = state.turn.toString() + ":" + roll + ":" + state.moves
+            if (key == played) return null
+            played = key
+            return legal[0]
+        }
+    }
+
     fun fresh(players: Int): State =
         State(List(players.coerceAtLeast(1)) { List(TOKENS) { BASE } }, 0, -1, 0, 0)
 

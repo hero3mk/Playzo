@@ -721,4 +721,74 @@ class LudoLogicTest {
         assertFalse(LudoLogic.over(moved))
     }
 
+
+    // ---- the forced move plays itself ----
+
+    /** Appends the turns that walk one pawn [steps] cells along, [others] passing in between. */
+    private fun walkPawn(
+        log: MutableList<LudoLogic.Move>,
+        seat: Int,
+        pawn: Int,
+        steps: Int,
+        others: List<Int>
+    ) {
+        var at = (log.lastOrNull()?.at ?: 0L) + 1
+        log.add(LudoLogic.Move(seat, 6, pawn, at++))
+        repeat(steps) {
+            log.add(LudoLogic.Move(seat, 1, pawn, at++))
+            others.forEach { log.add(LudoLogic.Move(it, 3, LudoLogic.PASS, at++)) }
+        }
+    }
+
+    @Test
+    fun aForcedMovePlaysItselfIntoTheHomeColumn() {
+        val log = ArrayList<LudoLogic.Move>()
+        // Three pawns home, the fourth on the last ring cell: a 1 is the only legal move.
+        for (pawn in 1 until LudoLogic.TOKENS) walkPawn(log, 0, pawn, 56, listOf(1))
+        walkPawn(log, 0, 0, 55, listOf(1))
+        val st = LudoLogic.replay(2, log)
+        assertEquals(0, st.turn)
+        assertEquals(55, st.tokens[0][0])
+        val all = mapOf(0 to st.tokens[0], 1 to st.tokens[1])
+        assertEquals("one pawn, one move", listOf(0), LudoLogic.legalFor(0, 1, all))
+
+        val auto = LudoLogic.AutoPlay()
+        assertEquals("the forced move is handed over with no tap", 0, auto.due(st, 1, all))
+        // It walks into the column and the turn moves on to the other seat.
+        val after = LudoLogic.replay(2, log + LudoLogic.Move(0, 1, 0, log.last().at + 1))
+        assertEquals(LudoLogic.HOME, after.tokens[0][0])
+        assertNotEquals("the turn must move on after the forced move", 0, after.turn)
+    }
+
+    @Test
+    fun aRealChoiceWaitsForTheTap() {
+        val tokens = listOf(
+            List(LudoLogic.TOKENS) { LudoLogic.BASE },
+            List(LudoLogic.TOKENS) { LudoLogic.BASE }
+        )
+        val st = LudoLogic.State(tokens, 0, -1, 0, 0)
+        val all = mapOf(0 to tokens[0], 1 to tokens[1])
+        assertEquals("four pawns come out on a six", 4, LudoLogic.legalFor(0, 6, all).size)
+        assertNull("a choice must never be made for him", LudoLogic.AutoPlay().due(st, 6, all))
+        // Nothing can move either: no forced move, the seat passes the way it always did.
+        assertNull(LudoLogic.AutoPlay().due(st, 3, all))
+    }
+
+    @Test
+    fun theForcedMoveDoesNotFireTwiceForTheSameRoll() {
+        val tokens = listOf(
+            listOf(55, LudoLogic.HOME, LudoLogic.HOME, LudoLogic.HOME),
+            List(LudoLogic.TOKENS) { LudoLogic.BASE }
+        )
+        val st = LudoLogic.State(tokens, 0, -1, 0, 7)
+        val all = mapOf(0 to tokens[0], 1 to tokens[1])
+        val auto = LudoLogic.AutoPlay()
+        assertEquals(0, auto.due(st, 1, all))
+        assertNull("the same roll must not play a second time", auto.due(st, 1, all))
+        assertNull(auto.due(st, 1, all))
+        // The board moves on: a new roll is a new forced move.
+        val next = LudoLogic.State(tokens, 0, -1, 0, 8)
+        assertEquals(0, auto.due(next, 1, all))
+    }
+
 }

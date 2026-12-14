@@ -173,7 +173,7 @@ object LudoGame : PlayzoGame {
         height: Float,
         colour: Color,
         scale: Float = 1f,
-        glow: Boolean = false
+        movable: Boolean = false
     ) {
         val h = height * scale
         val w = h * 0.82f
@@ -189,7 +189,12 @@ object LudoGame : PlayzoGame {
         val footY = cy + h * 0.40f
         val edge = (h * 0.06f).coerceAtLeast(1.4f)
 
-        if (glow) drawCircle(Color.White.a(0.30f), baseHalf * 1.45f, Offset(cx, cy + h * 0.04f))
+        // A quiet dot on the skirt marks a pawn that can move. Not a ring and not a halo, so the
+        // board stays the loudest thing on screen and the dot only says "this one is playable".
+        if (movable) {
+            drawCircle(Color(0xFF0B0912).a(0.40f), h * 0.085f, Offset(cx, cy + h * 0.335f))
+            drawCircle(Color.White.a(0.92f), h * 0.055f, Offset(cx, cy + h * 0.335f))
+        }
         drawOval(
             color = Color(0x66000000),
             topLeft = Offset(cx - baseHalf * 1.32f, footY - h * 0.02f),
@@ -916,6 +921,16 @@ object LudoGame : PlayzoGame {
             Sound.tap()
         }
 
+        // A forced move plays itself: one legal pawn, no tap. With a real choice the board waits
+        // for his finger exactly as before, and AutoPlay makes sure a roll is never played twice.
+        val auto = remember { LudoLogic.AutoPlay() }
+        LaunchedEffect(myTurn, myRoll, tumbling, submitting, legal.size, state.moves) {
+            if (!myTurn || tumbling || submitting || legal.size != 1) return@LaunchedEffect
+            val only = auto.due(state, myRoll, all) ?: return@LaunchedEffect
+            delay(320)
+            play(only)
+        }
+
         // Nothing can move: say why, then pass the turn so the game never stalls.
         LaunchedEffect(myTurn, myRoll, tumbling, legal.size) {
             if (!myTurn || tumbling || myRoll !in 1..6 || legal.isNotEmpty()) return@LaunchedEffect
@@ -1101,6 +1116,15 @@ object LudoGame : PlayzoGame {
         fun play(token: Int) {
             if (state.turn != 0 || roll !in 1..6 || tumbling) return
             commit(token)
+        }
+
+        // A forced move plays itself here too, so practice behaves like a room.
+        val auto = remember { LudoLogic.AutoPlay() }
+        LaunchedEffect(state.turn, roll, tumbling, legal.size, state.moves) {
+            if (state.turn != 0 || tumbling || LudoLogic.over(state) || legal.size != 1) return@LaunchedEffect
+            val only = auto.due(state, roll, all) ?: return@LaunchedEffect
+            delay(320)
+            play(only)
         }
 
         // Pass automatically when the roll cannot move anything, exactly like online.
