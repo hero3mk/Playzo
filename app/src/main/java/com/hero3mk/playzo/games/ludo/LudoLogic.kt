@@ -246,8 +246,18 @@ object LudoLogic {
         /** Consecutive sixes for the seat that is playing, for the three-six forfeit. */
         val sixes: Int = 0,
         /** Seats that lose their next turn because a token of theirs was captured. */
-        val skip: Set<Int> = emptySet()
+        val skip: Set<Int> = emptySet(),
+        /**
+         * Seats in the order they finished. The match does not end when the first player
+         * brings all four home: that player takes a place and the rest play on, and the last
+         * seat left takes the last place without having to finish. A finished match lists
+         * every seat, so the recorded result has real places with no ties.
+         */
+        val places: List<Int> = emptyList()
     )
+
+    /** True when every seat has a place, which is when the match is over. */
+    fun over(state: State): Boolean = state.places.size >= state.tokens.size
 
     fun fresh(players: Int): State =
         State(List(players.coerceAtLeast(1)) { List(TOKENS) { BASE } }, 0, -1, 0, 0)
@@ -273,11 +283,12 @@ object LudoLogic {
         var count = 0
         var sixes = 0
         val skip = LinkedHashSet<Int>()
+        val places = ArrayList<Int>()
 
         fun board(): Map<Int, List<Int>> = tokens.withIndex().associate { it.index to it.value }
 
         log.forEach { mv ->
-            if (winner >= 0) return@forEach
+            if (places.size >= players) return@forEach
             if (mv.seat != turn) return@forEach
             if (mv.roll !in 1..6) return@forEach
             val mine = tokens[turn]
@@ -312,7 +323,20 @@ object LudoLogic {
             count++
             sixes = if (mv.roll == 6) sixes + 1 else 0
             when {
-                hasWon(moved) -> winner = turn
+                hasWon(moved) -> {
+                    places.add(turn)
+                    winner = places.first()
+                    // One seat left unfinished is decided: it takes the last place without
+                    // playing on. That is what ends a two player match at the first finish.
+                    if (players - places.size == 1) {
+                        (0 until players).firstOrNull { it !in places }?.let { places.add(it) }
+                    }
+                    turn = if (places.size < players) {
+                        advance(turn, tokens.withIndex().associate { it.index to it.value }, skip)
+                    } else {
+                        places.last()
+                    }
+                }
                 sixes >= 3 -> {
                     sixes = 0
                     turn = advance(turn, tokens.withIndex().associate { it.index to it.value }, skip)
@@ -321,7 +345,7 @@ object LudoLogic {
                 else -> turn = advance(turn, tokens.withIndex().associate { it.index to it.value }, skip)
             }
         }
-        return State(tokens, turn, winner, lastRoll, count, sixes, skip.toSet())
+        return State(tokens, turn, winner, lastRoll, count, sixes, skip.toSet(), places.toList())
     }
 
     fun encode(log: List<Move>): String = log.joinToString(",") { "${it.at}:${it.roll}:${it.token}" }
@@ -338,7 +362,16 @@ object LudoLogic {
     /** Finishing place of [seat] on this board: 1 for the best seat, by pawns home then progress. */
     fun place(state: State, seat: Int): Int {
         if (seat !in state.tokens.indices) return 0
-        return ranking(state.tokens).indexOf(seat) + 1
+        val at = state.places.indexOf(seat)
+        if (at >= 0) return at + 1
+        // Still playing: behind everyone already placed, best board first among the rest.
+        val left = state.tokens.indices.filter { it !in state.places }
+            .sortedWith(
+                compareByDescending<Int> { homeCount(state.tokens[it]) }
+                    .thenByDescending { s -> state.tokens[s].sumOf { p -> if (p == BASE) 0 else p } }
+            )
+        val i = left.indexOf(seat)
+        return if (i < 0) state.places.size + 1 else state.places.size + 1 + i
     }
 
     /**

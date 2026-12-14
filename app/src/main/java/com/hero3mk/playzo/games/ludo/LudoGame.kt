@@ -445,7 +445,7 @@ object LudoGame : PlayzoGame {
                 // Whose turn it is reads from the whole yard, not from a label: the yard of the
                 // seat to move is lifted toward white and ringed in white, and the other three
                 // sink toward the board. No blur and no extra layer, two flat tones.
-                val active = state.winner < 0 && state.turn == c
+                val active = !LudoLogic.over(state) && state.turn == c
                 // A colour that is not in the match keeps its corner but reads as empty, so a
                 // two player game does not look like four yards of which two are still in play.
                 val seated = c < state.tokens.size
@@ -683,7 +683,7 @@ object LudoGame : PlayzoGame {
                 val left = block.minOf { it.first }.toFloat()
                 val top = block.minOf { it.second }.toFloat()
                 val look = looks[p.uid]
-                val turn = state.winner < 0 && state.turn == seat
+                val turn = !LudoLogic.over(state) && state.turn == seat
                 val colour = COLOURS[seat.coerceIn(0, 3)]
                 Column(
                     Modifier
@@ -839,7 +839,7 @@ object LudoGame : PlayzoGame {
         val mySeat = players.indexOfFirst { it.uid == myUid }
         val logs = players.map { LudoLogic.decode(room.log(it.uid, "ludo"), players.indexOf(it)) }
         val state = LudoLogic.replay(n, LudoLogic.merge(logs))
-        val myTurn = state.winner < 0 && state.turn == mySeat
+        val myTurn = !LudoLogic.over(state) && state.turn == mySeat
         val all = (0 until n).associateWith { state.tokens[it] }
         // The die comes from the room's own node, never from the rolling player's seat.
         val shownRoll = LudoLogic.dieValue(state, room.dieSeat, room.dieV, room.dieN)
@@ -863,8 +863,8 @@ object LudoGame : PlayzoGame {
 
         // The host closes the match the moment a seat wins, so the result reaches the room's
         // result phase and is written into match history and statistics like every other game.
-        LaunchedEffect(state.winner) {
-            if (state.winner >= 0 && room.host == myUid) vm.setMeta("phase", "result")
+        LaunchedEffect(state.places.size) {
+            if (LudoLogic.over(state) && room.host == myUid) vm.setMeta("phase", "result")
         }
 
         // The die tumbles for about half a second, then the value it landed on stays.
@@ -932,7 +932,7 @@ object LudoGame : PlayzoGame {
         GameShell(
             title = if (ar) "لودو" else "Ludo",
             subtitle = when {
-                state.winner >= 0 -> if (ar) "خلصت" else "Match over"
+                LudoLogic.over(state) -> if (ar) "خلصت" else "Match over"
                 myTurn -> if (myRoll in 1..6) {
                     if (legal.isEmpty()) {
                         if (ar) "مفيش قطعة تتحرك بالرقم ده، الدور بيعدي" else "Nothing can move on that, passing your turn"
@@ -947,8 +947,8 @@ object LudoGame : PlayzoGame {
             PlayerBar(players, myUid, players.getOrNull(state.turn)?.uid)
             Spacer(Modifier.height(12.dp))
 
-            if (state.winner >= 0) {
-                val order = LudoLogic.ranking(state.tokens)
+            if (LudoLogic.over(state)) {
+                val order = if (state.places.isNotEmpty()) state.places else LudoLogic.ranking(state.tokens)
                 GameResult(
                     title = players.getOrNull(state.winner)?.name ?: (if (ar) "خلصت" else "Finished"),
                     detail = order.mapIndexed { i, seat ->
@@ -1109,7 +1109,7 @@ object LudoGame : PlayzoGame {
         // beat, then moves with one simple plan: bring a pawn out of the yard, otherwise push
         // the pawn that is furthest along.
         LaunchedEffect(state.turn, roll, tumbling, state.moves) {
-            if (state.turn == 0 || tumbling || state.winner >= 0) return@LaunchedEffect
+            if (state.turn == 0 || tumbling || LudoLogic.over(state)) return@LaunchedEffect
             if (roll == 0) {
                 delay(700)
                 pending = Random.nextInt(1, 7)
@@ -1118,7 +1118,7 @@ object LudoGame : PlayzoGame {
             }
         }
         LaunchedEffect(state.turn, roll, tumbling, legal.size, state.moves) {
-            if (state.turn == 0 || tumbling || state.winner >= 0) return@LaunchedEffect
+            if (state.turn == 0 || tumbling || LudoLogic.over(state)) return@LaunchedEffect
             if (roll !in 1..6 || legal.isEmpty()) return@LaunchedEffect
             delay(650)
             val pick = legal.maxByOrNull { t ->
@@ -1137,7 +1137,7 @@ object LudoGame : PlayzoGame {
         GameShell(
             title = if (ar) "لودو" else "Ludo",
             subtitle = when {
-                state.winner >= 0 -> if (ar) "خلصت" else "Match over"
+                LudoLogic.over(state) -> if (ar) "خلصت" else "Match over"
                 roll in 1..6 -> if (legal.isEmpty()) {
                     if (ar) "مفيش قطعة تتحرك، الدور بيعدي" else "Nothing can move, passing"
                 } else if (ar) "اختار قطعة" else "Pick a pawn"
@@ -1147,8 +1147,8 @@ object LudoGame : PlayzoGame {
             accent = COLOURS[state.turn.coerceIn(0, 3)],
             rules = if (ar) info.rulesAr else info.rulesEn
         ) {
-            if (state.winner >= 0) {
-                val order = LudoLogic.ranking(state.tokens)
+            if (LudoLogic.over(state)) {
+                val order = if (state.places.isNotEmpty()) state.places else LudoLogic.ranking(state.tokens)
                 GameResult(
                     title = if (ar) "اللاعب ${state.winner + 1} كسب" else "Player ${state.winner + 1} wins",
                     detail = order.mapIndexed { i, seat ->

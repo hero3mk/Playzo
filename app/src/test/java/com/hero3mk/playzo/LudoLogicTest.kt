@@ -634,4 +634,90 @@ class LudoLogicTest {
         val b = LudoLogic.Move(1, 3, LudoLogic.PASS, 500L)
         assertEquals(2, LudoLogic.merge(listOf(listOf(a), listOf(b))).size)
     }
+
+    // ---- places: a match is a race for places, not a single winner ----
+
+    /** Appends the turns that walk every pawn of [seat] home, with [others] passing between. */
+    private fun walkHome(log: MutableList<LudoLogic.Move>, seat: Int, others: List<Int>) {
+        var at = (log.lastOrNull()?.at ?: 0L) + 1
+        for (pawn in 0 until LudoLogic.TOKENS) {
+            log.add(LudoLogic.Move(seat, 6, pawn, at++))
+            repeat(56) {
+                log.add(LudoLogic.Move(seat, 1, pawn, at++))
+                others.forEach { log.add(LudoLogic.Move(it, 3, LudoLogic.PASS, at++)) }
+            }
+        }
+    }
+
+    private fun placesOf(state: LudoLogic.State): List<Int> =
+        state.tokens.indices.map { LudoLogic.place(state, it) }
+
+    @Test
+    fun twoPlayersGetFirstAndLastPlaceWithNoTie() {
+        val log = ArrayList<LudoLogic.Move>()
+        walkHome(log, 0, listOf(1))
+        val st = LudoLogic.replay(2, log)
+        assertTrue("the match must be over once both places are handed out", LudoLogic.over(st))
+        assertEquals(listOf(0, 1), st.places)
+        assertEquals(listOf(1, 2), placesOf(st))
+    }
+
+    @Test
+    fun threePlayersPlayOnAfterTheFirstFinisher() {
+        val log = ArrayList<LudoLogic.Move>()
+        walkHome(log, 0, listOf(1, 2))
+        val afterFirst = LudoLogic.replay(3, log)
+        assertFalse("one finisher must not end a three player match", LudoLogic.over(afterFirst))
+        assertEquals(listOf(0), afterFirst.places)
+        assertEquals(1, LudoLogic.place(afterFirst, 0))
+        // the finished seat is skipped: it is seat 1's turn, not seat 0's again
+        assertEquals(1, afterFirst.turn)
+        // the other two still rank behind it, with no tie with first place
+        assertTrue(LudoLogic.place(afterFirst, 1) in 2..3)
+        assertTrue(LudoLogic.place(afterFirst, 2) in 2..3)
+        assertNotEquals(LudoLogic.place(afterFirst, 1), LudoLogic.place(afterFirst, 2))
+
+        walkHome(log, 1, listOf(2))
+        val st = LudoLogic.replay(3, log)
+        assertTrue("two finishers decide a three player match", LudoLogic.over(st))
+        assertEquals(listOf(0, 1, 2), st.places)
+        assertEquals(listOf(1, 2, 3), placesOf(st))
+        // the seat that never finished keeps its pawns in base, and still takes last place
+        assertEquals(List(LudoLogic.TOKENS) { LudoLogic.BASE }, st.tokens[2])
+    }
+
+    @Test
+    fun fourPlayersGetAllFourPlaces() {
+        val log = ArrayList<LudoLogic.Move>()
+        walkHome(log, 0, listOf(1, 2, 3))
+        walkHome(log, 1, listOf(2, 3))
+        val twoDone = LudoLogic.replay(4, log)
+        assertFalse("two of four finishers must not end the match", LudoLogic.over(twoDone))
+        assertEquals(listOf(0, 1), twoDone.places)
+
+        walkHome(log, 2, listOf(3))
+        val st = LudoLogic.replay(4, log)
+        assertTrue("three finishers decide a four player match", LudoLogic.over(st))
+        assertEquals(listOf(0, 1, 2, 3), st.places)
+        assertEquals(listOf(1, 2, 3, 4), placesOf(st))
+        assertEquals(4, LudoLogic.place(st, 3))
+    }
+
+    @Test
+    fun theMatchDoesNotStopAtTheFirstFinisher() {
+        val log = ArrayList<LudoLogic.Move>()
+        walkHome(log, 0, listOf(1, 2, 3))
+        val stopped = LudoLogic.replay(4, log)
+        // a later move from another seat still reaches the board
+        var at = (log.lastOrNull()?.at ?: 0L) + 1
+        log.add(LudoLogic.Move(1, 6, 0, at++))
+        val moved = LudoLogic.replay(4, log)
+        assertNotEquals(
+            "a move after the first finisher must still count",
+            stopped.tokens[1][0], moved.tokens[1][0]
+        )
+        assertEquals(listOf(0), moved.places)
+        assertFalse(LudoLogic.over(moved))
+    }
+
 }
