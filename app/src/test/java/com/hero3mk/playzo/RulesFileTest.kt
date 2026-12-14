@@ -15,6 +15,7 @@ class RulesFileTest {
 
     /** The rules file lives at the repository root, and a unit test may run from the module. */
     private fun rulesFile(): File {
+        System.getProperty("playzo.rules")?.let { if (File(it).isFile) return File(it) }
         var dir: File? = File("").absoluteFile
         repeat(5) {
             val d = dir ?: return@repeat

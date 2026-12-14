@@ -89,6 +89,12 @@ android {
     }
 }
 
+// The database rules are the only authority this app has, so a unit test pins them. Hand the
+// test task the file's real path instead of depending on the directory it happens to run in.
+tasks.withType<Test>().configureEach {
+    systemProperty("playzo.rules", rootProject.file("firebase-rules.json").absolutePath)
+}
+
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-compose:1.9.0")
