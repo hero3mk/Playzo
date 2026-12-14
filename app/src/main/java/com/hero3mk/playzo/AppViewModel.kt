@@ -63,6 +63,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _account = MutableStateFlow(AccountState.Guest)
     val accountState: StateFlow<AccountState> = _account
 
+    /** The Google address on this account, empty for a guest. */
+    val accountEmail: String
+        get() = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.email ?: "" }
+            .getOrDefault("")
+
+    /** Show why a Google attempt ended the way it did, in the app's own language. */
+    fun noteAuthOutcome(outcome: AuthOutcome) {
+        _server.value = authMessage(outcome, _lang.value == "ar")
+    }
+
     private val _profile = MutableStateFlow(Profile())
     val profile: StateFlow<Profile> = _profile
 

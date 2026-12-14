@@ -65,6 +65,9 @@ import com.hero3mk.playzo.levelFor
 import com.hero3mk.playzo.levelProgress
 import com.hero3mk.playzo.xpForLevel
 import com.hero3mk.playzo.AccountRow
+import com.hero3mk.playzo.AuthOutcome
+import com.hero3mk.playzo.googleIdTokenFrom
+import com.hero3mk.playzo.googleSignInClient
 import com.hero3mk.playzo.AccountState
 import com.hero3mk.playzo.PlayerStats
 import com.hero3mk.playzo.accountRow
@@ -97,6 +100,9 @@ fun ProfileScreen(
     profile: Profile,
     stats: PlayerStats,
     account: AccountState = AccountState.Guest,
+    accountEmail: String = "",
+    onLinkGoogle: (String) -> Unit = {},
+    onAuthProblem: (AuthOutcome) -> Unit = {},
     pid: String,
     history: List<MatchEntry>,
     onUsername: (String) -> String?,
@@ -227,14 +233,28 @@ fun ProfileScreen(
 
         Spacer(Modifier.height(12.dp))
         val row = accountRow(account, googleSignInReady())
+        val google = remember { googleSignInClient(ctx) }
+        val linkSheet = rememberLauncherForActivityResult(
+            ActivityResultContracts.StartActivityForResult()
+        ) { res ->
+            val (token, problem) = googleIdTokenFrom(res.data)
+            if (token != null) onLinkGoogle(token) else if (problem != null) onAuthProblem(problem)
+        }
         GlassCard(Modifier.fillMaxWidth(), tint = Cyan.a(0.08f)) {
             Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    accountRowText(row, "", lang == "ar"),
+                    accountRowText(row, accountEmail, lang == "ar"),
                     style = Type.caption,
                     color = if (row == AccountRow.Linked) Mint else Muted,
                     modifier = Modifier.weight(1f)
                 )
+                if (row == AccountRow.GuestReady && google != null) {
+                    Spacer(Modifier.width(10.dp))
+                    Button(
+                        onClick = { linkSheet.launch(google.signInIntent) },
+                        colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Bg)
+                    ) { Text(if (lang == "ar") "اربط بجوجل" else "Link Google", fontWeight = FontWeight.Bold) }
+                }
             }
         }
 
