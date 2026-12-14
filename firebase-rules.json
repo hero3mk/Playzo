@@ -25,6 +25,10 @@
             }
           }
         },
+        "die": {
+          ".write": "auth != null && ((newData.exists() && newData.child('seat').isNumber() && root.child('rooms').child($code).child('seats').child('' + newData.child('seat').val()).val() === auth.uid && root.child('rooms').child($code).child('meta').child('phase').val() === 'play') || (!newData.exists() && data.exists() && data.child('seat').isNumber() && root.child('rooms').child($code).child('seats').child('' + data.child('seat').val()).val() === auth.uid))",
+          ".validate": "!newData.exists() || (newData.hasChildren(['v','seat','n']) && newData.child('v').isNumber() && newData.child('v').val() >= 1 && newData.child('v').val() <= 6 && newData.child('seat').isNumber() && newData.child('n').isNumber())"
+        },
         "seats": {
           "$seat": {
             ".write": "auth != null && (!data.exists() || data.val() === auth.uid)",

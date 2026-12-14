@@ -213,10 +213,24 @@ class LudoLogicTest {
         val b = LudoLogic.replay(2, log)
         assertEquals(a, b)
         assertEquals(3, a.moves)
-        assertEquals(6, LudoLogic.rollValue(a, LudoLogic.encodeRoll(6, 3)))
-        assertEquals(0, LudoLogic.rollValue(a, LudoLogic.encodeRoll(6, 2)))
-        assertNull(LudoLogic.parseRoll("7:3"))
-        assertNull(LudoLogic.parseRoll(""))
+        // The die is the room's, live only for the seat to play and only for its own move.
+        assertEquals(6, LudoLogic.dieValue(a, 1, 6, 3))
+        assertEquals(0, LudoLogic.dieValue(a, 0, 6, 3))
+        assertEquals(0, LudoLogic.dieValue(a, 1, 6, 2))
+        assertEquals(0, LudoLogic.dieValue(a, 1, 7, 3))
+        assertEquals(0, LudoLogic.dieValue(a, 1, 0, 3))
+    }
+
+    // The die lives in the room, and a seat gets exactly one roll per move: a second tap while
+    // the first write is in flight must not replace the number the board will use.
+    @Test
+    fun oneRollPerMovePerSeat() {
+        assertTrue(LudoLogic.dieFree(-1, -1, 0, 0, 0))
+        assertFalse(LudoLogic.dieFree(0, 0, 5, 0, 0))
+        // The next move of the same seat is a fresh roll.
+        assertTrue(LudoLogic.dieFree(0, 0, 5, 0, 1))
+        // Another seat may roll over a die it does not own.
+        assertTrue(LudoLogic.dieFree(0, 0, 5, 1, 0))
     }
 
     @Test

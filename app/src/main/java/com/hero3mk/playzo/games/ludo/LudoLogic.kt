@@ -331,21 +331,19 @@ object LudoLogic {
         }
 
     /**
-     * A roll is only live for the turn it was made on, so a stale value left behind by a
-     * dropped phone can never move a pawn on somebody else's turn.
+     * The die the room is holding, live only for the seat that is to play and only for the move
+     * index it was rolled on. The value comes from the room's own node rather than from the
+     * rolling player's seat, so a roll cannot be rewritten under the board, and a stale value
+     * left behind by a dropped phone can never move a pawn on somebody else's turn.
      */
-    fun parseRoll(raw: String?): Pair<Int, Int>? {
-        val bits = (raw ?: "").split(":")
-        val v = bits.getOrNull(0)?.toIntOrNull() ?: return null
-        val at = bits.getOrNull(1)?.toIntOrNull() ?: return null
-        return if (v in 1..6) v to at else null
-    }
+    fun dieValue(state: State, seat: Int, value: Int, at: Int): Int =
+        if (seat == state.turn && at == state.moves && value in 1..6) value else 0
 
-    /** The live roll value for the seat that is playing, 0 when there is none. */
-    fun rollValue(state: State, raw: String?): Int {
-        val r = parseRoll(raw) ?: return 0
-        return if (r.second == state.moves) r.first else 0
-    }
-
-    fun encodeRoll(value: Int, at: Int): String = "$value:$at"
+    /**
+     * True when a roll may be written. A seat gets one roll per move: a second tap while the
+     * first write is still in flight finds its own seat and move already in the room, and the
+     * write is refused instead of replacing the number the board is about to use.
+     */
+    fun dieFree(curSeat: Int, curMove: Int, curValue: Int, seat: Int, at: Int): Boolean =
+        !(curSeat == seat && curMove == at && curValue in 1..6)
 }

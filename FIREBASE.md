@@ -33,7 +33,7 @@ What the rules allow, in short:
 
 | Path | What |
 | --- | --- |
-| `rooms/<code>` | live room: meta, players, answers, marks |
+| `rooms/<code>` | live room: meta, players, seats, answers, marks, logs, die |
 | `profiles/<uid>` | name, player id, avatar, level data, stats |
 | `usernames/<lowercase name>` | uid that owns the name |
 | `pids/<PZ-XXXX>` | uid that owns the player id |
@@ -61,10 +61,19 @@ there is no paid backend. What they refuse, today:
   back in the lobby, which is when a rematch clears them.
 - **Writing another player's node.** `players/<uid>` is writable only by `auth.uid == uid`.
 - **Writing the room's meta.** Only the host.
+- **The die.** The roll lives in the room, at `rooms/<code>/die`, not in the rolling player's
+  own node: `{v, seat, n}` where `n` is the move the roll belongs to. Only the player holding the
+  seat the node names may write or clear it, the face must be 1..6, and it can only be written
+  while the room is in play. The app writes it through a transaction, so a seat gets one roll per
+  move and a second tap cannot replace the number the board is about to use. The board reads the
+  room's die and ignores it unless it names the seat to play and the move being played.
 
 What the rules cannot do, and this is stated rather than hidden: they cannot re-run the Ludo
 rules, so they cannot prove a move was legal, that it was the right seat's turn, or that a die
-roll is honest. A player can write a well-formed but illegal entry into their own log. What the
+roll is honest: the room can hold one roll per move and refuse everyone else's writes, but the
+number itself is chosen by the phone that rolls, so a player who lies about the face cannot be
+caught by the rules. What the rules do stop is a roll being rewritten after the fact, by another
+player, or reused on a later turn. A player can write a well-formed but illegal entry into their own log. What the
 app does about that is on the client: every phone replays the log through the same engine, which
 drops any entry that is out of turn, a pass when a move exists, an illegal move, a roll outside
 1..6, and anything after a win. The entry is still visible to everyone in the log, so cheating is

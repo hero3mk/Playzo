@@ -11,6 +11,7 @@ import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.DatabaseReference
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ValueEventListener
+import com.hero3mk.playzo.games.ludo.LudoLogic
 
 /**
  * Rooms live in Firebase Realtime Database on the free Spark plan.
@@ -393,6 +394,10 @@ class RoomStore(private val ctx: Context) {
         val countdown = num(meta, "countdown")
         val pass = txt(meta, "pass")
         val endsAt = num(meta, "endsAt")
+        val dieNode = s.child("die")
+        val dieV = num(dieNode, "v").toInt()
+        val dieSeat = num(dieNode, "seat", -1L).toInt()
+        val dieN = num(dieNode, "n", -1L).toInt()
 
         val logs = HashMap<String, Map<String, String>>()
         s.child("logs").children.forEach { l ->
@@ -486,7 +491,8 @@ class RoomStore(private val ctx: Context) {
 
         return Room(
             code, host, game, phase, round, rounds, letter, endsAt, players, answers, marks,
-            draw, chat, countdown, kicked, kickedNames, pass, extraMeta, logs
+            draw, chat, countdown, kicked, kickedNames, pass, extraMeta, logs,
+            dieV, dieSeat, dieN
         )
     }
 
@@ -545,6 +551,43 @@ class RoomStore(private val ctx: Context) {
         val ref = root ?: return
         val u = uid ?: return
         ref.child("rooms").child(code).child("logs").child(u).child(key).setValue(value)
+    }
+
+    /**
+     * Roll the die into the room's own node. It is a transaction, so the roll already made this
+     * turn cannot be replaced by a second tap: the node names the seat and the move index, and a
+     * second write for the same move is aborted. The rules only accept a write whose seat is
+     * held by the writer.
+     */
+    fun rollDie(code: String, seat: Int, value: Int, at: Int, done: (String?) -> Unit = {}) {
+        val ref = root ?: return done("no database")
+        ref.child("rooms").child(code).child("die").runTransaction(object : Transaction.Handler {
+            override fun doTransaction(m: MutableData): Transaction.Result {
+                val cur = m.value as? Map<*, *>
+                val curSeat = asNum(cur?.get("seat"), -1L).toInt()
+                val curN = asNum(cur?.get("n"), -1L).toInt()
+                val curV = asNum(cur?.get("v")).toInt()
+                if (!LudoLogic.dieFree(curSeat, curN, curV, seat, at)) {
+                    // This seat has already rolled for this move. Keep the first roll.
+                    return Transaction.abort()
+                }
+                m.value = mapOf(
+                    "v" to value, "seat" to seat, "n" to at,
+                    "at" to System.currentTimeMillis()
+                )
+                return Transaction.success(m)
+            }
+
+            override fun onComplete(e: DatabaseError?, c: DataSnapshot?, s: Boolean) {
+                done(e?.message)
+            }
+        })
+    }
+
+    /** Clear the die once the move it belongs to has been written. Only its own seat may. */
+    fun clearDie(code: String) {
+        val ref = root ?: return
+        ref.child("rooms").child(code).child("die").removeValue()
     }
 
     /** A password is stored hashed; the room rules already limit meta writes to the host. */

@@ -841,7 +841,8 @@ object LudoGame : PlayzoGame {
         val state = LudoLogic.replay(n, LudoLogic.merge(logs))
         val myTurn = state.winner < 0 && state.turn == mySeat
         val all = (0 until n).associateWith { state.tokens[it] }
-        val shownRoll = LudoLogic.rollValue(state, players.getOrNull(state.turn)?.get("roll"))
+        // The die comes from the room's own node, never from the rolling player's seat.
+        val shownRoll = LudoLogic.dieValue(state, room.dieSeat, room.dieV, room.dieN)
         val myRoll = if (myTurn) shownRoll else 0
         val legal = if (myTurn && myRoll in 1..6) LudoLogic.legalFor(mySeat, myRoll, all) else emptyList()
         var tumbling by remember { mutableStateOf(false) }
@@ -889,7 +890,11 @@ object LudoGame : PlayzoGame {
             val v = Random.nextInt(1, 7)
             tumbling = true
             Sound.dice()
-            vm.setMyField("roll", LudoLogic.encodeRoll(v, state.moves))
+            // The room holds the roll, not my own seat, and the write is a transaction so a
+            // second tap in the same turn cannot replace the number the board will use.
+            vm.rollDie(mySeat, v, state.moves) { err ->
+                if (err != null) tapLine = "die refused: $err"
+            }
         }
 
         fun play(token: Int) {
@@ -901,7 +906,7 @@ object LudoGame : PlayzoGame {
             val mine = logs.getOrNull(mySeat) ?: emptyList()
             val mv = LudoLogic.Move(mySeat, myRoll, token, stamp())
             vm.setMyLog("ludo", LudoLogic.encode(mine + mv))
-            vm.setMyField("roll", "")
+            vm.clearDie()
             tapLine = "played pawn $token with $myRoll · at ${mv.at} · was ${mine.size} moves"
             Sound.tap()
         }
@@ -911,11 +916,11 @@ object LudoGame : PlayzoGame {
             if (!myTurn || tumbling || myRoll !in 1..6 || legal.isNotEmpty()) return@LaunchedEffect
             delay(1600)
             val mine = logs.getOrNull(mySeat) ?: emptyList()
-            vm.setMyField(
+            vm.setMyLog(
                 "ludo",
                 LudoLogic.encode(mine + LudoLogic.Move(mySeat, myRoll, LudoLogic.PASS, stamp()))
             )
-            vm.setMyField("roll", "")
+            vm.clearDie()
         }
 
         GameShell(

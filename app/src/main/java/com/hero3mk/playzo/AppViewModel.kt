@@ -447,6 +447,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     // Each phone clears its own seat because the rules only let a player write
                     // their own: ready and the online flag are the only fields that survive.
                     // Only non-empty values are written, so this cannot loop on its own writes.
+                    // The room's die belongs to one seat, so the seat that rolled it clears it.
+                    if (r.dieV != 0 && r.dieSeat == mine.seat) store.clearDie(c)
                     val keep = setOf("ready", "online")
                     mine.extra.forEach { (k, v) ->
                         if (k !in keep && v.isNotEmpty()) store.setMyField(c, k, "")
@@ -620,6 +622,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setMyField(key: String, value: String?) {
         val c = code ?: return
         store.setMyField(c, key, value)
+    }
+
+    /** Roll the die into the room's own node, so the board reads the room and not my seat. */
+    fun rollDie(seat: Int, value: Int, at: Int, done: (String?) -> Unit = {}) {
+        val c = code ?: return
+        store.rollDie(c, seat, value, at, done)
+    }
+
+    /** Clear the room's die once the move it belongs to has been written. */
+    fun clearDie() {
+        val c = code ?: return
+        store.clearDie(c)
     }
 
     /** Write my own move log, which lives on its own node so it can be append-only. */

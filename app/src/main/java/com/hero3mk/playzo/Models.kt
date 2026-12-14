@@ -58,7 +58,15 @@ data class Room(
      * be append-only and undeletable mid-match, and a rule on a child path cannot take back a
      * write its parent allows.
      */
-    val logs: Map<String, Map<String, String>> = emptyMap()
+    val logs: Map<String, Map<String, String>> = emptyMap(),
+    /**
+     * The die the room is holding: the face, the seat that rolled it, and the move index it
+     * belongs to. Kept in the room rather than in a player's own node so the board reads one
+     * value that nobody can rewrite afterwards.
+     */
+    val dieV: Int = 0,
+    val dieSeat: Int = -1,
+    val dieN: Int = -1
 ) {
     fun player(uid: String?): Player? = players.firstOrNull { it.uid == uid }
 
