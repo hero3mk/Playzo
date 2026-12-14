@@ -753,6 +753,18 @@ object LudoGame : PlayzoGame {
         }
     }
 
+    /**
+     * The die is a die, not a panel. It reads as a small object under the board, and the room
+     * that frees goes back to the board. The face is half what it was; the touch box is smaller
+     * too but stays a comfortable thumb target, and the throw scales with the face so a small
+     * die does not tumble like a big one.
+     */
+    internal object LudoDie {
+        val face = 42.dp
+        val touch = 60.dp
+        val lift = 5.dp
+    }
+
     /** A real die face: pips, a bevel, and a throw that lifts, turns and settles. */
     @Composable
     private fun Die(
@@ -780,11 +792,11 @@ object LudoGame : PlayzoGame {
         val scale = 1f + 0.10f * lift
         Canvas(
             Modifier
-                .size(84.dp)
+                .size(LudoDie.face)
                 .graphicsLayer {
                     rotationZ = p * 720f
                     rotationX = 18f * lift
-                    translationY = -10.dp.toPx() * lift
+                    translationY = -LudoDie.lift.toPx() * lift
                     scaleX = scale
                     scaleY = scale
                 }
@@ -811,10 +823,10 @@ object LudoGame : PlayzoGame {
             drawRoundRect(
                 Color(0xFF2A2438),
                 cornerRadius = CornerRadius(r),
-                style = Stroke(width = 2.5f)
+                style = Stroke(width = w * 0.055f)
             )
             val pip = Color(0xFF16111F)
-            val pr = w * 0.078f
+            val pr = w * 0.085f
             val near = 0.29f
             val far = 0.71f
             val spots = when (face) {
@@ -1025,7 +1037,7 @@ object LudoGame : PlayzoGame {
                     Spacer(Modifier.height(6.dp))
                     Text(tapLine, color = Muted, fontSize = 10.sp, maxLines = 2)
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(8.dp))
                 // One die, alone, centred under the board: it is the only control, so nothing
                 // sits beside it. Its state is a line above it, not a button next to it.
                 Text(
@@ -1046,7 +1058,7 @@ object LudoGame : PlayzoGame {
                     // The touch area is wider than the die itself so a thumb can find it.
                     Box(
                         Modifier
-                            .size(110.dp)
+                            .size(LudoDie.touch)
                             .clickable(enabled = myTurn && myRoll == 0 && !tumbling) { rollNow() },
                         contentAlignment = Alignment.Center
                     ) {

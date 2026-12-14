@@ -1,5 +1,6 @@
 package com.hero3mk.playzo
 
+import com.hero3mk.playzo.games.ludo.LudoGame
 import com.hero3mk.playzo.games.ludo.LudoLogic
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -789,6 +790,22 @@ class LudoLogicTest {
         // The board moves on: a new roll is a new forced move.
         val next = LudoLogic.State(tokens, 0, -1, 0, 8)
         assertEquals(0, auto.due(next, 1, all))
+    }
+
+
+    // The die was a panel of its own. It is a die now: half the face, still a thumb target,
+    // and the throw scales with it so a small die does not tumble like a big one.
+    @Test
+    fun theDieIsSmallAndStillTappable() {
+        val face = LudoGame.LudoDie.face.value
+        val touch = LudoGame.LudoDie.touch.value
+        assertTrue("the face must be about half the old 84dp, was $face", face <= 48f)
+        assertTrue("the touch box must stay a thumb target, was $touch", touch >= 48f)
+        assertTrue("the touch box must be bigger than the face", touch > face)
+        assertTrue(
+            "the throw must scale down with the die, was ${LudoGame.LudoDie.lift.value}",
+            LudoGame.LudoDie.lift.value <= 6f
+        )
     }
 
 }
