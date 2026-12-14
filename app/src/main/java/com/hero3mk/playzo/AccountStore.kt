@@ -336,6 +336,11 @@ class AccountStore(private val rooms: RoomStore) {
         updates["blocked/$me/$otherUid"] = true
         updates["friends/$me/$otherUid"] = null
         updates["requests/$me/$otherUid"] = null
+        // A block also drops the request either side had in flight, so no half friendship is
+        // left behind. The other side's own outgoing entry is not touched: only they may write
+        // it, and a stale "request sent" line on their screen is better than a block that fails.
+        updates["outgoing/$me/$otherUid"] = null
+        updates["requests/$otherUid/$me"] = null
         db?.reference?.updateChildren(updates)?.addOnCompleteListener { t ->
             if (t.isSuccessful) onDone(null) else onDone(describe("block", t.exception))
         }
