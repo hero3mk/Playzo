@@ -76,6 +76,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.collectAsState
 import com.hero3mk.playzo.Player
 import com.hero3mk.playzo.Profile
+import com.hero3mk.playzo.ui.NameAvatar
 import com.hero3mk.playzo.ui.PlayerAvatar
 import com.hero3mk.playzo.ui.BannerArt
 import androidx.compose.foundation.Image
@@ -685,42 +686,40 @@ object LudoGame : PlayzoGame {
                 val look = looks[p.uid]
                 val turn = !LudoLogic.over(state) && state.turn == seat
                 val colour = COLOURS[seat.coerceIn(0, 3)]
+                // The header sits in the free row between the yard's two pairs of sockets
+                // (sockets are rows 1 and 4 of the six cell block), so a stacked picture and
+                // name never covers a pawn waiting in the yard.
                 Column(
                     Modifier
-                        .offset(x = cell * (left + 0.17f), y = cell * (top + 0.17f))
-                        .size(width = cell * 5.66f, height = cell * 0.98f)
+                        .offset(x = cell * (left + 0.17f), y = cell * (top + 2.06f))
+                        .size(width = cell * 5.66f, height = cell * 1.46f)
                         .clip(RoundedCornerShape(cell * 0.34f))
                         .background(if (turn) colour.a(0.30f) else Color(0xFF0B0912).a(0.55f))
                         .border(
                             width = if (turn) cell * 0.055f else cell * 0.022f,
                             color = if (turn) colour else colour.a(0.42f),
                             shape = RoundedCornerShape(cell * 0.34f)
-                        )
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Row(
-                        Modifier.fillMaxWidth().weight(1f).padding(horizontal = cell * 0.13f),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (look != null) {
-                            PlayerAvatar(look, cell * 0.62f)
-                        } else {
-                            Box(
-                                Modifier
-                                    .size(cell * 0.62f)
-                                    .clip(RoundedCornerShape(50))
-                                    .background(colour)
-                            )
-                        }
-                        Spacer(Modifier.width(cell * 0.11f))
-                        Text(
-                            p.name,
-                            color = if (turn) Ink else Muted,
-                            fontSize = (cell.value * 0.42f).sp,
-                            fontWeight = if (turn) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    Spacer(Modifier.height(cell * 0.07f))
+                    // The picture inside its own frame, straight from the profile record:
+                    // PlayerAvatar draws the frame art and the photo when there is one, and
+                    // NameAvatar gives the first letter when the seat has no picture at all.
+                    if (look != null) {
+                        PlayerAvatar(look, cell * 0.72f)
+                    } else {
+                        NameAvatar(p.name, cell * 0.72f)
                     }
+                    Text(
+                        p.name,
+                        color = if (turn) Ink else Muted,
+                        fontSize = (cell.value * 0.40f).sp,
+                        fontWeight = if (turn) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
                     // A thin band of the player's own banner along the bottom edge.
                     if (look != null && look.bannerPhoto.isNotBlank()) {
                         val bmp = remember(look.bannerPhoto) { com.hero3mk.playzo.Photo.bitmap(look.bannerPhoto) }
