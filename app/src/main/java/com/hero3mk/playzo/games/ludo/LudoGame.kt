@@ -861,6 +861,12 @@ object LudoGame : PlayzoGame {
             submitting = false
         }
 
+        // The host closes the match the moment a seat wins, so the result reaches the room's
+        // result phase and is written into match history and statistics like every other game.
+        LaunchedEffect(state.winner) {
+            if (state.winner >= 0 && room.host == myUid) vm.setMeta("phase", "result")
+        }
+
         // The die tumbles for about half a second, then the value it landed on stays.
         LaunchedEffect(tumbling) {
             if (!tumbling) return@LaunchedEffect

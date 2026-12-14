@@ -233,6 +233,24 @@ class LudoLogicTest {
         assertTrue(LudoLogic.dieFree(0, 0, 5, 1, 0))
     }
 
+    // A finished match has to record a real result: one winner, and places behind it, not a win
+    // for everyone the way an empty scoreboard made it.
+    @Test
+    fun aFinishedMatchHasOneWinnerAndRealPlaces() {
+        val log = listOf(
+            LudoLogic.Move(0, 6, 0, 1),
+            LudoLogic.Move(0, 6, 1, 2),
+            LudoLogic.Move(0, 6, 2, 3),
+            LudoLogic.Move(0, 6, 3, 4)
+        )
+        val state = LudoLogic.replay(2, log)
+        // Seat 0 brought every pawn out and seat 1 never moved, so seat 0 leads.
+        assertEquals(1, LudoLogic.place(state, 0))
+        assertEquals(2, LudoLogic.place(state, 1))
+        assertTrue(LudoLogic.points(state, 0) > LudoLogic.points(state, 1))
+        assertEquals(0, LudoLogic.points(state, 1))
+    }
+
     @Test
     fun theLogSurvivesEncodeAndDecode() {
         val log = listOf(

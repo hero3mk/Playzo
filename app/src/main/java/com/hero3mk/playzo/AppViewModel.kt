@@ -9,6 +9,7 @@ import android.os.Looper
 import androidx.lifecycle.AndroidViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import com.hero3mk.playzo.games.ludo.LudoLogic
 
 /** Legacy screen values kept for the room overlay. Tabs are the real navigation now. */
 enum class Screen { Home, Library, Lobby, Game }
@@ -489,14 +490,29 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** One write per finished match, and only for the player themselves. */
+    /**
+     * The Ludo board the room's logs build, or null when this room is another game. Ludo has no
+     * marks to score from: its result is the board itself, replayed the same way every phone
+     * replays it.
+     */
+    private fun ludoState(r: Room): LudoLogic.State? {
+        if (r.game != "ludo") return null
+        val seats = r.ordered().take(4)
+        if (seats.isEmpty()) return null
+        val logs = seats.mapIndexed { i, p -> LudoLogic.decode(r.log(p.uid, "ludo"), i) }
+        return LudoLogic.replay(seats.size, LudoLogic.merge(logs))
+    }
+
     private fun recordResult(r: Room) {
         try {
         val me = store.uid ?: return
         if (!r.players.any { it.uid == me }) return
         if (!recorded.add(r.code)) return
-        val mine = r.totalFor(me)
+        val ludo = ludoState(r)
+        val mySeat = r.ordered().indexOfFirst { it.uid == me }
+        val mine = if (ludo != null) LudoLogic.points(ludo, mySeat) else r.totalFor(me)
         val better = r.players.count { it.uid != me && r.totalFor(it.uid) > mine }
-        val place = better + 1
+        val place = if (ludo != null) LudoLogic.place(ludo, mySeat) else better + 1
         val p = _profile.value
         val won = if (place == 1) 1 else 0
         val per = p.perGame.toMutableMap()

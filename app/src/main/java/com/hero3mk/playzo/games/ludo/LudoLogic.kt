@@ -330,6 +330,22 @@ object LudoLogic {
             if (at == null || roll == null || token == null) null else Move(seat, roll, token, at)
         }
 
+    /** Finishing place of [seat] on this board: 1 for the best seat, by pawns home then progress. */
+    fun place(state: State, seat: Int): Int {
+        if (seat !in state.tokens.indices) return 0
+        return ranking(state.tokens).indexOf(seat) + 1
+    }
+
+    /**
+     * What a finished Ludo match is worth to [seat]: one point per pawn home, and one more for
+     * finishing first. The other games score from the room's marks, which Ludo never writes, so
+     * without this a Ludo result would record zero for everyone and a win for everyone.
+     */
+    fun points(state: State, seat: Int): Int {
+        val home = state.tokens.getOrNull(seat)?.let { homeCount(it) } ?: 0
+        return home + if (place(state, seat) == 1) 1 else 0
+    }
+
     /**
      * The die the room is holding, live only for the seat that is to play and only for the move
      * index it was rolled on. The value comes from the room's own node rather than from the
