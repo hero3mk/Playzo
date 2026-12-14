@@ -35,28 +35,28 @@ object Achievements {
         Achievement("two_thousand_xp", "٢٠٠٠ خبرة", "Two thousand XP", "اجمع ٢٠٠٠ نقطة خبرة", "Earn 2000 XP", 2000, Metric.Xp, "✚")
     )
 
-    fun value(p: Profile, a: Achievement): Int = when (a.metric) {
-        Metric.Matches -> p.matches
-        Metric.Wins -> p.wins
-        Metric.GamesPlayed -> p.perGame.count { it.value.matches > 0 }
-        Metric.Points -> p.points
-        Metric.Xp -> p.xp
-        Metric.Level -> levelFor(p.xp)
+    fun value(s: PlayerStats, a: Achievement): Int = when (a.metric) {
+        Metric.Matches -> s.matches
+        Metric.Wins -> s.wins
+        Metric.GamesPlayed -> s.perGame.count { it.value.matches > 0 }
+        Metric.Points -> s.points
+        Metric.Xp -> s.xp
+        Metric.Level -> levelFor(s.xp)
     }
 
-    fun done(p: Profile, a: Achievement): Boolean = value(p, a) >= a.goal
+    fun done(s: PlayerStats, a: Achievement): Boolean = value(s, a) >= a.goal
 
     /** 0..1, for the bar under a locked badge. */
-    fun progress(p: Profile, a: Achievement): Float =
-        (value(p, a).toFloat() / a.goal.toFloat()).coerceIn(0f, 1f)
+    fun progress(s: PlayerStats, a: Achievement): Float =
+        (value(s, a).toFloat() / a.goal.toFloat()).coerceIn(0f, 1f)
 
-    fun unlocked(p: Profile): List<Achievement> = all.filter { done(p, it) }
+    fun unlocked(s: PlayerStats): List<Achievement> = all.filter { done(s, it) }
 
-    fun locked(p: Profile): List<Achievement> = all.filter { !done(p, it) }
+    fun locked(s: PlayerStats): List<Achievement> = all.filter { !done(s, it) }
 
     /** The closest one to finishing, for the profile's next-goal line. */
-    fun next(p: Profile): Achievement? =
-        locked(p).maxByOrNull { progress(p, it) }
+    fun next(s: PlayerStats): Achievement? =
+        locked(s).maxByOrNull { progress(s, it) }
 
-    fun count(p: Profile): Int = unlocked(p).size
+    fun count(s: PlayerStats): Int = unlocked(s).size
 }

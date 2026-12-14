@@ -10,15 +10,13 @@ data class Profile(
     val color: Int = 0,
     val frame: Int = 0,
     val banner: Int = 0,
-    val xp: Int = 0,
-    val matches: Int = 0,
-    val wins: Int = 0,
-    val points: Int = 0,
-    val perGame: Map<String, GameStat> = emptyMap(),
     /** The player's own photo and banner as compressed base64 JPEG, empty when not set. */
     val photo: String = "",
     val bannerPhoto: String = ""
 )
+// The profile is identity only, on purpose. XP, wins, matches, points and the per-game record
+// used to live here, which made them numbers the player's own phone could write. They are now
+// derived from history by statsFrom(), and the database rules refuse them on the profile.
 
 data class GameStat(val matches: Int = 0, val wins: Int = 0, val points: Int = 0)
 
@@ -54,10 +52,10 @@ val AVATAR_FRAMES = 10
  * A few frames are earned rather than free: they need a badge behind them, so they mean
  * something when another player sees one.
  */
-fun frameLocked(frame: Int, p: Profile): Boolean = when (frame) {
-    7 -> !Achievements.done(p, Achievements.all.first { it.id == "level_five" })
-    8 -> !Achievements.done(p, Achievements.all.first { it.id == "ten_wins" })
-    9 -> !Achievements.done(p, Achievements.all.first { it.id == "fifty_matches" })
+fun frameLocked(frame: Int, stats: PlayerStats): Boolean = when (frame) {
+    7 -> !Achievements.done(stats, Achievements.all.first { it.id == "level_five" })
+    8 -> !Achievements.done(stats, Achievements.all.first { it.id == "ten_wins" })
+    9 -> !Achievements.done(stats, Achievements.all.first { it.id == "fifty_matches" })
     else -> false
 }
 

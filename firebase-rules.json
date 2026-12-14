@@ -60,7 +60,13 @@
     "profiles": {
       "$uid": {
         ".read": "auth != null",
-        ".write": "auth != null && auth.uid === $uid"
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "!newData.hasChild('xp') && !newData.hasChild('wins') && !newData.hasChild('matches') && !newData.hasChild('points') && !newData.hasChild('perGame')",
+        "xp": { ".validate": "!newData.exists()" },
+        "wins": { ".validate": "!newData.exists()" },
+        "matches": { ".validate": "!newData.exists()" },
+        "points": { ".validate": "!newData.exists()" },
+        "perGame": { ".validate": "!newData.exists()" }
       }
     },
     "usernames": {
@@ -115,9 +121,10 @@
     },
     "history": {
       "$uid": {
-        ".read": "auth != null && auth.uid === $uid",
+        ".read": "auth != null",
         "$code": {
-          ".write": "auth != null && auth.uid === $uid && !data.exists()"
+          ".write": "auth != null && auth.uid === $uid && !data.exists()",
+          ".validate": "newData.hasChildren(['game','points','place','at']) && newData.child('game').isString() && newData.child('game').val().length > 0 && newData.child('game').val().length <= 16 && newData.child('points').isNumber() && newData.child('points').val() >= 0 && newData.child('points').val() <= 100000 && newData.child('place').isNumber() && newData.child('place').val() >= 1 && newData.child('place').val() <= 4 && newData.child('at').isNumber() && newData.child('at').val() > 0"
         }
       }
     }

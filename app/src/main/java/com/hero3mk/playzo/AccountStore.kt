@@ -53,6 +53,25 @@ data class FriendRequest(
  * their presence, and the friend graph. Everything here is written by the player for
  * themselves; the database rules decide what is allowed, not the client.
  */
+/**
+ * Exactly what a profile node holds: identity, and nothing a player can earn. The rules refuse
+ * xp, wins, matches, points and perGame on this node, so this map must never carry them; the
+ * unit test ProfileWireTest pins that.
+ */
+fun profileFields(profile: Profile, pid: String): Map<String, Any> {
+    val map = HashMap<String, Any>()
+    map["username"] = profile.username.trim()
+    map["usernameLower"] = profile.username.trim().lowercase()
+    map["pid"] = pid
+    map["avatar"] = profile.avatar
+    map["color"] = profile.color
+    map["frame"] = profile.frame
+    map["banner"] = profile.banner
+    map["photo"] = profile.photo
+    map["bannerPhoto"] = profile.bannerPhoto
+    return map
+}
+
 class AccountStore(private val rooms: RoomStore) {
 
     /**
@@ -77,6 +96,7 @@ class AccountStore(private val rooms: RoomStore) {
     private val uid: String? get() = rooms.uid
 
     private val friendListeners = HashMap<String, ValueEventListener>()
+    private val historyListeners = HashMap<String, ValueEventListener>()
     private val profileListeners = HashMap<String, ValueEventListener>()
     private val presenceListeners = HashMap<String, ValueEventListener>()
     private var friendsListener: ValueEventListener? = null
@@ -175,25 +195,7 @@ class AccountStore(private val rooms: RoomStore) {
                         onDone(pidErr)
                         return@claim
                     }
-                    val map = HashMap<String, Any>()
-                    map["username"] = name
-                    map["usernameLower"] = name.lowercase()
-                    map["pid"] = pid
-                    map["avatar"] = profile.avatar
-                    map["color"] = profile.color
-                    map["frame"] = profile.frame
-                    map["xp"] = profile.xp
-                    map["banner"] = profile.banner
-                    map["matches"] = profile.matches
-                    map["wins"] = profile.wins
-                    map["points"] = profile.points
-                    val games = HashMap<String, Any>()
-                    for ((id, st) in profile.perGame) {
-                        games[id] = mapOf("matches" to st.matches, "wins" to st.wins, "points" to st.points)
-                    }
-                    map["perGame"] = games
-                    map["photo"] = profile.photo
-                    map["bannerPhoto"] = profile.bannerPhoto
+                    val map = HashMap<String, Any>(profileFields(profile, pid))
                     map["updatedAt"] = ServerValue.TIMESTAMP
                     ref("profiles/$u")?.setValue(map)?.addOnCompleteListener { t ->
                         if (t.isSuccessful) {
@@ -205,6 +207,30 @@ class AccountStore(private val rooms: RoomStore) {
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * Record one finished match for this player, once. History is the only place a result lives
+     * now, so this write is what every number in the app is worked out from. The rules refuse a
+     * second write to the same match; that refusal means it is already recorded, not an error.
+     */
+    fun saveHistory(code: String, entry: MatchEntry, onDone: (String?) -> Unit) {
+        val u = uid ?: return onDone("auth")
+        val data = mapOf(
+            "game" to entry.game,
+            "points" to entry.points,
+            "place" to entry.place,
+            "players" to entry.players,
+            "at" to entry.at
+        )
+        ref("history/$u/$code")?.setValue(data)?.addOnCompleteListener { t ->
+            if (t.isSuccessful) {
+                onDone(null)
+                return@addOnCompleteListener
+            }
+            val msg = describe("history", t.exception)
+            if (msg.contains("permission", true)) onDone(null) else onDone(msg)
         }
     }
 
@@ -378,23 +404,13 @@ class AccountStore(private val rooms: RoomStore) {
         val pl = object : ValueEventListener {
             override fun onDataChange(s: DataSnapshot) {
                 val f = friendMap[other] ?: return
-                val games = HashMap<String, Int>()
-                s.child("perGame").children.forEach { g ->
-                    val id = g.key
-                    if (id != null) games[id] = num(g.child("wins").value, 0.toLong()).toInt()
-                }
                 friendMap[other] = f.copy(
                     name = str(s.child("username").value) ?: f.name,
                     pid = str(s.child("pid").value) ?: f.pid,
-                    xp = num(s.child("xp").value, f.xp.toLong()).toInt(),
-                    wins = num(s.child("wins").value, f.wins.toLong()).toInt(),
-                    matches = num(s.child("matches").value, f.matches.toLong()).toInt(),
-                    points = num(s.child("points").value, f.points.toLong()).toInt(),
                     avatar = num(s.child("avatar").value, f.avatar.toLong()).toInt(),
                     color = num(s.child("color").value, f.color.toLong()).toInt(),
                     frame = num(s.child("frame").value, f.frame.toLong()).toInt(),
                     banner = num(s.child("banner").value, f.banner.toLong()).toInt(),
-                    perGame = games,
                     photo = str(s.child("photo").value) ?: f.photo,
                     bannerPhoto = str(s.child("bannerPhoto").value) ?: f.bannerPhoto
                 )
@@ -405,6 +421,38 @@ class AccountStore(private val rooms: RoomStore) {
         }
         profileListeners[other] = pl
         pr?.addValueEventListener(pl)
+        // A friend's numbers are worked out from their history, the same way their own phone
+        // works them out. Nothing about them is read from their profile any more.
+        val hr = ref("history/$other")
+        val hl = object : ValueEventListener {
+            override fun onDataChange(s: DataSnapshot) {
+                val f = friendMap[other] ?: return
+                val entries = s.children.mapNotNull { c ->
+                    val code = c.key ?: return@mapNotNull null
+                    matchEntry(
+                        code,
+                        str(c.child("game").value),
+                        num(c.child("points").value),
+                        num(c.child("place").value),
+                        num(c.child("players").value),
+                        num(c.child("at").value)
+                    )
+                }
+                val st = statsFrom(entries)
+                friendMap[other] = f.copy(
+                    xp = st.xp,
+                    wins = st.wins,
+                    matches = st.matches,
+                    points = st.points,
+                    perGame = st.perGame.mapValues { it.value.wins }
+                )
+                pushFriend()
+            }
+
+            override fun onCancelled(error: DatabaseError) {}
+        }
+        historyListeners[other] = hl
+        hr?.addValueEventListener(hl)
         val xr = ref("presence/$other")
         val xl = object : ValueEventListener {
             override fun onDataChange(s: DataSnapshot) {
@@ -436,6 +484,7 @@ class AccountStore(private val rooms: RoomStore) {
     }
 
     private fun detachFriend(other: String) {
+        historyListeners.remove(other)?.let { ref("history/$other")?.removeEventListener(it) }
         profileListeners.remove(other)?.let { ref("profiles/$other")?.removeEventListener(it) }
         presenceListeners.remove(other)?.let { ref("presence/$other")?.removeEventListener(it) }
     }

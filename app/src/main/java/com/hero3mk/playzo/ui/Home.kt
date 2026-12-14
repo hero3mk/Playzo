@@ -51,6 +51,7 @@ import com.hero3mk.playzo.Profile
 import com.hero3mk.playzo.Room
 import com.hero3mk.playzo.Txt
 import com.hero3mk.playzo.games.GameRegistry
+import com.hero3mk.playzo.PlayerStats
 import com.hero3mk.playzo.levelFor
 
 @Composable
@@ -58,6 +59,7 @@ fun HomeScreen(
     t: Txt,
     lang: String,
     profile: Profile,
+    stats: PlayerStats,
     name: String,
     busy: Boolean,
     error: String?,
@@ -143,8 +145,8 @@ fun HomeScreen(
             title = if (ar) "اسم حيوان نبات" else "Name, Animal, Plant",
             subtitle = t.quickPlayNote,
             accent = Purple,
-            level = levelFor(profile.xp),
-            xp = profile.xp,
+            level = stats.level,
+            xp = stats.xp,
             cta = t.quickPlay,
             onClick = onSolo
         )

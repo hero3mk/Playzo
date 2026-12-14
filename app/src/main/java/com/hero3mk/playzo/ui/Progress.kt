@@ -38,6 +38,7 @@ import com.hero3mk.playzo.MatchEntry
 import com.hero3mk.playzo.Profile
 import com.hero3mk.playzo.Txt
 import com.hero3mk.playzo.games.GameRegistry
+import com.hero3mk.playzo.PlayerStats
 import com.hero3mk.playzo.levelFor
 
 private fun gameNameOf(id: String, ar: Boolean): String {
@@ -98,24 +99,6 @@ fun ChallengesCard(
                         color = if (done) Mint else Muted
                     )
                     Spacer(Modifier.width(8.dp))
-                    if (done && !claimed) {
-                        Box(
-                            Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(Cyan.a(0.18f))
-                                .clickable { onClaim(c) }
-                                .padding(horizontal = 10.dp, vertical = 5.dp)
-                        ) {
-                            Text(
-                                "+" + Challenges.reward(c) + " XP",
-                                style = Type.caption,
-                                color = Cyan,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    } else if (claimed) {
-                        Text(if (ar) "اتاخد" else "paid", style = Type.caption, color = Muted)
-                    }
                 }
             }
         }
@@ -180,12 +163,13 @@ fun LiveNowCard(
 fun RanksScreen(
     t: Txt,
     profile: Profile,
+    stats: PlayerStats,
     friends: List<Friend>,
     onBack: () -> Unit
 ) {
     val ar = t.isAr
     var picked by remember { mutableStateOf<String?>(null) }
-    val games = (profile.perGame.keys + friends.flatMap { it.perGame.keys }).distinct()
+    val games = (stats.perGame.keys + friends.flatMap { it.perGame.keys }).distinct()
         .filter { GameRegistry.byId(it) != null }
 
     data class Row2(val name: String, val wins: Int, val points: Int, val matches: Int)
@@ -194,9 +178,9 @@ fun RanksScreen(
     rows.add(
         Row2(
             profile.username.ifBlank { if (ar) "إنت" else "You" },
-            if (picked == null) profile.wins else profile.perGame[picked]?.wins ?: 0,
-            if (picked == null) profile.points else profile.perGame[picked]?.points ?: 0,
-            if (picked == null) profile.matches else profile.perGame[picked]?.matches ?: 0
+            if (picked == null) stats.wins else stats.perGame[picked]?.wins ?: 0,
+            if (picked == null) stats.points else stats.perGame[picked]?.points ?: 0,
+            if (picked == null) stats.matches else stats.perGame[picked]?.matches ?: 0
         )
     )
     friends.forEach { f ->

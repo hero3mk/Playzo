@@ -183,8 +183,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (!Challenges.done(_history.value, c, now)) return false
         local.addClaimed(key)
         _claimed.value = local.claimed()
-        pushProfile(_profile.value.copy(xp = _profile.value.xp + Challenges.reward(c)))
-        syncProfile()
         return true
     }
 
@@ -513,21 +511,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val mine = if (ludo != null) LudoLogic.points(ludo, mySeat) else r.totalFor(me)
         val better = r.players.count { it.uid != me && r.totalFor(it.uid) > mine }
         val place = if (ludo != null) LudoLogic.place(ludo, mySeat) else better + 1
-        val p = _profile.value
-        val won = if (place == 1) 1 else 0
-        val per = p.perGame.toMutableMap()
-        val cur = per[r.game] ?: GameStat()
-        per[r.game] = GameStat(cur.matches + 1, cur.wins + won, cur.points + mine)
-        pushProfile(
-            p.copy(
-                xp = p.xp + xpForMatch(mine, place),
-                matches = p.matches + 1,
-                wins = p.wins + won,
-                points = p.points + mine,
-                perGame = per
-            )
-        )
-        local.addMatch(MatchEntry(r.code, r.game, mine, place, r.players.size, System.currentTimeMillis()))
+        // One record, and it is the history: the profile is identity only, and every number the
+        // app shows is worked out from this entry. Nothing about the result is written as a total.
+        val entry = MatchEntry(r.code, r.game, mine, place, r.players.size, System.currentTimeMillis())
+        local.addMatch(entry)
+        account.saveHistory(r.code, entry) { err -> if (err != null) Diag.log("history: $err") }
         local.rememberPlayers(r.players, me)
         _history.value = local.history()
         _recent.value = local.recentPlayers()

@@ -84,6 +84,8 @@ fun PlayzoApp(vm: AppViewModel) {
     val name by vm.name.collectAsState()
     val profile by vm.profile.collectAsState()
     val history by vm.history.collectAsState()
+    // Every number below is worked out from history here, once, instead of being stored.
+    val stats = remember(history) { com.hero3mk.playzo.statsFrom(history) }
     val recent by vm.recent.collectAsState()
     val friends by vm.friends.collectAsState()
     val requests by vm.requests.collectAsState()
@@ -219,7 +221,7 @@ fun PlayzoApp(vm: AppViewModel) {
                 val kSolo = parts.getOrNull(3)?.ifBlank { null }
                 val kRanks = parts.getOrNull(4)?.ifBlank { null } == "ranks"
                 when {
-                    kRanks -> RanksScreen(t, profile, friends, onBack = { ranks = false })
+                    kRanks -> RanksScreen(t, profile, stats, friends, onBack = { ranks = false })
                     kSolo != null -> {
                         val g = GameRegistry.byId(kSolo)
                         if (g == null) Busy() else g.Solo(t) { solo = null }
@@ -258,7 +260,7 @@ fun PlayzoApp(vm: AppViewModel) {
                             t = t,
                             lang = lang,
                             info = g.info,
-                            stat = profile.perGame[kGame],
+                            stat = stats.perGame[kGame],
                             onBack = vm::closeGame,
                             onSolo = { solo = kGame },
                             onCreate = { vm.createRoom(kGame) }
@@ -284,6 +286,7 @@ fun PlayzoApp(vm: AppViewModel) {
                         t = t,
                         lang = lang,
                         profile = profile,
+                        stats = stats,
                         pid = vm.myPlayerId,
                         history = history,
                         onUsername = vm::setUsername,
@@ -303,6 +306,7 @@ fun PlayzoApp(vm: AppViewModel) {
                         t = t,
                         lang = lang,
                         profile = profile,
+                        stats = stats,
                         name = name,
                         busy = busy,
                         error = error,

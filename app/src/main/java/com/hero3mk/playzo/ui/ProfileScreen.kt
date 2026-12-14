@@ -64,6 +64,7 @@ import com.hero3mk.playzo.games.GameRegistry
 import com.hero3mk.playzo.levelFor
 import com.hero3mk.playzo.levelProgress
 import com.hero3mk.playzo.xpForLevel
+import com.hero3mk.playzo.PlayerStats
 import com.hero3mk.playzo.frameLocked
 import com.hero3mk.playzo.frameRequirement
 import com.hero3mk.playzo.ui.BANNER_COUNT
@@ -89,6 +90,7 @@ fun ProfileScreen(
     t: Txt,
     lang: String,
     profile: Profile,
+    stats: PlayerStats,
     pid: String,
     history: List<MatchEntry>,
     onUsername: (String) -> String?,
@@ -148,7 +150,7 @@ fun ProfileScreen(
             }
         }
     }
-    val level = levelFor(profile.xp)
+    val level = stats.level
 
     Column(
         Modifier
@@ -206,10 +208,10 @@ fun ProfileScreen(
                         Pill("LVL $level", accent = NeonPurple)
                     }
                     Spacer(Modifier.height(10.dp))
-                    XpBar(progress = levelProgress(profile.xp))
+                    XpBar(progress = levelProgress(stats.xp))
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "${profile.xp - xpForLevel(level)} / ${xpForLevel(level + 1) - xpForLevel(level)} ${t.xpLabel}",
+                        "${stats.xp - xpForLevel(level)} / ${xpForLevel(level + 1) - xpForLevel(level)} ${t.xpLabel}",
                         style = Type.caption,
                         color = Muted
                     )
@@ -405,7 +407,7 @@ fun ProfileScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     for (f in row) {
                         val on = profile.frame == f
-                        val locked = frameLocked(f, profile)
+                        val locked = frameLocked(f, stats)
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(
                                 Modifier
@@ -518,19 +520,19 @@ fun ProfileScreen(
         SectionHeader(t.matchesLabel, accent = Cyan)
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth()) {
-            StatTile(t.matchesLabel, "${profile.matches}", Ink, Modifier.weight(1f))
+            StatTile(t.matchesLabel, "${stats.matches}", Ink, Modifier.weight(1f))
             Spacer(Modifier.width(9.dp))
-            StatTile(t.winsLabel, "${profile.wins}", Mint, Modifier.weight(1f))
+            StatTile(t.winsLabel, "${stats.wins}", Mint, Modifier.weight(1f))
             Spacer(Modifier.width(9.dp))
-            StatTile(t.winRateLabel, "${winRate(profile.wins, profile.matches)}%", Cyan, Modifier.weight(1f))
+            StatTile(t.winRateLabel, "${winRate(stats.wins, stats.matches)}%", Cyan, Modifier.weight(1f))
         }
         Spacer(Modifier.height(9.dp))
         Row(Modifier.fillMaxWidth()) {
-            StatTile(t.pointsLabel, "${profile.points}", NeonPurple, Modifier.weight(1f))
+            StatTile(t.pointsLabel, "${stats.points}", NeonPurple, Modifier.weight(1f))
             Spacer(Modifier.width(9.dp))
             StatTile(t.levelLabel, "$level", Ink, Modifier.weight(1f))
             Spacer(Modifier.width(9.dp))
-            StatTile(t.xpLabel, "${profile.xp}", Gold, Modifier.weight(1f))
+            StatTile(t.xpLabel, "${stats.xp}", Gold, Modifier.weight(1f))
         }
         Spacer(Modifier.height(9.dp))
         val streak = com.hero3mk.playzo.Challenges.streak(history)
@@ -554,7 +556,7 @@ fun ProfileScreen(
         SectionHeader(if (lang == "ar") "الإنجازات" else "Achievements", accent = Gold)
         Spacer(Modifier.height(6.dp))
         Text(
-            "${Achievements.count(profile)} / ${Achievements.all.size}",
+            "${Achievements.count(stats)} / ${Achievements.all.size}",
             style = Type.caption,
             color = Muted
         )
@@ -562,7 +564,7 @@ fun ProfileScreen(
         Achievements.all.chunked(3).forEach { rowItems ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 rowItems.forEach { a ->
-                    AchievementBadge(a, profile, lang == "ar", Modifier.weight(1f))
+                    AchievementBadge(a, stats, lang == "ar", Modifier.weight(1f))
                 }
                 repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
             }
@@ -572,10 +574,10 @@ fun ProfileScreen(
         Spacer(Modifier.height(22.dp))
         SectionHeader(t.perGameTitle, accent = NeonPurple)
         Spacer(Modifier.height(8.dp))
-        if (profile.perGame.isEmpty()) {
+        if (stats.perGame.isEmpty()) {
             EmptyState(t.noGames, t.noHistory, accent = NeonPurple)
         } else {
-            profile.perGame.entries.sortedByDescending { it.value.matches }.forEach { (id, st) ->
+            stats.perGame.entries.sortedByDescending { it.value.matches }.forEach { (id, st) ->
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -694,8 +696,8 @@ fun ProfileScreen(
 
 /** One badge: lit when earned, with the bar to it when not. */
 @Composable
-private fun AchievementBadge(a: Achievement, p: Profile, ar: Boolean, modifier: Modifier = Modifier) {
-    val done = Achievements.done(p, a)
+private fun AchievementBadge(a: Achievement, s: PlayerStats, ar: Boolean, modifier: Modifier = Modifier) {
+    val done = Achievements.done(s, a)
     Column(
         modifier
             .clip(RoundedCornerShape(16.dp))
@@ -718,7 +720,7 @@ private fun AchievementBadge(a: Achievement, p: Profile, ar: Boolean, modifier: 
         )
         if (!done) {
             Spacer(Modifier.height(6.dp))
-            XpBar(progress = Achievements.progress(p, a), height = 4.dp)
+            XpBar(progress = Achievements.progress(s, a), height = 4.dp)
         }
     }
 }

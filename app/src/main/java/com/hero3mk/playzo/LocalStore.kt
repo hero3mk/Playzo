@@ -17,25 +17,12 @@ class LocalStore(ctx: Context) {
         val raw = sp.getString("profile", null) ?: return Profile()
         return try {
             val o = JSONObject(raw)
-            val per = HashMap<String, GameStat>()
-            val games = o.optJSONObject("perGame")
-            if (games != null) {
-                for (k in games.keys()) {
-                    val g = games.getJSONObject(k)
-                    per[k] = GameStat(g.optInt("m"), g.optInt("w"), g.optInt("p"))
-                }
-            }
             Profile(
                 username = o.optString("username", ""),
                 avatar = o.optInt("avatar", 0),
                 color = o.optInt("color", 0),
                 frame = o.optInt("frame", 0),
                 banner = o.optInt("banner", 0),
-                xp = o.optInt("xp", 0),
-                matches = o.optInt("matches", 0),
-                wins = o.optInt("wins", 0),
-                points = o.optInt("points", 0),
-                perGame = per,
                 photo = o.optString("photo", ""),
                 bannerPhoto = o.optString("bannerPhoto", "")
             )
@@ -51,15 +38,6 @@ class LocalStore(ctx: Context) {
         o.put("color", p.color)
         o.put("frame", p.frame)
         o.put("banner", p.banner)
-        o.put("xp", p.xp)
-        o.put("matches", p.matches)
-        o.put("wins", p.wins)
-        o.put("points", p.points)
-        val games = JSONObject()
-        for ((k, v) in p.perGame) {
-            games.put(k, JSONObject().put("m", v.matches).put("w", v.wins).put("p", v.points))
-        }
-        o.put("perGame", games)
         o.put("photo", p.photo)
         o.put("bannerPhoto", p.bannerPhoto)
         sp.edit().putString("profile", o.toString()).apply()
@@ -89,7 +67,9 @@ class LocalStore(ctx: Context) {
         val list = history().toMutableList()
         if (list.any { it.code == m.code && it.at == m.at }) return
         list.add(0, m)
-        val trimmed = list.take(50)
+        // Nothing is trimmed: XP, wins and every other number are worked out from this list, so
+        // dropping an old match would quietly lower the player's totals.
+        val trimmed = list
         val arr = JSONArray()
         for (e in trimmed) {
             arr.put(
