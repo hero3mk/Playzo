@@ -737,8 +737,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun adoptAccountCache() {
         val uid = store.uid ?: return
         if (local.uid == uid) return
-        val legacy = LocalStore(app.applicationContext)
-        local = LocalStore(app.applicationContext, uid)
+        val ctx = getApplication<Application>().applicationContext
+        val legacy = LocalStore(ctx)
+        local = LocalStore(ctx, uid)
         local.adoptLegacy(legacy)
         _profile.value = local.profile()
         _name.value = _profile.value.username
