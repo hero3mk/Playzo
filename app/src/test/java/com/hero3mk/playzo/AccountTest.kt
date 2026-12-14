@@ -71,4 +71,14 @@ class AccountTest {
         assertEquals("playzo_profile_guest", localCacheKey(""))
         assertTrue(localCacheKey("uid-a").endsWith("uid-a"))
     }
+
+    @Test
+    fun theAccountRowOnlyOffersGoogleWhenThisBuildCanDoIt() {
+        assertEquals(AccountRow.GuestNoGoogle, accountRow(AccountState.Guest, googleReady = false))
+        assertEquals(AccountRow.GuestReady, accountRow(AccountState.Guest, googleReady = true))
+        assertEquals(AccountRow.Linked, accountRow(AccountState.Linked, googleReady = false))
+        assertTrue(accountRowText(AccountRow.GuestNoGoogle, "", ar = false).contains("not set up"))
+        assertTrue(accountRowText(AccountRow.Linked, "a@b.c", ar = false).contains("a@b.c"))
+        assertTrue(accountRowText(AccountRow.GuestReady, "", ar = true).contains("جوجل"))
+    }
 }

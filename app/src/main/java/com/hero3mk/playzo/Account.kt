@@ -91,6 +91,30 @@ fun authMessage(outcome: AuthOutcome, ar: Boolean): String = when (outcome) {
         if (ar) "حصلت مشكلة مش معروفة في الدخول. جرب تاني." else "Something went wrong signing in. Try again."
 }
 
+/** What the profile's account row can honestly say right now. */
+enum class AccountRow { GuestNoGoogle, GuestReady, Linked }
+
+/**
+ * Which row to show. Google is only offered when this build actually carries a Web client ID,
+ * which only exists once the provider is enabled on the project.
+ */
+fun accountRow(state: AccountState, googleReady: Boolean): AccountRow = when {
+    state == AccountState.Linked -> AccountRow.Linked
+    googleReady -> AccountRow.GuestReady
+    else -> AccountRow.GuestNoGoogle
+}
+
+fun accountRowText(row: AccountRow, email: String, ar: Boolean): String = when (row) {
+    AccountRow.Linked ->
+        if (ar) "متصل بجوجل: " + email else "Google: " + email
+    AccountRow.GuestReady ->
+        if (ar) "حسابك على التليفون ده بس. اربطه بجوجل عشان تفضل معاك."
+        else "This account lives on this phone only. Link Google to keep it."
+    AccountRow.GuestNoGoogle ->
+        if (ar) "الدخول بجوجل لسه مش متظبط في النسخة دي."
+        else "Google sign-in is not set up in this build yet."
+}
+
 /**
  * The local cache belongs to one account. Keying it by uid is what stops a signed-out phone
  * showing the previous player's level, history and name to the next person.

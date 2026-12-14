@@ -47,6 +47,9 @@ android {
         buildConfigField("String", "FB_APP_ID", "\"${cfg("FB_APP_ID")}\"")
         buildConfigField("String", "FB_PROJECT_ID", "\"${cfg("FB_PROJECT_ID")}\"")
         buildConfigField("String", "FB_DB_URL", "\"${cfg("FB_DB_URL")}\"")
+        // Created by Firebase when the Google provider is enabled. Empty means the account row
+        // says so instead of offering a button that cannot work.
+        buildConfigField("String", "FB_WEB_CLIENT_ID", "\"${cfg("FB_WEB_CLIENT_ID")}\"")
     }
 
     signingConfigs {
