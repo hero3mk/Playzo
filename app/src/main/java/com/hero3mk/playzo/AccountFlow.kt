@@ -32,7 +32,7 @@ fun mustWipeLocal(lastUid: String?, nextUid: String?): Boolean {
  * the call was linkWithCredential rather than signInWithCredential.
  */
 fun accountTransition(before: String?, after: String?, linked: Boolean): AccountTransition = when {
-    before.isNullOrBlank() && after.isNullOrBlank() -> AccountTransition.SignedOut
+    after.isNullOrBlank() -> AccountTransition.SignedOut
     before.isNullOrBlank() -> AccountTransition.Restored
     before == after && linked -> AccountTransition.LinkedInPlace
     before == after -> AccountTransition.Restored
