@@ -59,6 +59,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- identity ----
 
+    /** Guest until a Google account is linked; the profile row reads this. */
+    private val _account = MutableStateFlow(AccountState.Guest)
+    val account: StateFlow<AccountState> = _account
+
     private val _profile = MutableStateFlow(Profile())
     val profile: StateFlow<Profile> = _profile
 

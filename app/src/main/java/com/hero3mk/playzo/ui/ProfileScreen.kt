@@ -64,7 +64,12 @@ import com.hero3mk.playzo.games.GameRegistry
 import com.hero3mk.playzo.levelFor
 import com.hero3mk.playzo.levelProgress
 import com.hero3mk.playzo.xpForLevel
+import com.hero3mk.playzo.AccountRow
+import com.hero3mk.playzo.AccountState
 import com.hero3mk.playzo.PlayerStats
+import com.hero3mk.playzo.accountRow
+import com.hero3mk.playzo.accountRowText
+import com.hero3mk.playzo.googleSignInReady
 import com.hero3mk.playzo.frameLocked
 import com.hero3mk.playzo.frameRequirement
 import com.hero3mk.playzo.ui.BANNER_COUNT
@@ -91,6 +96,7 @@ fun ProfileScreen(
     lang: String,
     profile: Profile,
     stats: PlayerStats,
+    account: AccountState = AccountState.Guest,
     pid: String,
     history: List<MatchEntry>,
     onUsername: (String) -> String?,
@@ -216,6 +222,19 @@ fun ProfileScreen(
                         color = Muted
                     )
                 }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        val row = accountRow(account, googleSignInReady())
+        GlassCard(Modifier.fillMaxWidth(), tint = Cyan.a(0.08f)) {
+            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    accountRowText(row, "", lang == "ar"),
+                    style = Type.caption,
+                    color = if (row == AccountRow.Linked) Mint else Muted,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
 
