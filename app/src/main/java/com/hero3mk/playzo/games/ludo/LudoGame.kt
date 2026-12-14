@@ -1028,6 +1028,9 @@ object LudoGame : PlayzoGame {
         var tumbling by remember { mutableStateOf(false) }
         var face by remember { mutableStateOf(0) }
         var pending by remember { mutableStateOf(0) }
+        // What the last tap on the practice board resolved to, so a screenshot can say why a
+        // pawn did or did not move. The same line the room board carries.
+        var tapLine by remember { mutableStateOf("") }
         val state = LudoLogic.replay(players, log)
         val all = (0 until players).associateWith { state.tokens[it] }
         val legal = if (roll in 1..6) LudoLogic.legalFor(state.turn, roll, all) else emptyList()
@@ -1162,6 +1165,10 @@ object LudoGame : PlayzoGame {
                     )
                     Spacer(Modifier.height(8.dp))
                 }
+                if (tapLine.isNotBlank()) {
+                    Text(tapLine, color = Muted, fontSize = 10.sp, maxLines = 2)
+                    Spacer(Modifier.height(6.dp))
+                }
                 // Practice carries the same headers as a room, so the board never looks like a
                 // different game: each yard's corner says who is playing it, and the seat to
                 // move is lit. The names are made here because there is no room to read them.
@@ -1180,6 +1187,7 @@ object LudoGame : PlayzoGame {
                         roll = roll,
                         showMoves = !tumbling && state.turn == 0,
                         onToken = { play(it) },
+                        onTapReport = { tapLine = it },
                         arText = ar
                     )
                     YardHeads(state, seats, emptyMap(), 0)
