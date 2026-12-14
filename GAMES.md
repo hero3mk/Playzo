@@ -1,5 +1,13 @@
 # إضافة لعبة جديدة / Adding a game
 
+**الظاهر في التطبيق دلوقتي لعبة واحدة بس: لودو.** باقي الألعاب موجودة في الكود وفي الريبو،
+بس مخفية من السجل ومن كل قائمة في التطبيق، وكل واحدة هترجع لما تتبني من الأول لنفس مستوى لودو.
+الطريقة إنك تشيل الـ id من `GameRegistry.hidden`.
+
+**One game is visible in the app today: Ludo.** The other games are built and kept in the repo,
+but hidden from the registry and from every list the app shows. They come back one at a time,
+each rebuilt to the same standard as Ludo, by taking the id out of `GameRegistry.hidden`.
+
 كل لعبة في Playzo هي مجلد واحد + سطر واحد في السجل. مش محتاج تلمس الهوم ولا المكتبة ولا الروم:
 المكتبة بتقرأ من `GameRegistry`، فأي لعبة تتسجل تظهر لوحدها في التصنيف بتاعها.
 

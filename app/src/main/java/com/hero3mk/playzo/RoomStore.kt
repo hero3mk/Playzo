@@ -252,7 +252,7 @@ class RoomStore(private val ctx: Context) {
                                 onDone("started")
                                 return
                             }
-                            val game = txt(metaSnap, "game").ifBlank { "stop" }
+                            val game = txt(metaSnap, "game").ifBlank { "ludo" }
                             val cap = com.hero3mk.playzo.games.GameRegistry.byId(game)?.info?.maxPlayers ?: 4
                             // The lowest free seat, not the number of players: after someone
                             // leaves, counting would hand the next arrival a seat that is
@@ -388,7 +388,7 @@ class RoomStore(private val ctx: Context) {
         val host = txt(meta, "host")
         val round = num(meta, "round", 1L).toInt()
         val rounds = num(meta, "rounds", ROUNDS.toLong()).toInt()
-        val game = txt(meta, "game").ifBlank { "stop" }
+        val game = txt(meta, "game").ifBlank { "ludo" }
         val letter = txt(meta, "letter")
         val draw = txt(meta, "draw")
         val countdown = num(meta, "countdown")

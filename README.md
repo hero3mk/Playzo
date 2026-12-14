@@ -28,10 +28,17 @@ app/src/main/java/com/hero3mk/playzo/
     Solo.kt               جولة تدريب لوحدك
   games/
     GameSpec.kt           GameInfo / PlayzoGame / GameRegistry
-    stop/StopGame.kt      لعبة اسم حيوان نبات
+    ludo/                 Ludo, the one game the app shows
+    stop/StopGame.kt      built and hidden (see GAMES.md)
 ```
 
 إضافة لعبة = مجلد + سطر واحد في `GameRegistry`. التفاصيل في [GAMES.md](GAMES.md).
+
+لودو هي اللعبة الوحيدة الظاهرة في التطبيق. باقي الألعاب موجودة في الكود لكن مخفية من
+`GameRegistry.hidden`، وترجع واحدة واحدة لما تتبني لنفس المستوى.
+
+Ludo is the only game the app shows. Every other game is still in the repo but listed in
+`GameRegistry.hidden`, and comes back one at a time as each is rebuilt to the same standard.
 
 ## البيانات / Backend
 

@@ -73,7 +73,7 @@ class LocalStore(ctx: Context) {
                 val o = arr.getJSONObject(i)
                 MatchEntry(
                     o.optString("code", ""),
-                    o.optString("game", "stop"),
+                    o.optString("game", "ludo"),
                     o.optInt("points", 0),
                     o.optInt("place", 0),
                     o.optInt("players", 0),

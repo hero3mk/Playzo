@@ -320,7 +320,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return if (Prefs.lang(getApplication()) == "ar") "لاعب " + tail else "Player " + tail
     }
 
-    fun createRoom(gameId: String = "stop") {
+    fun createRoom(gameId: String = "ludo") {
         clearError()
         var n = _profile.value.username.trim()
         if (n.isEmpty()) {
@@ -584,7 +584,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun startGame() {
         val c = code ?: return
         val r = _room.value ?: return
-        store.startGame(c, r.game.ifBlank { "stop" })
+        store.startGame(c, r.game.ifBlank { "ludo" })
     }
 
     fun setReady(ready: Boolean) {

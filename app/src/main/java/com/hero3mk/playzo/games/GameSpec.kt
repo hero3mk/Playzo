@@ -80,11 +80,24 @@ object GameRegistry {
         MafiaGame
     )
 
-    /** Never throws: a game that cannot be built must not stop the library from drawing. */
-    fun ready(): List<PlayzoGame> = runCatching { games.filter { it.info.ready } }
-        .getOrElse { emptyList() }
+    /**
+     * Games that are built and kept, but not shown. Ludo is the only game in the app while the
+     * rest are rebuilt to the same standard, one at a time. Nothing is deleted: the code and the
+     * assets stay here, and a game comes back by taking its id out of this list. A room that is
+     * already on one of these still opens it, because [byId] looks at every game.
+     */
+    val hidden: Set<String> = setOf(
+        "stop", "ttt", "c4", "rps", "hangman", "memory", "scramble", "wyr",
+        "draw", "trivia", "tod", "nhie", "tot", "basra", "mafia"
+    )
 
-    fun byId(id: String): PlayzoGame? = runCatching { ready().firstOrNull { it.info.id == id } }
+    /** Never throws: a game that cannot be built must not stop the library from drawing. */
+    fun ready(): List<PlayzoGame> = runCatching {
+        games.filter { it.info.ready && it.info.id !in hidden }
+    }.getOrElse { emptyList() }
+
+    /** Every game, shown or hidden, so an old room still opens the game it was made for. */
+    fun byId(id: String): PlayzoGame? = runCatching { games.firstOrNull { it.info.id == id } }
         .getOrNull()
 
     fun categories(): List<GameCategory> = runCatching {
