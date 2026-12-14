@@ -760,9 +760,11 @@ object LudoGame : PlayzoGame {
      * die does not tumble like a big one.
      */
     internal object LudoDie {
-        val face = 42.dp
-        val touch = 60.dp
-        val lift = 5.dp
+        // Icon size, the way the reference bar carries it, not a panel: the face is a bit over
+        // a third of what it was. The box around it is a full thumb target.
+        val face = 30.dp
+        val touch = 48.dp
+        val lift = 3.5.dp
     }
 
     /** A real die face: pips, a bevel, and a throw that lifts, turns and settles. */
@@ -1037,39 +1039,62 @@ object LudoGame : PlayzoGame {
                     Spacer(Modifier.height(6.dp))
                     Text(tapLine, color = Muted, fontSize = 10.sp, maxLines = 2)
                 }
-                Spacer(Modifier.height(8.dp))
-                // One die, alone, centred under the board: it is the only control, so nothing
-                // sits beside it. Its state is a line above it, not a button next to it.
+                Spacer(Modifier.height(6.dp))
+                // One control bar, not a band: the die sits at icon size beside the roll button,
+                // the way the reference has it, and the height that used to go to the die's own
+                // band stays with the board. Its state is the line above, not a second button.
                 Text(
                     when {
                         tumbling -> if (ar) "بيترمي…" else "Rolling…"
-                        myTurn && myRoll == 0 -> if (ar) "اضغط الزهر" else "Tap the die"
+                        myTurn && myRoll == 0 -> if (ar) "اضغط ارمي" else "Tap roll"
                         myTurn -> if (ar) "اختار قطعة" else "Pick a pawn"
                         else -> if (ar) "استنى دورك" else "Waiting for your turn"
                     },
-                    style = Type.body,
+                    style = Type.caption,
                     color = if (myTurn) Ink else Muted,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
-                Spacer(Modifier.height(8.dp))
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    // The touch area is wider than the die itself so a thumb can find it.
+                Spacer(Modifier.height(6.dp))
+                val canRoll = myTurn && myRoll == 0 && !tumbling
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // The die is tappable itself, and the plate around it is a thumb target.
                     Box(
                         Modifier
                             .size(LudoDie.touch)
-                            .clickable(enabled = myTurn && myRoll == 0 && !tumbling) { rollNow() },
+                            .clip(RoundedCornerShape(LudoDie.touch * 0.30f))
+                            .background(Color(0xFF0B0912).a(0.45f))
+                            .clickable(enabled = canRoll) { rollNow() },
                         contentAlignment = Alignment.Center
                     ) {
                         Die(
                             face = if (tumbling) face else shownRoll,
-                            enabled = myTurn && myRoll == 0 && !tumbling,
+                            enabled = canRoll,
                             tumbling = tumbling,
                             ar = ar
                         ) {
                             rollNow()
                         }
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(if (canRoll) COLOURS[mySeat.coerceIn(0, 3)] else CardBg.a(0.45f))
+                            .clickable(enabled = canRoll) { rollNow() }
+                            .padding(horizontal = 22.dp, vertical = 11.dp)
+                    ) {
+                        Text(
+                            if (ar) "ارمي" else "Roll",
+                            style = Type.body,
+                            color = if (canRoll) Color(0xFF0B0912) else Muted,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
                 if (!myTurn) {

@@ -799,12 +799,12 @@ class LudoLogicTest {
     fun theDieIsSmallAndStillTappable() {
         val face = LudoGame.LudoDie.face.value
         val touch = LudoGame.LudoDie.touch.value
-        assertTrue("the face must be about half the old 84dp, was $face", face <= 48f)
+        assertTrue("the face must be icon size, the old one was 84dp, was $face", face <= 34f)
         assertTrue("the touch box must stay a thumb target, was $touch", touch >= 48f)
         assertTrue("the touch box must be bigger than the face", touch > face)
         assertTrue(
             "the throw must scale down with the die, was ${LudoGame.LudoDie.lift.value}",
-            LudoGame.LudoDie.lift.value <= 6f
+            LudoGame.LudoDie.lift.value <= 4f
         )
     }
 
