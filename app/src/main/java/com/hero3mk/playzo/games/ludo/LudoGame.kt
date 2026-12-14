@@ -1047,11 +1047,22 @@ object LudoGame : PlayzoGame {
 
         fun stamp(): Int = maxOf(System.currentTimeMillis(), (log.lastOrNull()?.at ?: 0).toLong() + 1L).toInt()
 
-        fun play(token: Int) {
-            if (roll !in 1..6 || tumbling) return
+        /** Apply a move for whoever is to play, used by the phone's own turns. */
+        fun commit(token: Int) {
             log = log + LudoLogic.Move(state.turn, roll, token, stamp())
             roll = 0
             Sound.tap()
+        }
+
+        /**
+         * A tap from the person holding the phone. Only their own seat and only their own
+         * turn: without this a tap during the phone's turn was written down as a move for the
+         * phone's seat, with the tapped pawn's index, so a piece other than the one tapped
+         * moved and the turn landed on the wrong player.
+         */
+        fun play(token: Int) {
+            if (state.turn != 0 || roll !in 1..6 || tumbling) return
+            commit(token)
         }
 
         // Pass automatically when the roll cannot move anything, exactly like online.
@@ -1075,7 +1086,7 @@ object LudoGame : PlayzoGame {
                 val at = state.tokens.getOrNull(state.turn)?.getOrNull(t) ?: LudoLogic.BASE
                 if (at == LudoLogic.BASE) -2 else at
             }
-            if (pick != null) play(pick)
+            if (pick != null) commit(pick)
         }
         LaunchedEffect(roll, tumbling, legal.size) {
             if (roll !in 1..6 || tumbling || legal.isNotEmpty()) return@LaunchedEffect
@@ -1167,7 +1178,7 @@ object LudoGame : PlayzoGame {
                         players = players,
                         mySeat = 0,
                         roll = roll,
-                        showMoves = !tumbling,
+                        showMoves = !tumbling && state.turn == 0,
                         onToken = { play(it) },
                         arText = ar
                     )
@@ -1178,7 +1189,7 @@ object LudoGame : PlayzoGame {
                     Box(
                         Modifier
                             .size(92.dp)
-                            .clickable(enabled = roll == 0 && !tumbling) {
+                            .clickable(enabled = state.turn == 0 && roll == 0 && !tumbling) {
                                 if (roll == 0 && !tumbling) {
                                     pending = Random.nextInt(1, 7)
                                     tumbling = true
@@ -1189,7 +1200,7 @@ object LudoGame : PlayzoGame {
                     ) {
                         Die(
                             face = if (tumbling) face else roll,
-                            enabled = roll == 0 && !tumbling,
+                            enabled = state.turn == 0 && roll == 0 && !tumbling,
                             tumbling = tumbling,
                             ar = ar
                         ) {
