@@ -852,7 +852,13 @@ object LudoGame : PlayzoGame {
         // One move per roll: the write takes a round trip, and a second tap inside that window
         // used to write a second move with the same roll.
         var submitting by remember { mutableStateOf(false) }
-        LaunchedEffect(state.moves, state.turn, myRoll) { submitting = false }
+        LaunchedEffect(state.moves, state.turn, myRoll) {
+            // Cleared when the board moves on, and cleared anyway after a couple of seconds so a
+            // write that never lands cannot lock the board.
+            submitting = false
+            delay(2500)
+            submitting = false
+        }
 
         // The die tumbles for about half a second, then the value it landed on stays.
         LaunchedEffect(tumbling) {
