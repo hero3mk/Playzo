@@ -116,6 +116,21 @@ fun accountRowText(row: AccountRow, email: String, ar: Boolean): String = when (
 }
 
 /**
+ * What the confirmation says before anything happens. It has to be true: the progress is on the
+ * server under the same uid, so signing back in with the same Google account returns to it.
+ */
+fun signOutConfirm(ar: Boolean): String = if (ar)
+    "هتخرج من حساب جوجل على التليفون ده. تقدمك محفوظ على حسابك، ولو دخلت تاني بنفس حساب جوجل هترجع لنفس الحساب بنفس الخبرة والانتصارات. التليفون هيفضل شغال كضيف من غير بياناتك."
+else
+    "You will sign out of the Google account on this phone. Your progress stays on that account: signing back in with the same Google account returns you to the same account with the same XP and wins. The phone carries on as a guest, without your data."
+
+/** What the account row says once the sign-out has happened. */
+fun signOutDone(ar: Boolean): String = if (ar)
+    "خرجت من الحساب. إنت دلوقتي ضيف على التليفون ده: ده مش حساب جوجل ومفيهوش تقدمك. دخل تاني بنفس حساب جوجل وهترجع زي ما كنت."
+else
+    "Signed out. You are a guest on this phone now: that is not your Google account and it does not hold your progress. Sign in again with the same Google account and everything comes back."
+
+/**
  * The local cache belongs to one account. Keying it by uid is what stops a signed-out phone
  * showing the previous player's level, history and name to the next person.
  */

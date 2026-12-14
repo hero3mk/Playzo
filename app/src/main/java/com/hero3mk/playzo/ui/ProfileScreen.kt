@@ -68,6 +68,7 @@ import com.hero3mk.playzo.AccountRow
 import com.hero3mk.playzo.AuthOutcome
 import com.hero3mk.playzo.googleIdTokenFrom
 import com.hero3mk.playzo.googleSignInClient
+import com.hero3mk.playzo.signOutConfirm
 import com.hero3mk.playzo.AccountState
 import com.hero3mk.playzo.PlayerStats
 import com.hero3mk.playzo.accountRow
@@ -103,6 +104,7 @@ fun ProfileScreen(
     accountEmail: String = "",
     onLinkGoogle: (String) -> Unit = {},
     onAuthProblem: (AuthOutcome) -> Unit = {},
+    onSignOut: () -> Unit = {},
     pid: String,
     history: List<MatchEntry>,
     onUsername: (String) -> String?,
@@ -233,6 +235,24 @@ fun ProfileScreen(
 
         Spacer(Modifier.height(12.dp))
         val row = accountRow(account, googleSignInReady())
+        var askSignOut by remember { mutableStateOf(false) }
+        if (askSignOut) {
+            AlertDialog(
+                onDismissRequest = { askSignOut = false },
+                title = { Text(if (lang == "ar") "تخرج من حساب جوجل؟" else "Sign out of Google?", color = Ink) },
+                text = { Text(signOutConfirm(lang == "ar"), style = Type.body, color = Muted) },
+                confirmButton = {
+                    TextButton(onClick = { askSignOut = false; onSignOut() }) {
+                        Text(if (lang == "ar") "خروج" else "Sign out", color = Cyan, fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { askSignOut = false }) {
+                        Text(if (lang == "ar") "إلغاء" else "Cancel", color = Muted)
+                    }
+                }
+            )
+        }
         val google = remember { googleSignInClient(ctx) }
         val linkSheet = rememberLauncherForActivityResult(
             ActivityResultContracts.StartActivityForResult()
@@ -248,6 +268,12 @@ fun ProfileScreen(
                     color = if (row == AccountRow.Linked) Mint else Muted,
                     modifier = Modifier.weight(1f)
                 )
+                if (row == AccountRow.Linked) {
+                    Spacer(Modifier.width(10.dp))
+                    TextButton(onClick = { askSignOut = true }) {
+                        Text(if (lang == "ar") "خروج" else "Sign out", color = Muted)
+                    }
+                }
                 if (row == AccountRow.GuestReady && google != null) {
                     Spacer(Modifier.width(10.dp))
                     Button(

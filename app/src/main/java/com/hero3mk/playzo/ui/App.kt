@@ -291,6 +291,7 @@ fun PlayzoApp(vm: AppViewModel) {
                         accountEmail = vm.accountEmail,
                         onLinkGoogle = vm::linkGoogle,
                         onAuthProblem = vm::noteAuthOutcome,
+                        onSignOut = vm::signOutAccount,
                         pid = vm.myPlayerId,
                         history = history,
                         onUsername = vm::setUsername,

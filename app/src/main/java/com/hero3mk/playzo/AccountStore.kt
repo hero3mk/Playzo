@@ -251,6 +251,15 @@ class AccountStore(private val rooms: RoomStore) {
      * the app then signs in as a fresh guest, which is why the local cache is re-keyed afterwards.
      */
     fun signOut() {
+        // Say goodbye first: the rules let a player write only their own presence, and once the
+        // token is gone that write can no longer be made. Otherwise friends see them online for
+        // as long as the onDisconnect handler takes to fire.
+        val u = uid
+        if (u != null) {
+            ref("presence/$u")?.updateChildren(
+                mapOf("online" to false, "room" to "", "game" to "", "locked" to false)
+            )
+        }
         stop()
         FirebaseAuth.getInstance().signOut()
     }

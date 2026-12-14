@@ -81,4 +81,24 @@ class AccountTest {
         assertTrue(accountRowText(AccountRow.Linked, "a@b.c", ar = false).contains("a@b.c"))
         assertTrue(accountRowText(AccountRow.GuestReady, "", ar = true).contains("جوجل"))
     }
+
+    @Test
+    fun signingOutSaysWhatItDoesAndThatItIsReversible() {
+        val en = signOutConfirm(ar = false)
+        assertTrue("the confirmation must say the progress stays", en.contains("stays on that account"))
+        assertTrue("and that signing back in returns to it", en.contains("same Google account returns you"))
+        val after = signOutDone(ar = false)
+        assertTrue("the guest state must not be presented as the account", after.contains("not your Google account"))
+        assertTrue(signOutDone(ar = true).contains("ضيف"))
+        assertTrue(signOutConfirm(ar = true).contains("جوجل"))
+    }
+
+    @Test
+    fun signingBackInWithTheSameAccountLandsOnTheSameData() {
+        // The promise in the confirmation copy, as a rule: same uid, so the same nodes and the
+        // same numbers, whichever way the session came back.
+        assertEquals(AccountTransition.Restored, accountTransition("uid-one", "uid-one", linked = false))
+        assertEquals(AccountState.Linked, accountStateAfter(AccountTransition.Restored, AuthOutcome.SignedIn))
+        assertFalse(mustWipeLocal("uid-one", "uid-one"))
+    }
 }

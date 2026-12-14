@@ -785,6 +785,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _recent.value = emptyList()
         _savedRoom.value = null
         _friends.value = emptyList()
+        _server.value = signOutDone(_lang.value == "ar")
         store.prepare { err ->
             if (err == null) adoptAccountCache() else _server.value = authMessage(AuthOutcome.Offline, _lang.value == "ar")
         }
