@@ -84,7 +84,7 @@ fun PlayzoApp(vm: AppViewModel) {
     val name by vm.name.collectAsState()
     val profile by vm.profile.collectAsState()
     val history by vm.history.collectAsState()
-    val account by vm.account.collectAsState()
+    val accountState by vm.accountState.collectAsState()
     // Every number below is worked out from history here, once, instead of being stored.
     val stats = remember(history) { com.hero3mk.playzo.statsFrom(history) }
     val recent by vm.recent.collectAsState()
@@ -287,7 +287,7 @@ fun PlayzoApp(vm: AppViewModel) {
                         lang = lang,
                         profile = profile,
                         stats = stats,
-                        account = account,
+                        account = accountState,
                         pid = vm.myPlayerId,
                         history = history,
                         onUsername = vm::setUsername,
