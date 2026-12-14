@@ -33,15 +33,36 @@ class LudoLogicTest {
 
     @Test
     fun aTokenNeverPassesItsOwnEntryOnTheTrack() {
-        // position 51 is the cell just before the colour's own entry, then the column starts
+        // position 50 is the cell beside the colour's own column: the last one it walks
         for (c in 0 until 4) {
-            val last = LudoLogic.absolute(c, 51)
-            assertEquals(Math.floorMod(LudoLogic.STARTS[c] - 1, LudoLogic.TRACK), last)
+            val last = LudoLogic.absolute(c, 50)
+            assertEquals(Math.floorMod(LudoLogic.STARTS[c] - 2, LudoLogic.TRACK), last)
             assertEquals(LudoLogic.STARTS[c], LudoLogic.absolute(c, 0))
+            val beside = LudoLogic.TRACK_CELLS[Math.floorMod(LudoLogic.STARTS[c] - 2, LudoLogic.TRACK)]
+            val first = LudoLogic.HOME_COLUMNS[c].first()
+            assertEquals("column $c must start beside the cell it turns from", 1,
+                Math.abs(beside.first - first.first) + Math.abs(beside.second - first.second))
         }
-        // position 52 is off the shared track entirely: it is the home column
-        assertNull(LudoLogic.absolute(0, 52))
+        // from the column on it is off the shared track entirely
+        assertNull(LudoLogic.absolute(0, LudoLogic.COLUMN))
         assertNull(LudoLogic.absolute(0, LudoLogic.HOME))
+    }
+
+    // His report on the phone: two cells before the entry, rolling exactly that number, the pawn
+    // stepped past the column instead of turning into it, and only went in on a later roll.
+    @Test
+    fun anExactRollAtTheEntryTurnsIntoTheColumn() {
+        val twoBefore = 49
+        val moved = LudoLogic.move(listOf(twoBefore, H, H, H), 0, 2)
+        assertEquals("the pawn turns into the column", LudoLogic.COLUMN, moved[0])
+        assertEquals(
+            "and stands on the first home-column cell",
+            LudoLogic.HOME_COLUMNS[0].first(),
+            LudoLogic.cellFor(0, moved[0], 0)
+        )
+        assertFalse("not still on the ring", LudoLogic.cellFor(0, moved[0], 0) in LudoLogic.TRACK_CELLS)
+        // the roll from the cell beside the column is the one that enters it
+        assertEquals(LudoLogic.COLUMN, LudoLogic.move(listOf(50, H, H, H), 0, 1)[0])
     }
 
     // Rule 2: only a six brings a pawn out of the yard.
@@ -72,14 +93,14 @@ class LudoLogicTest {
                 assertFalse("column cell on the track", cell in LudoLogic.TRACK_CELLS)
             }
         }
-        // the whole track is walked, then 52..56 is the column and 57 is home
+        // the track is walked to the cell beside the column, then 51..55 is the column and 56 home
         assertEquals(listOf(0), LudoLogic.legal(listOf(50, H, H, H), 1))
-        assertEquals(listOf(0), LudoLogic.legal(listOf(51, H, H, H), 6))
+        assertEquals(listOf(0), LudoLogic.legal(listOf(50, H, H, H), 6))
         // overshooting home is refused, not wrapped
-        assertTrue(LudoLogic.legal(listOf(52, H, H, H), 6).isEmpty())
+        assertTrue(LudoLogic.legal(listOf(51, H, H, H), 6).isEmpty())
         assertTrue(LudoLogic.legal(listOf(56, H, H, H), 6).isEmpty())
-        assertEquals(listOf(0), LudoLogic.legal(listOf(55, H, H, H), 2))
-        assertTrue(LudoLogic.legal(listOf(55, H, H, H), 3).isEmpty())
+        assertEquals(listOf(0), LudoLogic.legal(listOf(55, H, H, H), 1))
+        assertTrue(LudoLogic.legal(listOf(55, H, H, H), 2).isEmpty())
         assertTrue(LudoLogic.legal(listOf(H, H, H, H), 3).isEmpty())
     }
 
@@ -304,7 +325,7 @@ class LudoLogicTest {
     fun aPawnInItsOwnColumnCanNeverBeCaptured() {
         for (c in 0 until 4) {
             val other = (c + 1) % 4
-            for (col in 52..56) {
+            for (col in LudoLogic.COLUMN..55) {
                 for (track in 0 until LudoLogic.TRACK) {
                     val theirs = Math.floorMod(track - LudoLogic.STARTS[other], LudoLogic.TRACK)
                     val all = mapOf(
@@ -432,7 +453,7 @@ class LudoLogicTest {
         // Seat 0 walks each pawn out on a six and then one cell at a time all the way home.
         for (pawn in 0 until LudoLogic.TOKENS) {
             add(0, 6, pawn)
-            repeat(57) {
+            repeat(56) {
                 add(0, 1, pawn)
                 add(1, 3, LudoLogic.PASS)
             }

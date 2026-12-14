@@ -5,19 +5,24 @@ package com.hero3mk.playzo.games.ludo
  *
  * Position of one token, counted for the colour that owns it:
  *   BASE (-1)          still in its yard
- *   0..51              the whole 52-cell track, 0 being its own start cell
- *   52..56             its own five-cell home column, entered after a full lap
- *   57 (HOME)          the centre: finished
+ *   0..50              the track this colour walks, 0 being its own start cell and 50 the cell
+ *                      beside its column, which is where it turns off
+ *   51..55             its own five-cell home column
+ *   56 (HOME)          the centre: finished
  *
- * The track is 52 cells; every colour enters exactly 13 cells after the one before it. A pawn
- * walks all 52 cells and then turns into its own column, so it can never wrap past its entry
- * into another player's arm.
+ * The shared ring is 52 cells; every colour starts exactly 13 cells after the one before it. A
+ * pawn of one colour walks 51 of them: from its start, all the way round, to the cell beside its
+ * own column, and then turns in. The cell before its start belongs to the colour coming round
+ * behind it, which is why the turn is at 50 and not one step later.
  */
 object LudoLogic {
 
     const val TRACK = 52
     const val BASE = -1
-    const val HOME = 57
+    /** The first home-column position: the step after the cell beside the column. */
+    const val COLUMN = 51
+
+    const val HOME = 56
     const val TOKENS = 4
     const val COLOURS = 4
 
@@ -73,12 +78,12 @@ object LudoLogic {
 
     /** The shared track index a token of [colour] at [pos] stands on, or null off the track. */
     fun absolute(colour: Int, pos: Int): Int? =
-        if (pos in 0..51) Math.floorMod(STARTS[colour] + pos, TRACK) else null
+        if (pos in 0..50) Math.floorMod(STARTS[colour] + pos, TRACK) else null
 
     fun cellFor(colour: Int, pos: Int, tokenIndex: Int): Pair<Int, Int>? = when {
         pos == BASE -> yardCells(colour).getOrNull(tokenIndex)
-        pos in 0..51 -> absolute(colour, pos)?.let { TRACK_CELLS[it] }
-        pos in 52..56 -> HOME_COLUMNS[colour].getOrNull(pos - 52)
+        pos in 0..50 -> absolute(colour, pos)?.let { TRACK_CELLS[it] }
+        pos in COLUMN..55 -> HOME_COLUMNS[colour].getOrNull(pos - COLUMN)
         pos == HOME -> HOME_CELLS.getOrNull(colour)
         else -> null
     }
@@ -120,7 +125,7 @@ object LudoLogic {
     fun blocked(seat: Int, from: Int, to: Int, all: Map<Int, List<Int>>): Boolean {
         if (from == BASE) return false
         val a = from + 1
-        val b = minOf(to, 51)
+        val b = minOf(to, 50)
         if (a > b) return false
         for (p in a..b) {
             val cell = absolute(seat, p) ?: continue
