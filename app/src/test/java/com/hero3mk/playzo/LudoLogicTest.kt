@@ -426,7 +426,9 @@ class LudoLogicTest {
         assertEquals(fresh, outOfTurn)
         // Seat 0 writes its own move, and only then does the turn move on.
         val legal = LudoLogic.replay(2, listOf(LudoLogic.Move(0, 6, 0, 1)))
-        assertEquals(1, legal.tokens[0][0])
+        // A six brings the pawn out of the yard onto its start square, which is position 0.
+        assertEquals(0, legal.tokens[0][0])
+        assertTrue(legal.tokens[0][0] != LudoLogic.BASE)
         assertEquals(0, legal.turn)
         // A six keeps the turn, so seat 1 writing straight after is out of turn and dropped.
         val after = LudoLogic.replay(2, listOf(LudoLogic.Move(0, 6, 0, 1), LudoLogic.Move(1, 6, 0, 2)))

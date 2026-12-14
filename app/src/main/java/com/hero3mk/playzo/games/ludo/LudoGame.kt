@@ -447,8 +447,8 @@ object LudoGame : PlayzoGame {
                 // sink toward the board. No blur and no extra layer, two flat tones.
                 val active = state.winner < 0 && state.turn == c
                 val yardFill = when {
-                    active -> COLOURS[c]
-                    else -> lerp(COLOURS[c], BOARD_BG, 0.22f)
+                    active -> lerp(COLOURS[c], Color.White, 0.10f)
+                    else -> lerp(COLOURS[c], BOARD_BG, 0.07f)
                 }
                 drawRoundRect(
                     color = lerp(yardFill, PAWN_EDGE, 0.28f),
@@ -492,7 +492,7 @@ object LudoGame : PlayzoGame {
                 }
                 LudoLogic.yardCells(c).forEach { socket ->
                     val p = centreOf(socket)
-                    drawCircle(Color(0xFFD9DCE5), cell * 0.60f, p)
+                    drawCircle(Color(0xFFD9DCE5), cell * 0.52f, p)
                 }
             }
 
@@ -612,7 +612,7 @@ object LudoGame : PlayzoGame {
                             drawCircle(COLOURS[tk.seat].a(0.16f * (1f - q)), cell * 0.44f, a)
                         }
                     }
-                    pawn(spot, cell * 0.94f, COLOURS[tk.seat], scale, tk.legal)
+                    pawn(spot, cell * 1.04f, COLOURS[tk.seat], scale, tk.legal)
                     if (hop != null && hop.kind != 0) {
                         val total = ((hop.cells.size - 1) * (if (hop.kind == 1) 330L else perCellMs)).coerceAtLeast(1L)
                         val q = ((System.currentTimeMillis() - hop.start).toFloat() / total).coerceIn(0f, 1f)
@@ -666,23 +666,32 @@ object LudoGame : PlayzoGame {
                 // the board while its text stays upright.
                 val ox = if (seat == 1 || seat == 2) 9 else 0
                 val oy = if (seat == 2 || seat == 3) 9 else 0
-                // The whole six-cell block turns, so its new top left is the smallest corner.
-                val block = listOf(0 to 0, 5 to 0, 0 to 5, 5 to 5).map { turned(it, rot) }
-                val left = (ox + block.minOf { it.first }).toFloat()
-                val top = if (oy + block.minOf { it.second } >= 9) 14f else 0f
+                // The yard is a six-cell block and it turns as a block, so its own turned top
+                // left corner is the smallest of its four turned corners. Reading the corner
+                // from the block, and not from the seat's origin plus a turned offset, is what
+                // keeps every header inside its own yard: the old arithmetic could land three
+                // of them at eighteen cells, off the board, and put the bottom row past the
+                // edge.
+                val block = listOf(ox to oy, ox + 5 to oy, ox to oy + 5, ox + 5 to oy + 5)
+                    .map { turned(it, rot) }
+                val left = block.minOf { it.first }.toFloat()
+                val top = block.minOf { it.second }.toFloat()
                 val look = looks[p.uid]
                 val turn = state.winner < 0 && state.turn == seat
                 val colour = COLOURS[seat.coerceIn(0, 3)]
                 Column(
                     Modifier
-                        .offset(x = cell * (left + 0.17f), y = cell * (top + 0.17f))
-                        .size(width = cell * 5.66f, height = cell * 0.98f)
-                        .clip(RoundedCornerShape(cell * 0.34f))
-                        .background(if (turn) colour.a(0.30f) else Color(0xFF0B0912).a(0.55f))
+                        .offset(x = cell * (left + 0.16f), y = cell * (top + 0.07f))
+                        .size(width = cell * 5.68f, height = cell * 0.80f)
+                        .clip(RoundedCornerShape(cell * 0.30f))
+                        // A solid bar in the yard's own colour, the way the reference does it,
+                        // so the name reads at a glance instead of sitting on a wash. The band
+                        // is under a cell tall, so it never covers a socket.
+                        .background(if (turn) colour else lerp(colour, PAWN_EDGE, 0.22f))
                         .border(
-                            width = if (turn) cell * 0.055f else cell * 0.022f,
-                            color = if (turn) colour else colour.a(0.42f),
-                            shape = RoundedCornerShape(cell * 0.34f)
+                            width = if (turn) cell * 0.05f else cell * 0.018f,
+                            color = if (turn) Color.White.a(0.85f) else lerp(colour, Color.White, 0.25f).a(0.55f),
+                            shape = RoundedCornerShape(cell * 0.30f)
                         )
                 ) {
                     Row(
@@ -702,7 +711,7 @@ object LudoGame : PlayzoGame {
                         Spacer(Modifier.width(cell * 0.11f))
                         Text(
                             p.name,
-                            color = if (turn) Ink else Muted,
+                            color = Color.White,
                             fontSize = (cell.value * 0.42f).sp,
                             fontWeight = if (turn) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1,
