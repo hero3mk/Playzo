@@ -52,7 +52,13 @@ data class Room(
     /** Hash of the room password, empty when the room is open. */
     val pass: String = "",
     /** Every other field the host wrote into meta, for the games that need their own state. */
-    val meta: Map<String, String> = emptyMap()
+    val meta: Map<String, String> = emptyMap(),
+    /**
+     * Move logs, per player and per game, kept outside the player node on purpose: a log has to
+     * be append-only and undeletable mid-match, and a rule on a child path cannot take back a
+     * write its parent allows.
+     */
+    val logs: Map<String, Map<String, String>> = emptyMap()
 ) {
     fun player(uid: String?): Player? = players.firstOrNull { it.uid == uid }
 
@@ -61,6 +67,9 @@ data class Room(
     fun myAnswers(uid: String?): List<String> = answers[uid] ?: List(CATS) { "" }
 
     fun marksFor(round: Int, uid: String): List<Int> = marks[round]?.get(uid) ?: List(CATS) { 0 }
+
+    /** The move log a player wrote for one game, empty when they have not written one. */
+    fun log(uid: String, key: String): String = logs[uid]?.get(key) ?: ""
 
     fun playerBySeat(seat: Int): Player? = players.firstOrNull { it.seat == seat }
 

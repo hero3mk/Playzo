@@ -394,6 +394,16 @@ class RoomStore(private val ctx: Context) {
         val pass = txt(meta, "pass")
         val endsAt = num(meta, "endsAt")
 
+        val logs = HashMap<String, Map<String, String>>()
+        s.child("logs").children.forEach { l ->
+            val u = l.key
+            if (u != null) {
+                val fields = HashMap<String, String>()
+                l.children.forEach { f -> f.key?.let { k -> fields[k] = asText(f.value) ?: "" } }
+                logs[u] = fields
+            }
+        }
+
         val players = ArrayList<Player>()
         s.child("players").children.forEach { p ->
             val u = p.key
@@ -476,7 +486,7 @@ class RoomStore(private val ctx: Context) {
 
         return Room(
             code, host, game, phase, round, rounds, letter, endsAt, players, answers, marks,
-            draw, chat, countdown, kicked, kickedNames, pass, extraMeta
+            draw, chat, countdown, kicked, kickedNames, pass, extraMeta, logs
         )
     }
 
@@ -524,6 +534,17 @@ class RoomStore(private val ctx: Context) {
         val ref = root ?: return
         val u = uid ?: return
         ref.child("rooms").child(code).child("players").child(u).child(key).setValue(value)
+    }
+
+    /**
+     * Write my own move log. It lives under logs/<code>/<uid>/<key> rather than inside my player
+     * node, so the rules can make it append-only and refuse a delete while a match is running:
+     * a rule on a child path cannot take back a write its parent allows.
+     */
+    fun setMyLog(code: String, key: String, value: String?) {
+        val ref = root ?: return
+        val u = uid ?: return
+        ref.child("rooms").child(code).child("logs").child(u).child(key).setValue(value)
     }
 
     /** A password is stored hashed; the room rules already limit meta writes to the host. */
@@ -686,7 +707,9 @@ class RoomStore(private val ctx: Context) {
         updates["meta/round"] = 1
         updates["meta/letter"] = ""
         updates["meta/endsAt"] = 0L
-        room.updateChildren(updates)
+        // The logs are cleared only after the room is back in the lobby, because a log may not
+        // be cleared while a match is running. The order matters, so it is two writes.
+        room.updateChildren(updates).addOnCompleteListener { room.child("logs").removeValue() }
     }
 
     /**

@@ -298,7 +298,7 @@ object BasraGame : PlayzoGame {
         // else first does not deal the same shuffle again, and every phone still agrees.
         val seed = (room.letter.ifBlank { "0" } + "-basra").hashCode()
         val isHost = room.host == myUid
-        val logs = players.map { BasraLogic.decode(it.get("basra"), players.indexOf(it)) }
+        val logs = players.map { BasraLogic.decode(room.log(it.uid, "basra"), players.indexOf(it)) }
         val state = BasraLogic.replay(n, seed, BasraLogic.merge(logs))
         val myTurn = !state.over() && state.turn == mySeat
 
@@ -312,7 +312,7 @@ object BasraGame : PlayzoGame {
         fun commit(card: BasraLogic.Card) {
             if (mySeat < 0) return
             val mine = logs.getOrNull(mySeat) ?: emptyList()
-            vm.setMyField("basra", BasraLogic.encode(mine + BasraLogic.Move(mySeat, card.rank, card.suit, state.moves)))
+            vm.setMyLog("basra", BasraLogic.encode(mine + BasraLogic.Move(mySeat, card.rank, card.suit, state.moves)))
             Sound.flip()
         }
 
@@ -341,7 +341,6 @@ object BasraGame : PlayzoGame {
                     accent = Table,
                     canRematch = isHost,
                     onRematch = {
-                        if (mySeat >= 0) vm.setMyField("basra", "")
                         vm.setMeta("letter", "")
                         vm.backToLobby()
                     },

@@ -41,6 +41,15 @@
         },
         "marks": {
           ".write": "auth != null && root.child('rooms').child($code).child('meta').child('host').val() === auth.uid"
+        },
+        "logs": {
+          "$uid": {
+            ".read": "auth != null",
+            "$key": {
+              ".write": "auth != null && auth.uid === $uid && (newData.exists() || !data.exists() || root.child('rooms').child($code).child('meta').child('phase').val() !== 'play')",
+              ".validate": "!newData.exists() || (newData.isString() && (data.val() == null || newData.val().beginsWith(data.val())))"
+            }
+          }
         }
       }
     },

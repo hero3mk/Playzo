@@ -837,7 +837,7 @@ object LudoGame : PlayzoGame {
         val looks by vm.looks.collectAsState()
         val n = players.size.coerceAtLeast(1)
         val mySeat = players.indexOfFirst { it.uid == myUid }
-        val logs = players.map { LudoLogic.decode(it.get("ludo"), players.indexOf(it)) }
+        val logs = players.map { LudoLogic.decode(room.log(it.uid, "ludo"), players.indexOf(it)) }
         val state = LudoLogic.replay(n, LudoLogic.merge(logs))
         val myTurn = state.winner < 0 && state.turn == mySeat
         val all = (0 until n).associateWith { state.tokens[it] }
@@ -900,7 +900,7 @@ object LudoGame : PlayzoGame {
             submitting = true
             val mine = logs.getOrNull(mySeat) ?: emptyList()
             val mv = LudoLogic.Move(mySeat, myRoll, token, stamp())
-            vm.setMyField("ludo", LudoLogic.encode(mine + mv))
+            vm.setMyLog("ludo", LudoLogic.encode(mine + mv))
             vm.setMyField("roll", "")
             tapLine = "played pawn $token with $myRoll · at ${mv.at} · was ${mine.size} moves"
             Sound.tap()

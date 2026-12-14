@@ -622,6 +622,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         store.setMyField(c, key, value)
     }
 
+    /** Write my own move log, which lives on its own node so it can be append-only. */
+    fun setMyLog(key: String, value: String?) {
+        val c = code ?: return
+        store.setMyLog(c, key, value)
+    }
+
     fun setMark(round: Int, uid: String?, values: List<Int>) {
         val c = code ?: return
         store.setMark(c, round, uid, values)
