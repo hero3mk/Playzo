@@ -413,4 +413,37 @@ class LudoLogicTest {
         assertEquals(st, LudoLogic.replay(2, log + LudoLogic.Move(1, 6, 0, at)))
         assertEquals(st, LudoLogic.replay(2, log + LudoLogic.Move(0, 6, 0, at)))
     }
+
+    // The bug he hit in practice, pinned at the engine: a move written down for the wrong
+    // seat must be dropped, never applied. That is what kept the board honest while the screen
+    // was writing taps into the wrong seat's log, and it is what keeps a tampered log harmless.
+    @Test
+    fun aMoveWrittenForTheWrongSeatIsDroppedAndTheTurnDoesNotMove() {
+        val fresh = LudoLogic.replay(2, emptyList())
+        assertEquals(0, fresh.turn)
+        // Seat 1 writes a move while seat 0 is to play.
+        val outOfTurn = LudoLogic.replay(2, listOf(LudoLogic.Move(1, 6, 0, 1)))
+        assertEquals(fresh, outOfTurn)
+        // Seat 0 writes its own move, and only then does the turn move on.
+        val legal = LudoLogic.replay(2, listOf(LudoLogic.Move(0, 6, 0, 1)))
+        assertEquals(1, legal.tokens[0][0])
+        assertEquals(0, legal.turn)
+        // A six keeps the turn, so seat 1 writing straight after is out of turn and dropped.
+        val after = LudoLogic.replay(2, listOf(LudoLogic.Move(0, 6, 0, 1), LudoLogic.Move(1, 6, 0, 2)))
+        assertEquals(LudoLogic.BASE, after.tokens[1][0])
+        assertEquals(0, after.turn)
+    }
+
+    @Test
+    fun threeSeatedPlayersTakeTurnsInSeatOrderAndNeverTwice() {
+        val log = ArrayList<LudoLogic.Move>()
+        var at = 1
+        // Everyone passes a three, so nothing moves and the order is the only thing under test.
+        repeat(9) { i -> log.add(LudoLogic.Move(i % 3, 3, LudoLogic.PASS, at++)) }
+        val st = LudoLogic.replay(3, log)
+        assertEquals(0, st.turn)
+        // A move written for a seat whose turn it is not changes nothing at all.
+        val tampered = LudoLogic.replay(3, log + LudoLogic.Move(2, 3, LudoLogic.PASS, at))
+        assertEquals(st, tampered)
+    }
 }
