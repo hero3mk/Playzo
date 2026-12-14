@@ -1055,6 +1055,28 @@ object LudoGame : PlayzoGame {
         }
 
         // Pass automatically when the roll cannot move anything, exactly like online.
+        // The phone takes its own turns, so practice can be played alone. It rolls after a
+        // beat, then moves with one simple plan: bring a pawn out of the yard, otherwise push
+        // the pawn that is furthest along.
+        LaunchedEffect(state.turn, roll, tumbling, state.moves) {
+            if (state.turn == 0 || tumbling || state.winner >= 0) return@LaunchedEffect
+            if (roll == 0) {
+                delay(700)
+                pending = Random.nextInt(1, 7)
+                tumbling = true
+                Sound.dice()
+            }
+        }
+        LaunchedEffect(state.turn, roll, tumbling, legal.size, state.moves) {
+            if (state.turn == 0 || tumbling || state.winner >= 0) return@LaunchedEffect
+            if (roll !in 1..6 || legal.isEmpty()) return@LaunchedEffect
+            delay(650)
+            val pick = legal.maxByOrNull { t ->
+                val at = state.tokens.getOrNull(state.turn)?.getOrNull(t) ?: LudoLogic.BASE
+                if (at == LudoLogic.BASE) -2 else at
+            }
+            if (pick != null) play(pick)
+        }
         LaunchedEffect(roll, tumbling, legal.size) {
             if (roll !in 1..6 || tumbling || legal.isNotEmpty()) return@LaunchedEffect
             delay(1600)
@@ -1069,7 +1091,7 @@ object LudoGame : PlayzoGame {
                 roll in 1..6 -> if (legal.isEmpty()) {
                     if (ar) "مفيش قطعة تتحرك، الدور بيعدي" else "Nothing can move, passing"
                 } else if (ar) "اختار قطعة" else "Pick a pawn"
-                else -> if (ar) "دور اللاعب ${state.turn + 1}" else "Player ${state.turn + 1}'s turn"
+                else -> if (ar) "الموبايل بيلعب" else "The phone is playing"
             },
             onExit = onExit,
             accent = COLOURS[state.turn.coerceIn(0, 3)],
