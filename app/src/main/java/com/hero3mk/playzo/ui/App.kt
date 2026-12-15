@@ -55,6 +55,7 @@ internal fun errorText(t: Txt, code: String?): String? = when (code) {
     "name" -> t.errName
     "code" -> t.errCode
     "notfound" -> t.errNotFound
+    "noplayer" -> t.errNoPlayer
     "full" -> t.errFull
     "started" -> if (t.errStarted.isBlank()) t.errFull else t.errStarted
     "kicked" -> t.errKicked

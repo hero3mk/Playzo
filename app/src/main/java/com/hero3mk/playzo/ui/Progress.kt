@@ -214,6 +214,15 @@ fun RanksScreen(
             }
         }
         Spacer(Modifier.height(14.dp))
+        if (friends.isEmpty()) {
+            Text(
+                if (ar) "لسه مفيش صحاب في الترتيب. ضيف صاحب من تبويب الصحاب وهتلاقي اسمه هنا."
+                else "No friends on the board yet. Add one from the Friends tab and they show up here.",
+                style = Type.caption,
+                color = Muted
+            )
+            Spacer(Modifier.height(10.dp))
+        }
         ordered.forEachIndexed { i, r ->
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 7.dp),
@@ -239,7 +248,11 @@ fun RanksScreen(
                         color = Muted
                     )
                 }
-                Text("${r.wins}", style = Type.number, color = Ink)
+                Text(
+                    r.wins.toString() + " " + t.winsLabel.lowercase(),
+                    style = Type.number,
+                    color = Ink
+                )
             }
             FadeDivider()
         }

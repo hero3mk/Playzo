@@ -191,7 +191,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         account.lookup(raw) { target ->
             if (target == null) {
-                onResult("notfound")
+                // A friend search that finds nobody is not a room problem, and saying "no room
+                // with that code" sent him looking at the room box instead of the name.
+                onResult("noplayer")
                 return@lookup
             }
             account.sendRequest(target) { err -> onResult(err) }
