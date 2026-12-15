@@ -256,6 +256,14 @@ object LudoLogic {
         val places: List<Int> = emptyList()
     )
 
+    /**
+     * True when [roll] is the third six in a row for the seat to play. That roll is cancelled
+     * whole: no pawn moves with it, the streak resets and the turn goes straight to the next
+     * seat. It is a rule of the engine, not a hidden button, so a move sent with it is refused
+     * the same way any other illegal entry is.
+     */
+    fun thirdSix(state: State, roll: Int): Boolean = roll == 6 && state.sixes >= 2
+
     /** True when every seat has a place, which is when the match is over. */
     fun over(state: State): Boolean = state.places.size >= state.tokens.size
 
@@ -314,15 +322,26 @@ object LudoLogic {
             if (mv.roll !in 1..6) return@forEach
             val mine = tokens[turn]
 
+            // A third consecutive six is cancelled before it touches the board: nothing moves,
+            // the streak ends and the turn passes. This sits before the pass check and before
+            // legality, so it holds for a pass and for a client that sends a real pawn with it.
+            if (mv.roll == 6 && sixes >= 2) {
+                sixes = 0
+                lastRoll = mv.roll
+                count++
+                turn = advance(turn, board(), skip)
+                return@forEach
+            }
+
             if (mv.token == PASS) {
                 // A pass is only honest when nothing could move. A seat that passes with a
                 // legal move in hand is trying to skip its own turn, so the entry is dropped.
                 if (legalFor(turn, mv.roll, board()).isNotEmpty()) return@forEach
-                // Nothing could move. A six still counts toward the three-six forfeit.
+                // Nothing could move. A six still counts toward the three-six rule, which is
+                // handled above, so the streak here can only reach two.
                 sixes = if (mv.roll == 6) sixes + 1 else 0
                 lastRoll = mv.roll
                 count++
-                if (sixes >= 3) sixes = 0
                 turn = advance(turn, board(), skip)
                 return@forEach
             }
@@ -357,10 +376,6 @@ object LudoLogic {
                     } else {
                         places.last()
                     }
-                }
-                sixes >= 3 -> {
-                    sixes = 0
-                    turn = advance(turn, tokens.withIndex().associate { it.index to it.value }, skip)
                 }
                 mv.roll == 6 || hits.isNotEmpty() -> Unit // another roll for the same seat
                 else -> turn = advance(turn, tokens.withIndex().associate { it.index to it.value }, skip)

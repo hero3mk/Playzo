@@ -147,15 +147,83 @@ class LudoLogicTest {
     }
 
     @Test
-    fun threeSixesInARowForfeitTheTurn() {
-        val log = listOf(
+    fun theThirdSixIsCancelledBeforeItMovesAnything() {
+        val firstTwo = listOf(
+            LudoLogic.Move(0, 6, 0, 1),
+            LudoLogic.Move(0, 6, 0, 2)
+        )
+        val afterTwo = LudoLogic.replay(2, firstTwo)
+        assertEquals("the second six keeps the turn and the streak", 0, afterTwo.turn)
+        assertEquals(2, afterTwo.sixes)
+        assertEquals(6, afterTwo.tokens[0][0])
+
+        // The third six is cancelled whole: no pawn moves, the streak ends, the turn passes.
+        val afterThree = LudoLogic.replay(2, firstTwo + LudoLogic.Move(0, 6, 0, 3))
+        assertEquals("no pawn moves with the third six", afterTwo.tokens, afterThree.tokens)
+        assertEquals(1, afterThree.turn)
+        assertEquals(0, afterThree.sixes)
+        // The entry is still counted, so the log keeps its place in the order.
+        assertEquals(3, afterThree.moves)
+    }
+
+    @Test
+    fun aMoveSentWithTheThirdSixIsRefused() {
+        val firstTwo = listOf(
+            LudoLogic.Move(0, 6, 0, 1),
+            LudoLogic.Move(0, 6, 0, 2)
+        )
+        val afterTwo = LudoLogic.replay(2, firstTwo)
+        // A client that ignores the rule and sends a real pawn with the third six gets the same
+        // board as one that sends nothing: the engine refuses the move rather than applying it.
+        val withPawn = LudoLogic.replay(2, firstTwo + LudoLogic.Move(0, 6, 3, 3))
+        val withPass = LudoLogic.replay(2, firstTwo + LudoLogic.Move(0, 6, LudoLogic.PASS, 3))
+        assertEquals(afterTwo.tokens, withPawn.tokens)
+        assertEquals(afterTwo.tokens, withPass.tokens)
+        assertEquals(withPass, withPawn)
+        assertEquals(1, withPawn.turn)
+    }
+
+    @Test
+    fun aReconnectAfterTwoSixesKeepsTheStreak() {
+        // A reconnect replays the whole log from the room, so the streak cannot restart at zero
+        // on the phone and hand the player a fresh third roll.
+        val firstTwo = listOf(
+            LudoLogic.Move(0, 6, 0, 1),
+            LudoLogic.Move(0, 6, 0, 2)
+        )
+        val rejoined = LudoLogic.replay(2, firstTwo)
+        assertEquals(2, rejoined.sixes)
+        assertTrue("the rejoined seat must not get a third roll", LudoLogic.thirdSix(rejoined, 6))
+        // And the third six still cancels after the reconnect.
+        val afterThree = LudoLogic.replay(2, firstTwo + LudoLogic.Move(0, 6, 0, 3))
+        assertEquals(rejoined.tokens, afterThree.tokens)
+        assertEquals(1, afterThree.turn)
+    }
+
+    @Test
+    fun onlyTheThirdConsecutiveSixIsCancelled() {
+        val tokens = listOf(
+            List(LudoLogic.TOKENS) { LudoLogic.BASE },
+            List(LudoLogic.TOKENS) { LudoLogic.BASE }
+        )
+        val none = LudoLogic.State(tokens, 0, -1, 0, 0)
+        val one = LudoLogic.State(tokens, 0, -1, 0, 1, sixes = 1)
+        val two = LudoLogic.State(tokens, 0, -1, 0, 2, sixes = 2)
+        assertFalse(LudoLogic.thirdSix(none, 6))
+        assertFalse(LudoLogic.thirdSix(one, 6))
+        assertTrue(LudoLogic.thirdSix(two, 6))
+        // Only a six counts: any other face is a normal roll.
+        assertFalse(LudoLogic.thirdSix(two, 5))
+        // A non-six in between breaks the streak, so the next six is a first six again.
+        val broken = LudoLogic.replay(2, listOf(
             LudoLogic.Move(0, 6, 0, 1),
             LudoLogic.Move(0, 6, 0, 2),
-            LudoLogic.Move(0, 6, 0, 3)
-        )
-        val st = LudoLogic.replay(2, log)
-        assertEquals(1, st.turn)
-        assertEquals(0, st.sixes)
+            LudoLogic.Move(0, 4, 0, 3),
+            LudoLogic.Move(1, 3, LudoLogic.PASS, 4),
+            LudoLogic.Move(0, 6, 0, 5)
+        ))
+        assertEquals(1, broken.sixes)
+        assertFalse(LudoLogic.thirdSix(broken, 6))
     }
 
     // Rule 7: two pawns of one colour block the cell and the path through it.

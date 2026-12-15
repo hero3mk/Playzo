@@ -867,7 +867,13 @@ object LudoGame : PlayzoGame {
         // The die comes from the room's own node, never from the rolling player's seat.
         val shownRoll = LudoLogic.dieValue(state, room.dieSeat, room.dieV, room.dieN)
         val myRoll = if (myTurn) shownRoll else 0
-        val legal = if (myTurn && myRoll in 1..6) LudoLogic.legalFor(mySeat, myRoll, all) else emptyList()
+        // A third six has no move at all: the engine cancels it, so the board shows nothing to
+        // pick and the pass below ends the turn.
+        val legal = if (myTurn && myRoll in 1..6 && !LudoLogic.thirdSix(state, myRoll)) {
+            LudoLogic.legalFor(mySeat, myRoll, all)
+        } else {
+            emptyList()
+        }
         var tumbling by remember { mutableStateOf(false) }
         var face by remember { mutableStateOf(0) }
         // What the last tap on the board actually resolved to. It stays on screen until the
@@ -1051,6 +1057,8 @@ object LudoGame : PlayzoGame {
                 Text(
                     when {
                         tumbling -> if (ar) "بيترمي…" else "Rolling…"
+                        myTurn && LudoLogic.thirdSix(state, myRoll) ->
+                            if (ar) "ستة تالتة، الدور بيعدي" else "Third six, the turn passes"
                         myTurn && myRoll == 0 -> if (ar) "اضغط ارمي" else "Tap roll"
                         myTurn -> if (ar) "اختار قطعة" else "Pick a pawn"
                         else -> if (ar) "استنى دورك" else "Waiting for your turn"
@@ -1125,7 +1133,12 @@ object LudoGame : PlayzoGame {
         var tapLine by remember { mutableStateOf("") }
         val state = LudoLogic.replay(players, log)
         val all = (0 until players).associateWith { state.tokens[it] }
-        val legal = if (roll in 1..6) LudoLogic.legalFor(state.turn, roll, all) else emptyList()
+        // A third six has nothing to play, here as in a room: the engine cancels that roll.
+        val legal = if (roll in 1..6 && !LudoLogic.thirdSix(state, roll)) {
+            LudoLogic.legalFor(state.turn, roll, all)
+        } else {
+            emptyList()
+        }
 
         LaunchedEffect(tumbling) {
             if (!tumbling) return@LaunchedEffect
@@ -1203,6 +1216,8 @@ object LudoGame : PlayzoGame {
             title = if (ar) "لودو" else "Ludo",
             subtitle = when {
                 LudoLogic.over(state) -> if (ar) "خلصت" else "Match over"
+                roll in 1..6 && LudoLogic.thirdSix(state, roll) ->
+                    if (ar) "ستة تالتة، الدور بيعدي" else "Third six, the turn passes"
                 roll in 1..6 -> if (legal.isEmpty()) {
                     if (ar) "مفيش قطعة تتحرك، الدور بيعدي" else "Nothing can move, passing"
                 } else if (ar) "اختار قطعة" else "Pick a pawn"
