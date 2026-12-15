@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -78,9 +79,8 @@ import androidx.compose.foundation.border
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.collectAsState
 import com.hero3mk.playzo.Player
+import com.hero3mk.playzo.AVATAR_GLYPHS
 import com.hero3mk.playzo.Profile
-import com.hero3mk.playzo.ui.NameAvatar
-import com.hero3mk.playzo.ui.PlayerAvatar
 import com.hero3mk.playzo.ui.BannerArt
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
@@ -560,9 +560,13 @@ object LudoGame : PlayzoGame {
                 positions.forEachIndexed { idx, pos ->
                     val cp = LudoLogic.cellFor(seat, pos, idx) ?: return@forEachIndexed
                     val to = if (pos == LudoLogic.BASE) 0 else pos + roll
+                    if (pos == LudoLogic.BASE) inYard.add("$seat-$idx")
                     allTokens.add(Tok(seat, idx, cp, false, LudoLogic.cellFor(seat, to, idx)))
                 }
             }
+            // A pawn still in its yard is drawn at the sheet's yard size and sits a little lower
+            // on its socket than a pawn on the route does on its cell.
+            val inYard = HashSet<String>()
             val byCell = LinkedHashMap<String, MutableList<Tok>>()
             allTokens.forEach { tk ->
                 byCell.getOrPut("${tk.cell.first},${tk.cell.second}") { ArrayList() }.add(tk)
@@ -670,7 +674,10 @@ object LudoGame : PlayzoGame {
                     val back = 1f + 2.9f * (popAge - 1f) * (popAge - 1f) * (popAge - 1f) +
                         1.9f * (popAge - 1f) * (popAge - 1f)
                     val dot = back.coerceAtLeast(0f) * (0.88f + 0.12f * kotlin.math.sin(breathe * 2f * Math.PI.toFloat()))
-                    pawn(spot, cell * 1.04f, COLOURS[tk.seat], scale, tk.legal, dot)
+                    val yard = inYard.contains(tk.seat.toString() + "-" + tk.index)
+                    val pawnH = cell * (if (yard) 0.7328f else 0.7845f)   // 17.0 / 18.2 dp
+                    val lift = cell * (if (yard) 0.0647f else 0.0698f)    // base at +8.3 / +8.9
+                    pawn(Offset(spot.x, spot.y + lift), pawnH, COLOURS[tk.seat], scale, tk.legal, dot)
                     if (hop != null && hop.kind != 0) {
                         val total = ((hop.cells.size - 1) * when (hop.kind) {
                             1 -> captureMs
@@ -796,6 +803,79 @@ object LudoGame : PlayzoGame {
         }
     }
 
+
+    /**
+     * The seat's avatar as the handoff draws it: a dark disc with the corner colour as its ring
+     * and the player's glyph inside. It takes the corner colour, never a violet or gold disc.
+     */
+    @Composable
+    private fun SeatAvatar(p: Player?, look: Profile?, colour: Color, lit: Boolean) {
+        val glyph = if (look != null) {
+            AVATAR_GLYPHS[look.avatar.coerceIn(0, AVATAR_GLYPHS.size - 1)]
+        } else {
+            (p?.name ?: "?").trim().take(1).ifBlank { "?" }.uppercase()
+        }
+        Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(38.dp)) {
+                val r = size.minDimension / 2f - 0.65.dp.toPx()
+                drawCircle(Color(0xFF0C0A18), r)
+                drawCircle(
+                    color = colour.copy(alpha = if (lit) 215f / 255f else 120f / 255f),
+                    radius = r,
+                    style = Stroke(width = 1.3.dp.toPx())
+                )
+            }
+            Text(glyph, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+
+    /**
+     * One seat-card pip: a pawn still in the yard is a small pawn, and a pawn on the board is a
+     * ring. Both are the corner colour, so a pip never introduces a fifth colour.
+     */
+    @Composable
+    private fun SeatPip(colour: Color, out: Boolean) {
+        Canvas(Modifier.size(13.6.dp)) {
+            val c = Offset(size.width / 2f, size.height / 2f)
+            if (out) {
+                drawCircle(colour.copy(alpha = 26f / 255f), 3.2.dp.toPx(), c)
+                drawCircle(
+                    colour.copy(alpha = 95f / 255f),
+                    3.2.dp.toPx(),
+                    c,
+                    style = Stroke(width = 0.9.dp.toPx())
+                )
+            } else {
+                // 11.6 dp tall, its base 5.6 dp under the pip's centre.
+                val h = 11.6.dp.toPx()
+                val w = h * 0.66f
+                val base = c.y + 5.6.dp.toPx()
+                val headR = w * 0.30f
+                val headY = base - h + headR
+                drawCircle(colour, headR, Offset(c.x, headY))
+                val body = Path()
+                body.moveTo(c.x - w * 0.10f, headY + headR * 0.5f)
+                body.cubicTo(
+                    c.x - w * 0.16f, headY + h * 0.42f,
+                    c.x - w * 0.50f, base - h * 0.20f,
+                    c.x - w * 0.50f, base - h * 0.10f
+                )
+                body.cubicTo(
+                    c.x - w * 0.50f, base,
+                    c.x + w * 0.50f, base,
+                    c.x + w * 0.50f, base - h * 0.10f
+                )
+                body.cubicTo(
+                    c.x + w * 0.50f, base - h * 0.20f,
+                    c.x + w * 0.16f, headY + h * 0.42f,
+                    c.x + w * 0.10f, headY + headR * 0.5f
+                )
+                body.close()
+                drawPath(body, colour)
+            }
+        }
+    }
+
     /**
      * A seat as the handoff draws it: a dark card with the player's colour on its rim, the
      * picture in its frame, the name and the seat tag, four pips for the four pawns, and a TURN
@@ -827,11 +907,7 @@ object LudoGame : PlayzoGame {
                     .padding(horizontal = 10.dp, vertical = 8.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (look != null) {
-                        PlayerAvatar(look, 34.dp)
-                    } else {
-                        NameAvatar(p?.name ?: "?", 34.dp)
-                    }
+                    SeatAvatar(p, look, colour, lit)
                     Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -853,21 +929,10 @@ object LudoGame : PlayzoGame {
                         }
                         Spacer(Modifier.height(4.dp))
                         // Four pips: a pawn still in the yard is solid, one on the board is a ring.
-                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                             (0 until LudoLogic.TOKENS).forEach { i ->
                                 val pos = tokens?.getOrNull(i) ?: LudoLogic.BASE
-                                val out = pos != LudoLogic.BASE
-                                Box(
-                                    Modifier
-                                        .size(7.dp)
-                                        .clip(RoundedCornerShape(50))
-                                        .background(if (out) colour.copy(alpha = 0.10f) else colour)
-                                        .border(
-                                            width = 0.9.dp,
-                                            color = colour.copy(alpha = if (out) 0.37f else 1f),
-                                            shape = RoundedCornerShape(50)
-                                        )
-                                )
+                                SeatPip(colour, out = pos != LudoLogic.BASE)
                             }
                         }
                     }
@@ -930,13 +995,15 @@ object LudoGame : PlayzoGame {
                     letterSpacing = 2.6.sp
                 )
                 Spacer(Modifier.height(6.dp))
-                // The trophy, in the winner's colour.
-                Box(contentAlignment = Alignment.Center) {
-                    Canvas(Modifier.size(34.dp)) {
-                        drawCircle(COLOURS[(places.firstOrNull() ?: 0).coerceIn(0, 3)].copy(alpha = 0.18f))
-                    }
-                    Text("★", color = COLOURS[(places.firstOrNull() ?: 0).coerceIn(0, 3)], fontSize = 18.sp)
-                }
+                // The trophy: the glyph alone in the winner's corner colour, at 0.042 of the
+                // screen width. No disc behind it.
+                val winColour = COLOURS[(places.firstOrNull() ?: 0).coerceIn(0, 3)]
+                Text(
+                    "★",
+                    color = winColour,
+                    fontSize = (LocalConfiguration.current.screenWidthDp * 0.042f).sp,
+                    fontWeight = FontWeight.Black
+                )
                 Spacer(Modifier.height(8.dp))
                 Text(
                     when {
@@ -1200,9 +1267,6 @@ object LudoGame : PlayzoGame {
         }
         var tumbling by remember { mutableStateOf(false) }
         var face by remember { mutableStateOf(0) }
-        // What the last tap on the board actually resolved to. It stays on screen until the
-        // next tap, so a screenshot tells us where the board thinks the finger landed.
-        var tapLine by remember { mutableStateOf("") }
         // One move per roll: the write takes a round trip, and a second tap inside that window
         // used to write a second move with the same roll.
         var submitting by remember { mutableStateOf(false) }
@@ -1255,20 +1319,21 @@ object LudoGame : PlayzoGame {
             // The room holds the roll, not my own seat, and the write is a transaction so a
             // second tap in the same turn cannot replace the number the board will use.
             vm.rollDie(mySeat, v, state.moves) { err ->
-                if (err != null) tapLine = "die refused: $err"
+                // A refused write is not the player's problem: the board keeps its state and
+                // the die well stays tappable, so the next tap rolls again.
+                if (err != null) tumbling = false
             }
         }
 
         fun play(token: Int) {
             if (!myTurn || myRoll !in 1..6 || tumbling || submitting) {
-                tapLine = "play refused: turn $myTurn roll $myRoll tumbling $tumbling busy $submitting seat $mySeat"
+
                 return
             }
             submitting = true
             val mine = logs.getOrNull(mySeat) ?: emptyList()
             val mv = LudoLogic.Move(mySeat, myRoll, token, stamp())
             vm.setMyLog("ludo", LudoLogic.encode(mine + mv))
-            tapLine = "played pawn $token with $myRoll · at ${mv.at} · was ${mine.size} moves"
             Sound.tap()
         }
 
@@ -1300,8 +1365,8 @@ object LudoGame : PlayzoGame {
                 myTurn -> if (myRoll in 1..6) {
                     if (legal.isEmpty()) {
                         if (ar) "مفيش قطعة تتحرك بالرقم ده، الدور بيعدي" else "Nothing can move on that, passing your turn"
-                    } else if (ar) "اختار قطعة" else "Pick a pawn"
-                } else if (ar) "ارمي الزهر" else "Roll the die"
+                    } else ""
+                } else ""
                 else -> if (ar) "دور ${players.getOrNull(state.turn)?.name ?: ""}" else "${players.getOrNull(state.turn)?.name ?: ""}'s turn"
             },
             onExit = vm::leave,
@@ -1382,7 +1447,7 @@ object LudoGame : PlayzoGame {
                         roll = myRoll,
                         showMoves = !tumbling && myTurn,
                         onToken = { play(it) },
-                        onTapReport = { tapLine = it },
+                        onTapReport = {},
                         arText = ar
                     )
                 }
@@ -1409,12 +1474,6 @@ object LudoGame : PlayzoGame {
                         }
                     }
                 }
-                // The tap report is a developer line, not a player's: release builds never show it.
-                if (com.hero3mk.playzo.BuildConfig.DEBUG && tapLine.isNotBlank()) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(tapLine, color = Muted, fontSize = 10.sp, maxLines = 2)
-                }
-                Spacer(Modifier.height(6.dp))
                 Spacer(Modifier.height(6.dp))
                 val canRoll = myTurn && myRoll == 0 && !tumbling
                 // The bottom card, as the handoff draws it: a die well on the left and one roll
@@ -1512,7 +1571,6 @@ object LudoGame : PlayzoGame {
         var pending by remember { mutableStateOf(0) }
         // What the last tap on the practice board resolved to, so a screenshot can say why a
         // pawn did or did not move. The same line the room board carries.
-        var tapLine by remember { mutableStateOf("") }
         val state = LudoLogic.replay(players, log)
         val all = (0 until players).associateWith { state.tokens[it] }
         // A third six has nothing to play, here as in a room: the engine cancels that roll.
@@ -1672,10 +1730,6 @@ object LudoGame : PlayzoGame {
                     )
                     Spacer(Modifier.height(8.dp))
                 }
-                if (tapLine.isNotBlank()) {
-                    Text(tapLine, color = Muted, fontSize = 10.sp, maxLines = 2)
-                    Spacer(Modifier.height(6.dp))
-                }
                 // Practice carries the same headers as a room, so the board never looks like a
                 // different game: each yard's corner says who is playing it, and the seat to
                 // move is lit. The names are made here because there is no room to read them.
@@ -1694,7 +1748,7 @@ object LudoGame : PlayzoGame {
                         roll = roll,
                         showMoves = !tumbling && state.turn == 0,
                         onToken = { play(it) },
-                        onTapReport = { tapLine = it },
+                        onTapReport = {},
                         arText = ar
                     )
                     YardHeads(state, seats, emptyMap(), 0)
