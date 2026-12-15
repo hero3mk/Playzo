@@ -492,14 +492,14 @@ object LudoGame : PlayzoGame {
             // route, separate tiles, white safe cells with a star, coloured start cells with a
             // centred arrow, home columns as one bar with dividers, yards, and the centre.
             // No rail and no line along the route, and nothing at the end of a home column.
-            conceptCBoard(cell, if (LudoLogic.over(state)) -1 else state.turn, count)
+            conceptCBoard(cell, if (LudoLogic.over(state)) -1 else state.turn, count, rot)
             if (overAt > 0L) {
                 if (winTick < 0) Unit
                 val t = System.currentTimeMillis() - overAt
                 val winner = state.places.firstOrNull() ?: state.turn
                 // The column lights cell by cell, 110 ms apart, and stays lit as the path the
                 // pawn walked.
-                LudoArt.homeRun(winner).forEachIndexed { k, c ->
+                LudoArt.homeRun(winner).map { turned(it, rot) }.forEachIndexed { k, c ->
                     val start = k * 110L
                     if (t >= start) {
                         val f = ((t - start) / 350f).coerceIn(0f, 1f)
@@ -1077,7 +1077,7 @@ object LudoGame : PlayzoGame {
         }
         val p = throwAt.value
         // The faces step while it turns and settle on the landed one before it stops.
-        val shown = if (tumbling) {
+        val shown = if (!tumbling && face !in 1..6) 1 else if (tumbling) {
             val order = intArrayOf(1, 4, 2, 6, 5, 3)
             if (p >= LudoDie.settleAt) face else order[((p * 6f).toInt()).coerceIn(0, 5)]
         } else {
@@ -1307,9 +1307,6 @@ object LudoGame : PlayzoGame {
             accent = COLOURS[mySeat.coerceIn(0, 3)],
             rules = if (ar) info.rulesAr else info.rulesEn
         ) {
-            PlayerBar(players, myUid, players.getOrNull(state.turn)?.uid)
-            Spacer(Modifier.height(12.dp))
-
             if (showResult) {
                 val order = if (state.places.isNotEmpty()) state.places else LudoLogic.ranking(state.tokens)
                 ConceptResult(
@@ -1411,29 +1408,12 @@ object LudoGame : PlayzoGame {
                         }
                     }
                 }
-                if (tapLine.isNotBlank()) {
+                // The tap report is a developer line, not a player's: release builds never show it.
+                if (com.hero3mk.playzo.BuildConfig.DEBUG && tapLine.isNotBlank()) {
                     Spacer(Modifier.height(6.dp))
                     Text(tapLine, color = Muted, fontSize = 10.sp, maxLines = 2)
                 }
                 Spacer(Modifier.height(6.dp))
-                // One control bar, not a band: the die sits at icon size beside the roll button,
-                // the way the reference has it, and the height that used to go to the die's own
-                // band stays with the board. Its state is the line above, not a second button.
-                Text(
-                    when {
-                        tumbling -> if (ar) "بيترمي…" else "Rolling…"
-                        myTurn && LudoLogic.thirdSix(state, myRoll) ->
-                            if (ar) "ستة تالتة، الدور بيعدي" else "Third six, the turn passes"
-                        myTurn && myRoll == 0 -> if (ar) "اضغط ارمي" else "Tap roll"
-                        myTurn -> if (ar) "اختار قطعة" else "Pick a pawn"
-                        else -> if (ar) "استنى دورك" else "Waiting for your turn"
-                    },
-                    style = Type.caption,
-                    color = if (myTurn) Ink else Muted,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                )
                 Spacer(Modifier.height(6.dp))
                 val canRoll = myTurn && myRoll == 0 && !tumbling
                 // The bottom card, as the handoff draws it: a die well on the left and one roll

@@ -23,8 +23,8 @@ import kotlin.math.sin
  * home column. The path is carried by separate tiles over a continuous band instead.
  */
 /** The board art, as one call from the drawing pass. */
-internal fun DrawScope.conceptCBoard(cell: Float, active: Int, players: Int) =
-    with(LudoArt) { board(cell, active, players) }
+internal fun DrawScope.conceptCBoard(cell: Float, active: Int, players: Int, rot: Int) =
+    with(LudoArt) { board(cell, active, players, rot) }
 
 internal object LudoArt {
 
@@ -79,26 +79,39 @@ internal object LudoArt {
     )
 
     /** Draws the whole static board. [active] is the seat to move, or -1. */
-    fun DrawScope.board(cell: Float, active: Int, players: Int) {
+    fun DrawScope.board(cell: Float, active: Int, players: Int, rot: Int) {
+        // Every cell goes through the same turn the pawns do. Without this the art stays in seat
+        // zero's orientation while the pawns turn with the viewer, and a seat's pawns end up in
+        // another seat's yard: four colour systems on one board.
         val s = cell / 23.2f            // the handoff's numbers are for a 23.2 dp cell
         val w = cell * 15f
         val x0 = 0f
         val y0 = 0f
         slab(x0, y0, w, s)
-        ribbon(cell)
+        ribbon(cell, rot)
         LudoLogic.TRACK_CELLS.forEachIndexed { i, c ->
             val safe = i in LudoLogic.SAFE
             if (safe && safeCells.contains(c)) return@forEachIndexed
             if (i % 13 == 0) return@forEachIndexed   // start cells are drawn over their tile
-            tile(c.first * cell, c.second * cell, cell, s)
+            val t = turned(c, rot)
+            tile(t.first * cell, t.second * cell, cell, s)
         }
-        safeCells.forEach { (cx, cy) -> safeTile(cx * cell, cy * cell, cell, s) }
+        safeCells.forEach { (cx, cy) ->
+            val t = turned(cx to cy, rot)
+            safeTile(t.first * cell, t.second * cell, cell, s)
+        }
         for (seat in 0 until 4) {
-            val at = LudoLogic.TRACK_CELLS[LudoLogic.STARTS[seat]]
-            startTile(at.first * cell, at.second * cell, cell, s, seat, seat == active && seat < players)
+            val idx = LudoLogic.STARTS[seat]
+            val at = turned(LudoLogic.TRACK_CELLS[idx], rot)
+            val next = turned(LudoLogic.TRACK_CELLS[(idx + 1) % LudoLogic.TRACK_CELLS.size], rot)
+            startTile(
+                at.first * cell, at.second * cell, cell, s, seat,
+                seat == active && seat < players,
+                (next.first - at.first).toFloat() to (next.second - at.second).toFloat()
+            )
         }
-        for (seat in 0 until 4) homeColumn(seat, cell, s, seat == active && seat < players)
-        for (seat in 0 until 4) yard(seat, cell, s, seat == active && seat < players)
+        for (seat in 0 until 4) homeColumn(seat, cell, s, seat == active && seat < players, rot)
+        for (seat in 0 until 4) yard(seat, cell, s, seat == active && seat < players, rot)
         centre(cell, s)
     }
 
@@ -134,20 +147,22 @@ internal object LudoArt {
     }
 
     /** The continuous band under the route: one pass that joins the tiles, one that is the band. */
-    private fun DrawScope.ribbon(cell: Float) {
+    private fun DrawScope.ribbon(cell: Float, rot: Int) {
         val join = 26.4f * (cell / 23.2f)
         val inner = 23.2f * (cell / 23.2f)
-        LudoLogic.TRACK_CELLS.forEach { (cx, cy) ->
+        LudoLogic.TRACK_CELLS.forEach { c ->
+            val t = turned(c, rot)
             drawRect(
                 color = ribbonRim,
-                topLeft = Offset(cx * cell + (cell - join) / 2f, cy * cell + (cell - join) / 2f),
+                topLeft = Offset(t.first * cell + (cell - join) / 2f, t.second * cell + (cell - join) / 2f),
                 size = Size(join, join)
             )
         }
-        LudoLogic.TRACK_CELLS.forEach { (cx, cy) ->
+        LudoLogic.TRACK_CELLS.forEach { c ->
+            val t = turned(c, rot)
             drawRect(
                 color = ribbon,
-                topLeft = Offset(cx * cell + (cell - inner) / 2f, cy * cell + (cell - inner) / 2f),
+                topLeft = Offset(t.first * cell + (cell - inner) / 2f, t.second * cell + (cell - inner) / 2f),
                 size = Size(inner, inner)
             )
         }
@@ -221,7 +236,15 @@ internal object LudoArt {
         drawPath(p, colour)
     }
 
-    private fun DrawScope.startTile(x: Float, y: Float, cell: Float, s: Float, seat: Int, active: Boolean) {
+    private fun DrawScope.startTile(
+        x: Float,
+        y: Float,
+        cell: Float,
+        s: Float,
+        seat: Int,
+        active: Boolean,
+        dir: Pair<Float, Float>
+    ) {
         val colour = seats[seat.coerceIn(0, 3)]
         drawRoundRect(
             color = colour.copy(alpha = if (active) 0.36f else 0.20f),
@@ -248,7 +271,9 @@ internal object LudoArt {
         // One arrow, centred, pointing the way the pawn leaves the cell.
         val cx = x + cell / 2f
         val cy = y + cell / 2f
-        val (dx, dy) = startDir[seat.coerceIn(0, 3)]
+        // The way the pawn actually leaves the cell, read from the route itself, so the four
+        // arrows cannot disagree with the board.
+        val (dx, dy) = dir
         val apex = Offset(cx + dx * 5.4f * s, cy + dy * 5.4f * s)
         val back = Offset(cx - dx * 2.7f * s, cy - dy * 2.7f * s)
         val side = Offset(-dy * 3.9f * s, dx * 3.9f * s)
@@ -262,8 +287,8 @@ internal object LudoArt {
     }
 
     /** Five cells as one bar with dividers, and no marker at the end of the run. */
-    private fun DrawScope.homeColumn(seat: Int, cell: Float, s: Float, active: Boolean) {
-        val run = homeRun(seat)
+    private fun DrawScope.homeColumn(seat: Int, cell: Float, s: Float, active: Boolean, rot: Int) {
+        val run = homeRun(seat).map { turned(it, rot) }
         val colour = seats[seat.coerceIn(0, 3)]
         val first = run.first()
         val last = run.last()
@@ -320,8 +345,8 @@ internal object LudoArt {
         }
     }
 
-    private fun DrawScope.yard(seat: Int, cell: Float, s: Float, active: Boolean) {
-        val cells = LudoLogic.yardCells(seat)
+    private fun DrawScope.yard(seat: Int, cell: Float, s: Float, active: Boolean, rot: Int) {
+        val cells = LudoLogic.yardCells(seat).map { turned(it, rot) }
         val ox = minOf(cells[0].first, cells[1].first, cells[2].first, cells[3].first) - 1
         val oy = minOf(cells[0].second, cells[1].second, cells[2].second, cells[3].second) - 1
         val left = ox * cell
@@ -336,8 +361,10 @@ internal object LudoArt {
                 cornerRadius = CornerRadius(18f * s)
             )
         }
+        // A yard has to read as that player's colour even when it is empty, so the tint is
+        // stronger than a wash and the sockets are darker than the floor.
         drawRoundRect(
-            color = mix(yardBase, colour, if (active) 0.24f else 0.19f),
+            color = mix(yardBase, colour, if (active) 0.42f else 0.34f),
             topLeft = Offset(left + 1.1f * s, top + 1.1f * s),
             size = Size(size - 2.2f * s, size - 2.2f * s),
             cornerRadius = CornerRadius(7f * s)
