@@ -742,21 +742,31 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _savedRoom.value = local.lastRoom()
         if (configured) try {
             // Check the ID only once the account exists: before that there is no uid to claim it.
+            account.setFriendsSink { list -> _friends.value = list }
+            account.onInvites = { list -> _invites.value = list }
             account.goOnline { err ->
                 if (err != null) _server.value = err else ensurePid()
                 // The cache follows the account: once the uid is known, this phone reads and writes
                 // only that account's profile and history.
                 adoptAccountCache()
+                // And only now can the friends and requests listeners be attached. They need the
+                // uid to know which node to watch, so attaching them before the account exists
+                // left them attached to nothing: a request sent to this phone landed in the
+                // database and was never read, and the friend list stayed empty for good.
+                attachSocial()
             }
-            account.setFriendsSink { list -> _friends.value = list }
-            account.onInvites = { list -> _invites.value = list }
-            account.watchFriends { list -> _friends.value = list }
-            account.watchRequests { list -> _requests.value = list }
             syncProfile()
         } catch (t: Throwable) {
             // Firebase is a network extra: if it misbehaves the app still opens.
             Diag.crash(t)
         }
+    }
+
+    /** Watch the friend list and the incoming requests for whoever is signed in right now. */
+    private fun attachSocial() {
+        if (!configured || store.uid == null) return
+        account.watchFriends { list -> _friends.value = list }
+        account.watchRequests { list -> _requests.value = list }
     }
 
     /**
@@ -786,6 +796,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (transition != AccountTransition.SignedOut && outcome == AuthOutcome.SignedIn) {
                 adoptAccountCache()
                 syncProfile()
+                // A different account means different friends and a different mailbox.
+                _friends.value = emptyList()
+                _requests.value = emptyList()
+                attachSocial()
             } else {
                 _server.value = authMessage(outcome, _lang.value == "ar")
             }
@@ -805,8 +819,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _savedRoom.value = null
         _friends.value = emptyList()
         _server.value = signOutDone(_lang.value == "ar")
+        _requests.value = emptyList()
         store.prepare { err ->
-            if (err == null) adoptAccountCache() else _server.value = authMessage(AuthOutcome.Offline, _lang.value == "ar")
+            if (err == null) {
+                adoptAccountCache()
+                // The guest is a new uid, so the friends and requests listeners follow it.
+                attachSocial()
+            } else {
+                _server.value = authMessage(AuthOutcome.Offline, _lang.value == "ar")
+            }
         }
     }
 
