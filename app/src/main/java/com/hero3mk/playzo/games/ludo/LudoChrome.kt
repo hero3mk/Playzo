@@ -1,6 +1,15 @@
 package com.hero3mk.playzo.games.ludo
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.lerp
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -41,6 +50,9 @@ import com.hero3mk.playzo.ui.Muted
 import com.hero3mk.playzo.ui.a
 
 /** The die's measurements, from the handoff, in one place for the art and the game. */
+/** The pawn's dark edge, shared by the glyph and the board it stands on. */
+internal val PAWN_EDGE = Color(0xFF0B0918)
+
 internal object LudoDie {
     // The handoff's die: a 33 dp front face with a depth of 0.36 of it, so the silhouette is
     // 44.9 dp and the well around it is a full thumb target.
@@ -459,8 +471,8 @@ Box(
                 .clickable(enabled = canRoll) { onRoll() },
             contentAlignment = Alignment.Center
         ) {
-            Die(
-                face = if (tumbling) face else shownRoll,
+            LudoDieFace(
+                face = face,
                 enabled = canRoll,
                 tumbling = tumbling,
                 ar = ar

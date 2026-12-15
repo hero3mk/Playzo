@@ -31,14 +31,14 @@ internal object LudoArt {
     // ---- palette (handoff section 2) ----
     val slabTop = Color(0xFF100E1E)
     val slabBottom = Color(0xFF080612)
-    // The band has to read as a path under the tiles, so it is lighter than the slab by a lot,
-    // not by a shade: the 3.8 dp gaps between tiles are the only place it shows.
-    val ribbon = Color(0xFF5C6396)
-    val ribbonRim = Color(0x9E9AA2DA)
+    // The band is darker than the cells it separates, which is what makes the cells read as tiles
+    // laid on a path. Lightening it turned the gaps into grout lines.
+    val ribbon = Color(0xFF272B47)
+    val ribbonRim = Color(0x788086C2)
     val tileTop = Color(0xFF4E5285)
     val tileBottom = Color(0xFF383C66)
     val tileRim = Color(0x5CA8AEE4)
-    val tileGloss = Color(0x8CD4DAFF)
+    val tileGloss = Color(0x5AD4DAFF)
     val safeTop = Color(0xFFF4F0FF)
     val safeBottom = Color(0xFFD5CEEE)
     val safeStar = Color(0xFF191536)
@@ -120,30 +120,36 @@ internal object LudoArt {
     }
 
     private fun DrawScope.slab(x: Float, y: Float, w: Float, s: Float) {
+        // The handoff puts the slab 4.5 dp outside the grid, not on its edge: drawn on the edge
+        // the rim and the drop shadow fall outside the board and the whole thing looks flat.
+        val out = 4.5f * s
+        val sx = x - out
+        val sy = y - out
+        val sw = w + out * 2f
         val r = CornerRadius(16f * s)
         // The glow and the shadow are flat approximations: no blur in this draw pass, so the glow
         // is a wider, fainter rounded rect and the shadow sits under the slab.
         drawRoundRect(
             color = chromeViolet.copy(alpha = 0.16f),
-            topLeft = Offset(x - 3f * s, y - 2f * s),
-            size = Size(w + 6f * s, w + 10f * s),
+            topLeft = Offset(sx - 3f * s, sy - 2f * s),
+            size = Size(sw + 6f * s, sw + 10f * s),
             cornerRadius = CornerRadius(20f * s)
         )
         drawRoundRect(
             color = black.copy(alpha = 0.55f),
-            topLeft = Offset(x, y + 4f * s),
-            size = Size(w, w),
+            topLeft = Offset(sx, sy + 4f * s),
+            size = Size(sw, sw),
             cornerRadius = r
         )
         drawRoundRect(
-            brush = Brush.verticalGradient(listOf(slabTop, slabBottom), startY = y, endY = y + w),
-            topLeft = Offset(x, y),
-            size = Size(w, w),
+            brush = Brush.verticalGradient(listOf(slabTop, slabBottom), startY = sy, endY = sy + sw),
+            topLeft = Offset(sx, sy),
+            size = Size(sw, sw),
             cornerRadius = r
         )
         drawRoundRect(
-            color = chromeViolet.copy(alpha = 0.52f),
-            topLeft = Offset(x, y),
+            color = chromeViolet.copy(alpha = 92f / 255f),
+            topLeft = Offset(sx, sy),
             size = Size(w, w),
             cornerRadius = r,
             style = Stroke(width = 1f * s)
@@ -192,9 +198,9 @@ internal object LudoArt {
         // The gloss line, inset 4.6 from both ends and 1.1 from the top of the tile.
         drawLine(
             color = tileGloss,
-            start = Offset(x + inset + 4.6f * s, y + inset + 1.6f * s),
-            end = Offset(x + cell - inset - 4.6f * s, y + inset + 1.6f * s),
-            strokeWidth = 1.1f * s
+            start = Offset(x + 6.5f * s, y + 3.0f * s),
+            end = Offset(x + 16.7f * s, y + 3.0f * s),
+            strokeWidth = 0.6f * s
         )
     }
 
@@ -363,36 +369,14 @@ internal object LudoArt {
         // The sheet's yard: the corner colour mixed 0.24 into the floor when it is that seat's
         // turn and 0.19 when it is not. A heavier tint turned the corner into a flat block of
         // colour and lost the sockets in it.
-        // A yard has to be unmistakably its seat colour at a glance. At the sheet's 0.24 mix the
-        // yellow corner came out brown and the whole board read as four dark blocks, so the fill
-        // is a real tint of the colour and the plate inside it carries the depth.
+        // The concept's yard exactly: 19 percent of the corner colour over the floor when it is
+        // idle and 24 when it is that seat's turn, with a 1.2 dp rim of the colour at alpha 175
+        // or 118. The weight that made the corner a heavy block was the border, not the fill.
         drawRoundRect(
-            brush = Brush.verticalGradient(
-                listOf(
-                    mix(colour, Color(0xFF0B0A16), if (active) 0.20f else 0.30f),
-                    mix(colour, Color(0xFF0B0A16), if (active) 0.38f else 0.48f)
-                ),
-                startY = top, endY = top + size
-            ),
+            color = mix(yardBase, colour, if (active) 0.24f else 0.19f),
             topLeft = Offset(left + 1.1f * s, top + 1.1f * s),
             size = Size(size - 2.2f * s, size - 2.2f * s),
             cornerRadius = CornerRadius(7f * s)
-        )
-        // The inner plate: a slightly darker floor inside the yard's rim, so the corner reads as a
-        // place with a floor rather than one flat block of colour.
-        val plate = 0.42f * cell
-        drawRoundRect(
-            color = mix(colour, Color(0xFF07060F), if (active) 0.62f else 0.72f),
-            topLeft = Offset(left + plate, top + plate),
-            size = Size(size - plate * 2f, size - plate * 2f),
-            cornerRadius = CornerRadius(10f * s)
-        )
-        drawRoundRect(
-            color = mix(colour, white, 0.30f).copy(alpha = if (active) 0.55f else 0.34f),
-            topLeft = Offset(left + plate, top + plate),
-            size = Size(size - plate * 2f, size - plate * 2f),
-            cornerRadius = CornerRadius(10f * s),
-            style = Stroke(width = 0.9f * s)
         )
         drawRoundRect(
             color = colour.copy(alpha = if (active) 175f / 255f else 118f / 255f),
@@ -401,6 +385,7 @@ internal object LudoArt {
             cornerRadius = CornerRadius(7f * s),
             style = Stroke(width = 1.2f * s)
         )
+        if (active) Unit
         // Four sockets, a 2 x 2 cluster centred in the yard.
         val socketR = 15.4f * s
         val gap = 9f * s
@@ -409,15 +394,14 @@ internal object LudoArt {
         val cy = top + size / 2f
         for (sx in listOf(-1f, 1f)) for (sy in listOf(-1f, 1f)) {
             val c = Offset(cx + sx * step / 2f, cy + sy * step / 2f)
-            // A socket is a recess in this yard's colour: a dark seat tint, a lighter inner shade
-            // so it reads as a hollow, and a bright rim. Pure black read as four holes.
-            drawCircle(mix(colour, Color(0xFF07060F), 0.80f), socketR, c)
-            drawCircle(mix(colour, Color(0xFF07060F), 0.66f), socketR * 0.74f, c)
+            // The concept's socket: a dark recess with a thin rim of the corner colour, not a
+            // ring with a plate inside it.
+            drawCircle(socketFill, socketR, c)
             drawCircle(
-                color = mix(colour, white, 0.12f).copy(alpha = if (active) 0.86f else 0.62f),
+                color = colour.copy(alpha = if (active) 115f / 255f else 78f / 255f),
                 radius = socketR,
                 center = c,
-                style = Stroke(width = 1.1f * s)
+                style = Stroke(width = 0.9f * s)
             )
         }
     }
@@ -449,23 +433,14 @@ internal object LudoArt {
                 lineTo(pts[1].x, pts[1].y)
                 close()
             }
-            drawPath(p, mix(colour, Color(0xFF0B0A16), 0.10f))
-            drawPath(p, mix(colour, white, 0.55f).copy(alpha = 0.95f), style = Stroke(width = 1.2f * s))
+            drawPath(p, mix(colour, Color(0xFF0B0A16), 0.15f))
+            drawPath(p, mix(colour, white, 0.40f).copy(alpha = 225f / 255f), style = Stroke(width = 0.9f * s))
         }
         drawRoundRect(
-            color = chromeViolet.copy(alpha = 0.39f),
+            color = chromeViolet.copy(alpha = 100f / 255f),
             topLeft = Offset(left, top),
             size = Size(size, size),
             cornerRadius = r,
-            style = Stroke(width = 1f * s)
-        )
-        // A dark plate under the middle, so the four wedges read as four shapes meeting on a
-        // plate instead of a pinwheel of flat triangles.
-        drawCircle(centreBase, 13.2f * s, c)
-        drawCircle(
-            color = chromeViolet.copy(alpha = 0.30f),
-            radius = 13.2f * s,
-            center = c,
             style = Stroke(width = 1f * s)
         )
         // The rhombus and the dot: the only place the chrome's cyan appears on the board.
