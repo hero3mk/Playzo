@@ -2,6 +2,7 @@ package com.hero3mk.playzo.games.ludo
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -415,4 +416,86 @@ internal fun LudoDieFace(
             )
         }
     }
+}
+
+/**
+ * The bottom card: the die's well on the left and one roll control beside it. The control says
+ * what is happening, so nothing under the board has to say it twice.
+ */
+@Composable
+internal fun LudoBottomCard(
+    face: Int,
+    canRoll: Boolean,
+    tumbling: Boolean,
+    status: String,
+    ar: Boolean,
+    onRoll: () -> Unit
+) {
+// The bottom card, as the handoff draws it: a die well on the left and one roll
+// control beside it. The control says what is happening, so the line above it is
+// not needed twice.
+Box(
+    Modifier
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(26.dp))
+        .background(
+            Brush.verticalGradient(listOf(Color(0xFF131126), Color(0xFF0B0918)))
+        )
+        .border(1.dp, Color(0xFF292541), RoundedCornerShape(26.dp))
+        .padding(12.dp)
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        // The well: a recess the die sits in, wider than the die on every side.
+        Box(
+            Modifier
+                .size(72.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF0A0816), Color(0xFF070610))
+                    )
+                )
+                .border(1.dp, Color(0xFF2E2A49), RoundedCornerShape(20.dp))
+                .clickable(enabled = canRoll) { onRoll() },
+            contentAlignment = Alignment.Center
+        ) {
+            Die(
+                face = if (tumbling) face else shownRoll,
+                enabled = canRoll,
+                tumbling = tumbling,
+                ar = ar
+            ) { onRoll() }
+        }
+        Spacer(Modifier.width(12.dp))
+        Box(
+            Modifier
+                .weight(1f)
+                .height(60.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF9B5CF8), Color(0xFF8547F0), Color(0xFF6D34DF))
+                    )
+                )
+                .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(20.dp))
+                .clickable(enabled = canRoll) { onRoll() },
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    if (ar) "ارمي الزهر" else "ROLL DICE",
+                    color = Color.White,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Black
+                )
+                Text(
+                    status
+                    color = Color.White.copy(alpha = 0.80f),
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
 }
