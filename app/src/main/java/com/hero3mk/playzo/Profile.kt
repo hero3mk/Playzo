@@ -128,11 +128,22 @@ fun xpForMatch(points: Int, place: Int): Int {
     return base + scored + win
 }
 
-/** Usernames: 3 to 16 characters, letters, digits, underscore. */
+/**
+ * Usernames: 3 to 16 characters, letters, digits, underscore, and single spaces between words.
+ * A name like "Youssef Emad" or "يوسف عماد" is a name, not an error: the space was refused
+ * before, so a correct name was told it had characters that are not allowed.
+ */
 fun usernameProblem(raw: String): String? {
-    val v = raw.trim()
+    val v = usernameKey(raw)
     if (v.length < 3) return "short"
     if (v.length > 16) return "long"
-    if (!v.all { it.isLetterOrDigit() || it == '_' }) return "chars"
+    if (!v.all { it.isLetterOrDigit() || it == '_' || it == ' ' }) return "chars"
     return null
 }
+
+/**
+ * The one spelling of a name, used for the claim and for every lookup, so "Youssef  Emad" and
+ * "youssef emad" are the same player and nobody can hold two names that look alike.
+ */
+fun usernameKey(raw: String): String =
+    raw.trim().replace(Regex("\\s+"), " ").lowercase()

@@ -325,10 +325,14 @@ fun ProfileScreen(
         if (problem != null) {
             Spacer(Modifier.height(6.dp))
             Text(
+                // A name that is taken is not a name with bad characters, and a write that
+                // failed is not the player's spelling. Each one says what actually happened.
                 when (problem) {
                     "short" -> t.nameShort
                     "long" -> t.nameLong
-                    else -> t.nameChars
+                    "chars" -> t.nameChars
+                    "taken" -> t.nameTaken
+                    else -> t.errNetwork
                 },
                 color = Color(0xFFFF6B8A),
                 style = Type.caption

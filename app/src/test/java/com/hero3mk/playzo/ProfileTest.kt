@@ -46,10 +46,26 @@ class ProfileTest {
     fun usernamesAreChecked() {
         assertEquals("short", usernameProblem("ab"))
         assertEquals("long", usernameProblem("abcdefghijklmnopq"))
-        assertEquals("chars", usernameProblem("has space"))
         assertEquals("chars", usernameProblem("emoji😀"))
+        assertEquals("chars", usernameProblem("dash-name"))
+        assertEquals("chars", usernameProblem("dot.name"))
         assertNull(usernameProblem("youssef"))
         assertNull(usernameProblem("youssef_12"))
+        // A real name has a space in it. That is a name, not a spelling mistake, and the app
+        // used to tell a correct name it had characters that are not allowed.
+        assertNull(usernameProblem("Youssef Emad"))
+        assertNull(usernameProblem("يوسف عماد"))
+        assertNull("extra spaces around a name are trimmed, not refused", usernameProblem("  Youssef   Emad  "))
+    }
+
+    @Test
+    fun oneNameHasOneSpelling() {
+        // The claim and every lookup use the same key, so nobody can hold two names that look
+        // alike, and a name typed with different spacing still finds the same player.
+        assertEquals("youssef emad", usernameKey("  Youssef   Emad  "))
+        assertEquals(usernameKey("Youssef Emad"), usernameKey("youssef  emad"))
+        assertEquals(usernameKey("يوسف عماد"), usernameKey("يوسف   عماد"))
+        assertEquals("youssef_12", usernameKey(" Youssef_12 "))
     }
 
     @Test

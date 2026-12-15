@@ -64,7 +64,7 @@ data class FriendRequest(
 fun profileFields(profile: Profile, pid: String): Map<String, Any> {
     val map = HashMap<String, Any>()
     map["username"] = profile.username.trim()
-    map["usernameLower"] = profile.username.trim().lowercase()
+    map["usernameLower"] = usernameKey(profile.username)
     map["pid"] = pid
     map["avatar"] = profile.avatar
     map["color"] = profile.color
@@ -188,7 +188,7 @@ class AccountStore(private val rooms: RoomStore) {
                 onDone("empty")
                 return@prepare
             }
-            claim("usernames", name.lowercase(), u) { nameErr ->
+            claim("usernames", usernameKey(name), u) { nameErr ->
                 if (nameErr != null) {
                     onDone(nameErr)
                     return@claim
@@ -341,7 +341,7 @@ class AccountStore(private val rooms: RoomStore) {
      * is what decides, not this check.
      */
     fun nameOwner(raw: String, onDone: (String?) -> Unit) {
-        val key = raw.trim().lowercase()
+        val key = usernameKey(raw)
         if (key.isBlank()) return onDone(null)
         rooms.prepare { err ->
             if (err != null) return@prepare onDone(null)
@@ -363,7 +363,7 @@ class AccountStore(private val rooms: RoomStore) {
         // turns all of them into the key the index actually uses.
         val asPid = RoomCode.normalisePid(v)
         val path = if (asPid.isNotEmpty() && (v.startsWith("PZ", ignoreCase = true) || asPid.substring(3) == v.uppercase()))
-            "pids/$asPid" else "usernames/${v.lowercase()}"
+            "pids/$asPid" else "usernames/${usernameKey(v)}"
         ref(path)?.addListenerForSingleValueEvent(object : ValueEventListener {
             override fun onDataChange(s: DataSnapshot) {
                 onDone(str(s.value))
