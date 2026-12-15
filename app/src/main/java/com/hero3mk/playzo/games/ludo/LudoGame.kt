@@ -81,6 +81,8 @@ import androidx.compose.runtime.collectAsState
 import com.hero3mk.playzo.Player
 import com.hero3mk.playzo.AVATAR_GLYPHS
 import com.hero3mk.playzo.Profile
+import com.hero3mk.playzo.ui.NameAvatar
+import com.hero3mk.playzo.ui.PlayerAvatar
 import com.hero3mk.playzo.ui.BannerArt
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
@@ -551,6 +553,9 @@ object LudoGame : PlayzoGame {
                 }
             }
 
+            // A pawn still in its yard is drawn at the sheet's yard size and sits a little lower
+            // on its socket than a pawn on the route does on its cell.
+            val inYard = HashSet<String>()
             // Pawns, back to front so a shared cell reads as a stack.
             val allTokens = ArrayList<Tok>()
             // Only the seats that are actually in the match. Drawing four pawns in an empty
@@ -564,9 +569,6 @@ object LudoGame : PlayzoGame {
                     allTokens.add(Tok(seat, idx, cp, false, LudoLogic.cellFor(seat, to, idx)))
                 }
             }
-            // A pawn still in its yard is drawn at the sheet's yard size and sits a little lower
-            // on its socket than a pawn on the route does on its cell.
-            val inYard = HashSet<String>()
             val byCell = LinkedHashMap<String, MutableList<Tok>>()
             allTokens.forEach { tk ->
                 byCell.getOrPut("${tk.cell.first},${tk.cell.second}") { ArrayList() }.add(tk)
