@@ -162,16 +162,41 @@ class RoomStore(private val ctx: Context) {
                     // whole players node, which the rules refuse. Writing players/<uid> keeps
                     // each seat writable only by its own player.
                     data["players/$u"] = playerMap(name, 0)
-                    room.updateChildren(data).addOnCompleteListener { t ->
-                        if (t.isSuccessful) {
-                            Diag.log("create: room written")
-                            markOnline(code, u)
-                            onDone(null)
-                        } else {
-                            lastError = describe("create-write", t.exception)
-                            onDone("network")
+                    // The host has to hold seat 0 before the player node can name it. The rules
+                    // check that the seat names this player, and a seat claimed in the same
+                    // multi-path write is not visible to that check, so the claim goes first,
+                    // exactly like a join. Without this, opening a room was refused outright.
+                    val seatRef = room.child("seats").child("0")
+                    seatRef.runTransaction(object : Transaction.Handler {
+                        override fun doTransaction(d: MutableData): Transaction.Result {
+                            val owner = d.value as? String
+                            if (owner != null && owner != u) return Transaction.abort()
+                            d.value = u
+                            return Transaction.success(d)
                         }
-                    }
+
+                        override fun onComplete(error: DatabaseError?, committed: Boolean, snap: DataSnapshot?) {
+                            if (error != null) {
+                                lastError = describe("create-seat", error.toException())
+                                onDone("network")
+                                return
+                            }
+                            if (!committed) {
+                                onDone("exists")
+                                return
+                            }
+                            room.updateChildren(data).addOnCompleteListener { t ->
+                                if (t.isSuccessful) {
+                                    Diag.log("create: room written")
+                                    markOnline(code, u)
+                                    onDone(null)
+                                } else {
+                                    lastError = describe("create-write", t.exception)
+                                    onDone("network")
+                                }
+                            }
+                        }
+                    })
                 }
 
                 override fun onCancelled(error: DatabaseError) {
