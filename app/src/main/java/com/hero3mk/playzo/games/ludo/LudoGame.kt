@@ -612,6 +612,103 @@ object LudoGame : PlayzoGame {
         }
     }
 
+    /**
+     * A seat as the handoff draws it: a dark card with the player's colour on its rim, the
+     * picture in its frame, the name and the seat tag, four pips for the four pawns, and a TURN
+     * chip on the seat to play. It sits in the chrome above and below the board, not on the board.
+     */
+    @Composable
+    private fun SeatCard(
+        p: Player?,
+        seat: Int,
+        look: Profile?,
+        lit: Boolean,
+        tokens: List<Int>?,
+        ar: Boolean
+    ) {
+        val colour = COLOURS[seat.coerceIn(0, 3)]
+        Box(Modifier.fillMaxWidth()) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(
+                        Brush.verticalGradient(listOf(Color(0xFF16142A), Color(0xFF0E0C1C)))
+                    )
+                    .border(
+                        width = if (lit) 1.6.dp else 1.dp,
+                        color = colour.copy(alpha = if (lit) 0.88f else 0.23f),
+                        shape = RoundedCornerShape(18.dp)
+                    )
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (look != null) {
+                        PlayerAvatar(look, 34.dp)
+                    } else {
+                        NameAvatar(p?.name ?: "?", 34.dp)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Column(Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                p?.name ?: (if (ar) "لاعب" else "Player"),
+                                color = if (lit) Ink else Ink.copy(alpha = 0.92f),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                "P" + (seat + 1),
+                                color = colour.copy(alpha = 0.76f),
+                                fontSize = 8.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        // Four pips: a pawn still in the yard is solid, one on the board is a ring.
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            (0 until LudoLogic.TOKENS).forEach { i ->
+                                val pos = tokens?.getOrNull(i) ?: LudoLogic.BASE
+                                val out = pos != LudoLogic.BASE
+                                Box(
+                                    Modifier
+                                        .size(7.dp)
+                                        .clip(RoundedCornerShape(50))
+                                        .background(if (out) colour.copy(alpha = 0.10f) else colour)
+                                        .border(
+                                            width = 0.9.dp,
+                                            color = colour.copy(alpha = if (out) 0.37f else 1f),
+                                            shape = RoundedCornerShape(50)
+                                        )
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            if (lit) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 6.dp, end = 6.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(colour)
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        if (ar) "دورك" else "TURN",
+                        color = Color(0xFF120F1E),
+                        fontSize = 7.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                }
+            }
+        }
+    }
+
     @Composable
     private fun Band(index: Int, cell: androidx.compose.ui.unit.Dp, colour: Color) {
         Box(Modifier.fillMaxWidth().height(cell * 0.16f)) {
@@ -937,6 +1034,29 @@ object LudoGame : PlayzoGame {
                     )
                     Spacer(Modifier.height(10.dp))
                 }
+                // The seats live in the chrome now, two above the board and two below, the way
+                // the handoff lays them out, so the board carries only the board.
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    for (seat in 0 until 2) {
+                        if (seat < n) {
+                            Box(Modifier.weight(1f)) {
+                                val pl = players.getOrNull(seat)
+                                SeatCard(
+                                    p = pl,
+                                    seat = seat,
+                                    look = pl?.let { looks[it.uid] },
+                                    lit = !LudoLogic.over(state) && state.turn == seat,
+                                    tokens = state.tokens.getOrNull(seat),
+                                    ar = ar
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
                 Box(Modifier.fillMaxWidth()) {
                     Board(
                         state = state,
@@ -948,9 +1068,27 @@ object LudoGame : PlayzoGame {
                         onTapReport = { tapLine = it },
                         arText = ar
                     )
-                    // Who is who, on the board itself: each yard's own corner carries the
-                    // player's avatar, name and banner, and the one to move is lit.
-                    YardHeads(state, players, looks, mySeat)
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    for (seat in 2 until 4) {
+                        if (seat < n) {
+                            Box(Modifier.weight(1f)) {
+                                val pl = players.getOrNull(seat)
+                                SeatCard(
+                                    p = pl,
+                                    seat = seat,
+                                    look = pl?.let { looks[it.uid] },
+                                    lit = !LudoLogic.over(state) && state.turn == seat,
+                                    tokens = state.tokens.getOrNull(seat),
+                                    ar = ar
+                                )
+                            }
+                        }
+                    }
                 }
                 if (tapLine.isNotBlank()) {
                     Spacer(Modifier.height(6.dp))
