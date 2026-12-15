@@ -369,8 +369,8 @@ internal object LudoArt {
         drawRoundRect(
             brush = Brush.verticalGradient(
                 listOf(
-                    mix(colour, Color(0xFF0B0A16), if (active) 0.34f else 0.46f),
-                    mix(colour, Color(0xFF0B0A16), if (active) 0.50f else 0.62f)
+                    mix(colour, Color(0xFF0B0A16), if (active) 0.20f else 0.30f),
+                    mix(colour, Color(0xFF0B0A16), if (active) 0.38f else 0.48f)
                 ),
                 startY = top, endY = top + size
             ),
