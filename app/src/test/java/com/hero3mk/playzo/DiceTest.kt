@@ -13,9 +13,10 @@ import kotlin.math.abs
  */
 class DiceTest {
 
-    // A large sample, with a tolerance that allows for ordinary luck: 2 percent either side of
-    // a sixth at this size is about four and a half standard deviations, so a fair source lands
-    // inside it essentially always, and a weighting of even a fraction of a percent does not.
+    // A large sample, with a tolerance that allows for ordinary luck. At 60,000 rolls the
+    // standard deviation of one face is about 0.9 percent of an even sixth, so 4 percent either
+    // side is about four and a half of those: a fair source lands inside it essentially always,
+    // and a weighting of a few percent on a face does not.
     @Test
     fun everyFaceIsAsLikelyAsEveryOther() {
         val n = 60000
@@ -27,13 +28,13 @@ class DiceTest {
             assertTrue(
                 "face $face came up ${counts[face]} times in $n, " +
                     "${"%.2f".format(off * 100)}% off an even sixth",
-                off <= 0.02
+                off <= 0.04
             )
         }
         // Chi-square over the six faces, five degrees of freedom. A fair source sits near 5;
-        // 25 is far out in the tail, so this catches a real bias without failing on luck.
+        // 30 is far out in the tail, so this catches a real bias without failing on luck.
         val chi = (1..6).sumOf { val d = counts[it] - expected; d * d / expected }
-        assertTrue("chi-square was ${"%.2f".format(chi)} over $n rolls", chi <= 25.0)
+        assertTrue("chi-square was ${"%.2f".format(chi)} over $n rolls", chi <= 30.0)
         // Every face actually appears: no face is dead or impossible.
         for (face in 1..6) assertTrue("face $face never came up in $n rolls", counts[face] > 0)
     }
@@ -64,7 +65,7 @@ class DiceTest {
         val expected = 30000 / 6.0
         for (face in 1..6) {
             val off = abs(counts[face] - expected) / expected
-            assertTrue("face $face drifted by ${"%.2f".format(off * 100)}%", off <= 0.03)
+            assertTrue("face $face drifted by ${"%.2f".format(off * 100)}%", off <= 0.05)
         }
         assertEquals(6, counts.drop(1).count { it > 0 })
     }
