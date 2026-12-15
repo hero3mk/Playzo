@@ -359,7 +359,7 @@ class AccountStore(private val rooms: RoomStore) {
             var isFriend = false
             fun done() {
                 if (out.decrementAndGet() > 0) return
-                onDone(playerCardOf(other, prof, sum, isFriend))
+                onDone(playerCardOf(other, prof, sum, isFriend, self = other == me))
             }
             ref("friends/$me/$other")?.addListenerForSingleValueEvent(object : ValueEventListener {
                 override fun onDataChange(s: DataSnapshot) {

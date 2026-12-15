@@ -64,6 +64,8 @@ internal fun errorText(t: Txt, code: String?): String? = when (code) {
     "nonet" -> t.errNoNet
     "pass" -> if (t.errPass.isBlank()) t.errCode else t.errPass
     "auth" -> t.serverOff
+    "self" -> t.thisIsYou
+    "taken" -> t.nameTaken
     else -> t.errNetwork
 }
 

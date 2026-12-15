@@ -97,7 +97,9 @@ data class PlayerCard(
     val banner: Int = 0,
     val bannerPhoto: String = "",
     val stats: PlayerStats = PlayerStats(),
-    val friend: Boolean = false
+    val friend: Boolean = false,
+    /** True when the card is the player holding the phone: you cannot add yourself. */
+    val self: Boolean = false
 ) {
     val level: Int get() = stats.level
     /** What the avatar needs to draw the same picture the player chose for themselves. */
@@ -121,7 +123,8 @@ fun playerCardOf(
     uid: String,
     profile: Map<*, *>?,
     summary: Map<*, *>?,
-    friend: Boolean
+    friend: Boolean,
+    self: Boolean = false
 ): PlayerCard {
     fun str(k: String): String = (profile?.get(k) as? String) ?: ""
     fun num(k: String): Int = when (val v = summary?.get(k)) {
@@ -147,6 +150,7 @@ fun playerCardOf(
             wins = num("wins"),
             points = num("points")
         ),
-        friend = friend
+        friend = friend,
+        self = self
     )
 }

@@ -53,6 +53,16 @@ class PlayerCardTest {
     }
 
     @Test
+    fun aCardKnowsWhenItIsYou() {
+        // Adding yourself used to come back as a network error, because the refusal was a code
+        // the screen did not know. The card says it is you, and the request button is not shown.
+        val mine = playerCardOf("uid-9", mapOf("username" to "me"), null, friend = false, self = true)
+        assertTrue(mine.self)
+        val other = playerCardOf("uid-10", mapOf("username" to "them"), null, friend = false)
+        assertFalse(other.self)
+    }
+
+    @Test
     fun numbersWrittenAsTextStillCount() {
         val summary = mapOf("xp" to "100", "matches" to "4", "wins" to "2", "points" to "30")
         val card = playerCardOf("uid-4", null, summary, friend = true)

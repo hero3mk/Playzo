@@ -170,7 +170,9 @@ fun FriendsScreen(
                             color = Muted
                         )
                     }
-                    if (card.friend) {
+                    if (card.self) {
+                        Text(t.thisIsYou, style = Type.caption, color = Muted)
+                    } else if (card.friend) {
                         Text(t.friendsTitle, style = Type.caption, color = Mint)
                     } else {
                         TextButton(onClick = {
@@ -227,7 +229,9 @@ fun FriendsScreen(
                                 }
                             }
                             Spacer(Modifier.height(16.dp))
-                            if (card.friend) {
+                            if (card.self) {
+                                Text(t.thisIsYou, style = Type.caption, color = Muted)
+                            } else if (card.friend) {
                                 Text(t.friendsTitle, style = Type.caption, color = Mint)
                             } else {
                                 Button(
