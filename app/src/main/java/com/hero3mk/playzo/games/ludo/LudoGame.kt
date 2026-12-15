@@ -171,7 +171,9 @@ object LudoGame : PlayzoGame {
         height: Float,
         colour: Color,
         scale: Float = 1f,
-        movable: Boolean = false
+        movable: Boolean = false,
+        /** 0 to 1: the marker's pop, times its breathing. */
+        dotScale: Float = 1f
     ) {
         val h = height * scale
         val w = h * 0.82f
@@ -189,9 +191,10 @@ object LudoGame : PlayzoGame {
 
         // A quiet dot on the skirt marks a pawn that can move. Not a ring and not a halo, so the
         // board stays the loudest thing on screen and the dot only says "this one is playable".
-        if (movable) {
-            drawCircle(Color(0xFF0B0912).a(0.40f), h * 0.085f, Offset(cx, cy + h * 0.335f))
-            drawCircle(Color.White.a(0.92f), h * 0.055f, Offset(cx, cy + h * 0.335f))
+        if (movable && dotScale > 0.01f) {
+            val d = h * 0.055f * dotScale
+            drawCircle(Color(0xFF0B0912).a(0.40f), d * 1.55f, Offset(cx, cy + h * 0.335f))
+            drawCircle(Color.White.a(0.92f), d, Offset(cx, cy + h * 0.335f))
         }
         drawOval(
             color = Color(0x66000000),
@@ -306,7 +309,11 @@ object LudoGame : PlayzoGame {
         val prevPos = remember { HashMap<String, Int>() }
         // One fixed beat per cell: a move of one cell is one beat, a move of six is six, and a
         // pawn walks the cells it actually passes through instead of cutting the corner.
-        val perCellMs = 150L
+        // The handoff's beat: 300 ms a cell, 600 ms for the single arc out of the yard, and
+        // 330 ms a leg for a pawn sent back to its yard, so the eye can follow it.
+        val perCellMs = 300L
+        val yardExitMs = 600L
+        val captureMs = 330L
         var tick by remember { mutableStateOf(0) }
         LaunchedEffect(state.moves, state.tokens) {
             var moving = false
@@ -322,6 +329,7 @@ object LudoGame : PlayzoGame {
                         val kind = when {
                             pos == LudoLogic.HOME -> 2
                             toYard && !fromYard -> 1
+                            fromYard && !toYard -> 3   // out of the yard: one longer arc
                             else -> 0
                         }
                         val was = prevPos[key]
@@ -351,10 +359,14 @@ object LudoGame : PlayzoGame {
                     else -> Sound.tap()
                 }
                 val longest = hops.values.maxOfOrNull {
-                    (it.cells.size - 1) * (if (it.kind == 1) 330L else perCellMs)
+                    (it.cells.size - 1) * when (it.kind) {
+                        1 -> captureMs
+                        3 -> yardExitMs
+                        else -> perCellMs
+                    }
                 } ?: 0L
                 val start = System.currentTimeMillis()
-                while (System.currentTimeMillis() - start < longest + 90L) {
+                while (System.currentTimeMillis() - start < longest + 240L) {
                     tick++
                     delay(16)
                 }
@@ -363,6 +375,24 @@ object LudoGame : PlayzoGame {
             }
         }
         val legalNow = if (showMoves && roll in 1..6 && mySeat >= 0) LudoLogic.legalFor(mySeat, roll, all) else emptyList()
+        // The marker pops in over 280 ms with a back-out, then breathes on a 1.35 s period: a
+        // quiet dot, not a ring, and it never competes with the board.
+        var dotAt by remember { mutableStateOf(0L) }
+        LaunchedEffect(legalNow.size, state.moves) {
+            if (legalNow.isNotEmpty()) dotAt = System.currentTimeMillis()
+        }
+        val breathe by androidx.compose.animation.core.rememberInfiniteTransition(label = "dot")
+            .animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                    animation = androidx.compose.animation.core.tween(
+                        durationMillis = 1350,
+                        easing = androidx.compose.animation.core.LinearEasing
+                    )
+                ),
+                label = "breathe"
+            )
         Canvas(
             Modifier
                 .fillMaxWidth()
@@ -478,7 +508,11 @@ object LudoGame : PlayzoGame {
                         val legs = hop.cells.size - 1
                         // A captured pawn gets a slower beat than a move, so the eye can follow
                         // it back into its yard instead of seeing it blink there.
-                        val step = if (hop.kind == 1) 330f else perCellMs.toFloat()
+                        val step = when (hop.kind) {
+                            1 -> captureMs.toFloat()
+                            3 -> yardExitMs.toFloat()
+                            else -> perCellMs.toFloat()
+                        }
                         val legF = (elapsed / step).coerceIn(0f, legs.toFloat())
                         val leg = legF.toInt().coerceAtMost(legs - 1)
                         val q = (legF - leg).coerceIn(0f, 1f)
@@ -491,9 +525,37 @@ object LudoGame : PlayzoGame {
                             drawCircle(COLOURS[tk.seat].a(0.16f * (1f - q)), cell * 0.44f, a)
                         }
                     }
-                    pawn(spot, cell * 0.94f, COLOURS[tk.seat], scale, tk.legal)
+                    // The landing flash: the cell it landed on lights in the mover's colour and
+                    // fades over 220 ms, drawn under the pawn.
+                    if (hop != null && hop.cells.size >= 2) {
+                        val legMs = when (hop.kind) {
+                            1 -> captureMs
+                            3 -> yardExitMs
+                            else -> perCellMs
+                        }
+                        val since = System.currentTimeMillis() - hop.start - legMs * (hop.cells.size - 1)
+                        if (since in 0L..220L) {
+                            val f = 1f - since / 220f
+                            val c0 = centreOf(hop.to)
+                            drawRoundRect(
+                                color = COLOURS[tk.seat].copy(alpha = 0.55f * f),
+                                topLeft = Offset(c0.x - cell * 0.45f, c0.y - cell * 0.45f),
+                                size = Size(cell * 0.9f, cell * 0.9f),
+                                cornerRadius = CornerRadius(cell * 0.30f)
+                            )
+                        }
+                    }
+                    val popAge = ((System.currentTimeMillis() - dotAt) / 280f).coerceIn(0f, 1f)
+                    val back = 1f + 2.9f * (popAge - 1f) * (popAge - 1f) * (popAge - 1f) +
+                        1.9f * (popAge - 1f) * (popAge - 1f)
+                    val dot = back.coerceAtLeast(0f) * (0.88f + 0.12f * sin(breathe * 2f * PI.toFloat()))
+                    pawn(spot, cell * 0.94f, COLOURS[tk.seat], scale, tk.legal, dot)
                     if (hop != null && hop.kind != 0) {
-                        val total = ((hop.cells.size - 1) * (if (hop.kind == 1) 330L else perCellMs)).coerceAtLeast(1L)
+                        val total = ((hop.cells.size - 1) * when (hop.kind) {
+                            1 -> captureMs
+                            3 -> yardExitMs
+                            else -> perCellMs
+                        }).coerceAtLeast(1L)
                         val q = ((System.currentTimeMillis() - hop.start).toFloat() / total).coerceIn(0f, 1f)
                         val at = centreOf(hop.to)
                         val r = cell * (0.45f + 0.5f * q)
@@ -957,7 +1019,7 @@ object LudoGame : PlayzoGame {
         LaunchedEffect(myTurn, myRoll, tumbling, submitting, legal.size, state.moves) {
             if (!myTurn || tumbling || submitting || legal.size != 1) return@LaunchedEffect
             val only = auto.due(state, myRoll, all) ?: return@LaunchedEffect
-            delay(320)
+            delay(800)
             play(only)
         }
 
