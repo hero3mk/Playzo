@@ -74,7 +74,7 @@ internal object LudoDie {
  * instead of a copy of it that drifts. Nothing here decides anything: it renders what it is given.
  */
 
-private fun DrawScope.pawn(
+internal fun DrawScope.ludoPawn(
     centre: Offset,
     height: Float,
     colour: Color,
@@ -243,7 +243,7 @@ private fun SeatPip(colour: Color, out: Boolean) {
 }
 
 @Composable
-private fun SeatCard(
+internal fun LudoSeatCard(
     p: Player?,
     seat: Int,
     look: Profile?,
@@ -501,7 +501,7 @@ Box(
                     fontWeight = FontWeight.Black
                 )
                 Text(
-                    status
+                    status,
                     color = Color.White.copy(alpha = 0.80f),
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Bold
@@ -509,5 +509,4 @@ Box(
             }
         }
     }
-}
 }
