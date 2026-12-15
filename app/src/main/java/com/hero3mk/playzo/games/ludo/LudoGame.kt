@@ -574,7 +574,9 @@ object LudoGame : PlayzoGame {
                         1.9f * (popAge - 1f) * (popAge - 1f)
                     val dot = back.coerceAtLeast(0f) * (0.88f + 0.12f * kotlin.math.sin(breathe * 2f * Math.PI.toFloat()))
                     val yard = inYard.contains(tk.seat.toString() + "-" + tk.index)
-                    val pawnH = cell * (if (yard) 0.7328f else 0.7845f)   // 17.0 / 18.2 dp
+                    // Bigger than the handoff's 18.2 dp: on a 24 dp cell the old size read as a
+                    // token rather than a piece.
+                    val pawnH = cell * (if (yard) 0.84f else 0.90f)
                     val lift = cell * (if (yard) 0.0647f else 0.0698f)    // base at +8.3 / +8.9
                     ludoPawn(Offset(spot.x, spot.y + lift), pawnH, COLOURS[tk.seat], scale, tk.legal, dot)
                     if (hop != null && hop.kind != 0) {

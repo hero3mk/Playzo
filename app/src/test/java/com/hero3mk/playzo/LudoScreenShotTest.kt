@@ -75,7 +75,7 @@ class LudoScreenShotTest {
                 tokens[seat].forEachIndexed { idx, pos ->
                     val c = LudoLogic.cellFor(seat, pos, idx) ?: return@forEachIndexed
                     val yard = pos == LudoLogic.BASE
-                    val h = cell * (if (yard) 0.7328f else 0.7845f)
+                    val h = cell * (if (yard) 0.84f else 0.90f)
                     val lift = cell * (if (yard) 0.0647f else 0.0698f)
                     ludoPawn(
                         Offset((c.first + 0.5f) * cell, (c.second + 0.5f) * cell + lift),

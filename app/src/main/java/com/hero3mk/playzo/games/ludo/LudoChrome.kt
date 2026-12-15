@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -84,98 +85,105 @@ internal fun DrawScope.ludoPawn(
     dotScale: Float = 1f
 ) {
     val h = height * scale
-    val w = h * 0.82f
+    val w = h * 0.80f
     val cx = centre.x
     val cy = centre.y
-    // A peg: a round head, a narrow neck, a flared skirt that sits on the socket. The
-    // proportions are the reference's family, the shading is ours.
-    val headR = w * 0.335f
-    val headY = cy - h * 0.27f
-    val neck = w * 0.165f
-    val baseHalf = w * 0.50f
-    val baseY = cy + h * 0.21f
-    val footY = cy + h * 0.40f
-    val edge = (h * 0.06f).coerceAtLeast(1.4f)
+    // A real pawn: a round head over a body that tapers to a waist and flares onto a plinth.
+    // The base is anchored where it always was, so nothing else on the board moves.
+    val baseY = cy + h * 0.40f
+    val topY = baseY - h
+    val headR = w * 0.34f
+    val headCy = topY + headR
+    val neckHalf = w * 0.165f
+    val baseHalf = w * 0.47f
+    val edgeCol = mix(colour, Color(0xFF05040B), 0.66f)
+    val lightCol = mix(colour, Color.White, 0.40f)
+    val darkCol = mix(colour, Color(0xFF05040B), 0.40f)
+    val edge = (h * 0.035f).coerceAtLeast(1.1f)
 
-    // A quiet dot on the skirt marks a pawn that can move. Not a ring and not a halo, so the
-    // board stays the loudest thing on screen and the dot only says "this one is playable".
-    if (movable && dotScale > 0.01f) {
-        val d = h * 0.055f * dotScale
-        drawCircle(Color(0xFF0B0912).a(0.40f), d * 1.55f, Offset(cx, cy + h * 0.335f))
-        drawCircle(Color.White.a(0.92f), d, Offset(cx, cy + h * 0.335f))
-    }
+    // The shadow first, so the pawn sits on the cell instead of floating over it.
     drawOval(
         color = Color(0x66000000),
-        topLeft = Offset(cx - baseHalf * 1.32f, footY - h * 0.02f),
-        size = Size(baseHalf * 2.64f, h * 0.15f)
+        topLeft = Offset(cx - baseHalf * 1.16f, baseY - h * 0.055f),
+        size = Size(baseHalf * 2.32f, h * 0.115f)
+    )
+    // The plinth: a slightly wider foot in the darker tone.
+    drawOval(
+        color = darkCol,
+        topLeft = Offset(cx - baseHalf * 1.02f, baseY - h * 0.105f),
+        size = Size(baseHalf * 2.04f, h * 0.16f)
     )
 
+    // Head and body as one closed path, so the outline runs round the whole silhouette in one
+    // line instead of drawing a seam across the neck.
     val body = Path()
-    body.moveTo(cx - neck, headY + headR * 0.30f)
-    body.cubicTo(
-        cx - neck * 1.10f, headY + headR * 1.60f,
-        cx - baseHalf * 0.50f, cy + h * 0.01f,
-        cx - baseHalf, baseY
+    body.moveTo(cx - headR, headCy)
+    body.arcTo(
+        Rect(cx - headR, headCy - headR, cx + headR, headCy + headR),
+        180f, 180f, false
     )
     body.cubicTo(
-        cx - baseHalf * 1.03f, footY,
-        cx + baseHalf * 1.03f, footY,
-        cx + baseHalf, baseY
+        cx + headR * 0.94f, headCy + headR * 1.15f,
+        cx + neckHalf * 1.55f, headCy + headR * 1.55f,
+        cx + neckHalf * 1.45f, headCy + h * 0.32f
     )
     body.cubicTo(
-        cx + baseHalf * 0.50f, cy + h * 0.01f,
-        cx + neck * 1.10f, headY + headR * 1.60f,
-        cx + neck, headY + headR * 0.30f
+        cx + baseHalf * 0.62f, baseY - h * 0.34f,
+        cx + baseHalf * 0.94f, baseY - h * 0.20f,
+        cx + baseHalf, baseY - h * 0.10f
+    )
+    body.cubicTo(
+        cx + baseHalf * 0.66f, baseY - h * 0.015f,
+        cx - baseHalf * 0.66f, baseY - h * 0.015f,
+        cx - baseHalf, baseY - h * 0.10f
+    )
+    body.cubicTo(
+        cx - baseHalf * 0.94f, baseY - h * 0.20f,
+        cx - baseHalf * 0.62f, baseY - h * 0.34f,
+        cx - neckHalf * 1.45f, headCy + h * 0.32f
+    )
+    body.cubicTo(
+        cx - neckHalf * 1.55f, headCy + headR * 1.55f,
+        cx - headR * 0.94f, headCy + headR * 1.15f,
+        cx - headR, headCy
     )
     body.close()
-    drawPath(body, colour)
-    // A darker base tone, clipped to the body so it reads as a shadowed foot rather than
-    // a band drawn over the shape. Two flat tones, no blur, no extra layer.
-    clipPath(body) {
-        drawRect(
-            color = lerp(colour, PAWN_EDGE, 0.42f),
-            topLeft = Offset(cx - w, baseY - h * 0.02f),
-            size = Size(w * 2f, h * 0.30f)
-        )
-    }
-    drawPath(body, PAWN_EDGE, style = Stroke(width = edge))
-    // A lit rim down the left of the body: one thin stroke, half the edge weight.
+
     drawPath(
         body,
-        lerp(colour, Color.White, 0.45f).a(0.55f),
-        style = Stroke(width = edge * 0.6f)
+        Brush.verticalGradient(
+            listOf(lightCol, colour, darkCol),
+            startY = topY,
+            endY = baseY
+        )
+    )
+    // A sheen down the left of the body, inside the silhouette.
+    clipPath(body) {
+        drawOval(
+            color = Color.White.copy(alpha = 0.22f),
+            topLeft = Offset(cx - neckHalf * 1.9f, headCy + headR * 0.9f),
+            size = Size(neckHalf * 1.5f, h * 0.52f)
+        )
+    }
+    drawPath(body, edgeCol, style = Stroke(width = edge))
+    // The head's highlight, and a small secondary glint.
+    drawCircle(
+        Color.White.copy(alpha = 0.62f),
+        headR * 0.30f,
+        Offset(cx - headR * 0.34f, headCy - headR * 0.36f)
+    )
+    drawCircle(
+        Color.White.copy(alpha = 0.26f),
+        headR * 0.13f,
+        Offset(cx + headR * 0.10f, headCy - headR * 0.58f)
     )
 
-    drawOval(
-        color = Color.White.a(0.22f),
-        topLeft = Offset(cx - baseHalf * 0.70f, cy + h * 0.03f),
-        size = Size(baseHalf * 0.42f, h * 0.17f)
-    )
-    // The head: a dark rim, the colour, a shadowed underside for the gloss, then the
-    // specular dot on the upper left. All flat shapes, no blur.
-    drawCircle(PAWN_EDGE, headR + edge * 0.85f, Offset(cx, headY))
-    drawCircle(colour, headR, Offset(cx, headY))
-    drawOval(
-        color = lerp(colour, PAWN_EDGE, 0.30f).a(0.55f),
-        topLeft = Offset(cx - headR * 0.86f, headY + headR * 0.30f),
-        size = Size(headR * 1.72f, headR * 0.95f)
-    )
-    drawCircle(
-        Color.White.a(0.62f),
-        headR * 0.30f,
-        Offset(cx - headR * 0.34f, headY - headR * 0.36f)
-    )
-    drawCircle(
-        Color.White.a(0.30f),
-        headR * 0.14f,
-        Offset(cx - headR * 0.02f, headY - headR * 0.56f)
-    )
-    // A lit line along the top of the skirt, so the flare reads at small size.
-    drawOval(
-        color = lerp(colour, Color.White, 0.40f).a(0.55f),
-        topLeft = Offset(cx - baseHalf * 0.86f, baseY - h * 0.015f),
-        size = Size(baseHalf * 1.72f, h * 0.055f)
-    )
+    // A quiet dot on the plinth marks a pawn that can move.
+    if (movable && dotScale > 0.01f) {
+        val d = h * 0.055f * dotScale
+        drawCircle(Color(0xFF0B0912).copy(alpha = 0.40f), d * 1.55f, Offset(cx, baseY - h * 0.02f))
+        drawCircle(Color.White.copy(alpha = 0.92f), d, Offset(cx, baseY - h * 0.02f))
+    }
 }
 
 @Composable
