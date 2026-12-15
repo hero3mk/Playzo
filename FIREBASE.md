@@ -80,7 +80,12 @@ there is no paid backend. What they refuse, today:
 - **The public summary.** `summary/<uid>` holds xp, matches, wins and points, is readable by any
   signed-in player and written only by its owner, and the rules check its shape only. It is
   written by the player's own phone, so it can be inflated. Closing that needs a server.
-- **Writing the room's meta.** Only the host.
+- **Writing the room's meta.** Only the host, and only in two cases: creating it, where the
+  writer names themselves the host, and every later write, where the stored host is the writer.
+  Nobody else can write it, not even another player in the room. A room whose host left without
+  leaving the room therefore stays frozen where it was: the others can still read it and leave
+  it, but nobody can move its phase. Leaving hands the host to the lowest seated player still in
+  the room in the same write, and that is the supported way out.
 - **The die.** The roll lives in the room, at `rooms/<code>/die`, not in the rolling player's
   own node: `{v, seat, n}` where `n` is the move the roll belongs to. Only the player holding the
   seat the node names may write it, the face must be 1..6, and it can only be written while the

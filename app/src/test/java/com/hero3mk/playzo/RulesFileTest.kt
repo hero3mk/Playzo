@@ -76,4 +76,32 @@ class RulesFileTest {
         assertTrue("the summary is readable by any signed-in player", t.contains("\"summary\":{\"\$uid\":{\".read\":\"auth!=null\""))
         assertTrue("the summary must carry the four numbers", t.contains("hasChildren(['xp','matches','wins','points'])"))
     }
+
+    @Test
+    fun theRoomCannotBeTakenOverByAStranger() {
+        val t = compact()
+        // Creating a room: the writer names themselves host, and there is no meta yet.
+        assertTrue(
+            "a new room must be creatable by the player who names themselves host",
+            t.contains("(!data.exists()&&newData.child('host').val()===auth.uid)")
+        )
+        // Every later write: the stored host, and only them.
+        assertTrue(
+            "the stored host must still be able to write meta",
+            t.contains("(data.exists()&&data.child('host').val()===auth.uid)")
+        )
+        // The clause that let any signed-in user take a room whose host had no players node.
+        assertTrue(
+            "meta must not be writable by whoever notices the host has no players node",
+            !t.contains("child('players').child(data.child('host').val()).exists()")
+        )
+        assertTrue(
+            "the takeover clause must be gone from the room's meta rule",
+            !t.contains("!root.child('rooms').child($code).child('players').child(data.child('host')")
+        )
+        // Pinned exactly, so a later edit that widens it fails here first.
+        val pinned = "\"meta\":{\".write\":\"auth!=null&&((data.exists()&&data.child('host').val()===auth.uid)" +
+            "||(!data.exists()&&newData.child('host').val()===auth.uid))\"}"
+        assertTrue("the room's meta rule changed shape; it must stay the two host cases: $pinned", t.contains(pinned))
+    }
 }
