@@ -218,4 +218,42 @@ class RulesFileTest {
             !t.contains("\"presence\":{\"\$uid\":{\".read\":\"auth!=null\",")
         )
     }
+
+    @Test
+    fun theRoomPasswordCannotBeReadOrReplayed() {
+        val t = compact()
+        // The secret lives outside the room, because the room itself is readable in the lobby and
+        // a child rule cannot take back a read its parent grants.
+        assertTrue(
+            "the secret must be its own node, not a field inside the room",
+            t.contains("\"secrets\":{\"\$code\":{\".write\":\"auth!=null&&root.child('rooms').child(\$code).child('meta').child('host').val()===auth.uid\"")
+        )
+        assertTrue(
+            "nobody may read the secret",
+            !t.contains("\"secrets\":{\"\$code\":{\".read\"")
+        )
+        assertTrue(
+            "nobody may read a proof either",
+            !t.contains("\"proofs\":{\"\$code\":{\"\$uid\":{\".read\"")
+        )
+        // A joining player writes their own proof and nothing else.
+        assertTrue(
+            "a proof may only be written by the player it belongs to",
+            t.contains("\"proofs\":{\"\$code\":{\"\$uid\":{\".write\":\"auth!=null&&auth.uid===\$uid&&root.child('secrets').child(\$code).exists()")
+        )
+        // The seat is the thing that is actually gated: no proof, no seat.
+        assertTrue(
+            "a locked room's seat needs a proof that matches the secret",
+            t.contains("(!root.child('secrets').child(\$code).exists()||root.child('proofs').child(\$code).child(auth.uid).val()===root.child('secrets').child(\$code).val())")
+        )
+        // And the flag and salt a client needs to know a room is locked are shaped.
+        assertTrue(
+            "the lock flag must be a boolean",
+            t.contains("\"locked\":{\".validate\":\"!newData.exists()||newData.isBoolean()\"}")
+        )
+        assertTrue(
+            "the salt must be a bounded string",
+            t.contains("\"salt\":{\".validate\":\"!newData.exists()||(newData.isString()&&newData.val().length>=8&&newData.val().length<=64)\"}")
+        )
+    }
 }

@@ -229,7 +229,7 @@ class RoomStore(private val ctx: Context) {
             }
     }
 
-    fun join(code: String, name: String, passHash: String = "", onDone: (String?) -> Unit) {
+    fun join(code: String, name: String, rawPass: String = "", onDone: (String?) -> Unit) {
         val ref = root
         if (ref == null) {
             onDone("offline")
@@ -252,8 +252,19 @@ class RoomStore(private val ctx: Context) {
                         onDone("notfound")
                         return
                     }
-                    val need = txt(metaSnap, "pass")
-                    if (need.isNotBlank() && need != passHash) {
+                    // A room is locked in one of two ways. The derived key is the new one: the
+                    // phone proves the password by writing the key the room holds, and the seat
+                    // rule refuses the seat when the two differ. The old hash is kept only for
+                    // rooms made before the key existed, and is compared here.
+                    val locked = metaSnap.child("locked").value == true
+                    val salt = txt(metaSnap, "salt")
+                    val oldPass = txt(metaSnap, "pass")
+                    val shape = RoomPass.shape(locked, salt, oldPass)
+                    if (shape == RoomPass.Shape.LEGACY && oldPass != RoomPass.legacyHash(rawPass)) {
+                        onDone("pass")
+                        return
+                    }
+                    if (shape == RoomPass.Shape.DERIVED && rawPass.isBlank()) {
                         onDone("pass")
                         return
                     }
@@ -298,6 +309,7 @@ class RoomStore(private val ctx: Context) {
                             // The seat is claimed by a transaction on its own index, so two
                             // players who join in the same moment cannot both take it: the
                             // database decides, and the loser moves to the next free seat.
+                            val proofRef = ref.child("proofs").child(code).child(u)
                             fun claimSeat(want: Int) {
                                 val seatRef = room.child("seats").child(want.toString())
                                 seatRef.runTransaction(object : Transaction.Handler {
@@ -315,6 +327,15 @@ class RoomStore(private val ctx: Context) {
                                             return
                                         }
                                         if (!committed) {
+                                            // With a locked room the seat is refused when the
+                                            // proof does not match, and a wrong proof refuses
+                                            // every seat: the free seat was already known from
+                                            // the lobby read, so a refusal here means the
+                                            // password, not a race.
+                                            if (shape == RoomPass.Shape.DERIVED) {
+                                                onDone("pass")
+                                                return
+                                            }
                                             val next = want + 1
                                             if (next >= cap) onDone("full") else claimSeat(next)
                                             return
@@ -322,6 +343,9 @@ class RoomStore(private val ctx: Context) {
                                         room.child("players").child(u).setValue(playerMap(name, want))
                                             .addOnCompleteListener { t ->
                                                 if (t.isSuccessful) {
+                                                    // The proof has done its work; it is not left
+                                                    // in the database to be read or reused.
+                                                    if (shape == RoomPass.Shape.DERIVED) proofRef.removeValue()
                                                     Diag.log("join: seat " + want + " claimed")
                                                     markOnline(code, u)
                                                     onDone(null)
@@ -333,7 +357,14 @@ class RoomStore(private val ctx: Context) {
                                     }
                                 })
                             }
-                            claimSeat(seat)
+                            if (shape == RoomPass.Shape.DERIVED) {
+                                proofRef.setValue(RoomPass.derive(rawPass, salt))
+                                    .addOnCompleteListener { t ->
+                                        if (t.isSuccessful) claimSeat(seat) else onDone("pass")
+                                    }
+                            } else {
+                                claimSeat(seat)
+                            }
                         }
 
                         override fun onCancelled(error: DatabaseError) {
@@ -625,10 +656,45 @@ class RoomStore(private val ctx: Context) {
         ref.child("rooms").child(code).child("die").removeValue()
     }
 
-    /** A password is stored hashed; the room rules already limit meta writes to the host. */
-    fun setPass(code: String, hash: String) {
+    /**
+     * Lock or unlock the room.
+     *
+     * A locked room keeps a PBKDF2 key at `secrets/<code>`, which no client may read, and a salt
+     * and a flag in its meta, which are readable. A joining phone proves the password by writing
+     * the same key to `proofs/<code>/<uid>` and the seat rule compares the two. Writing the
+     * secret before the flag means a joiner never sees a room that claims to be locked with
+     * nothing to check against. Setting a password on an older room also clears its old hash,
+     * which moves that room onto the new path for good.
+     */
+    fun setPass(code: String, raw: String, onDone: (String?) -> Unit = {}) {
         val ref = root ?: return
-        ref.child("rooms").child(code).child("meta").child("pass").setValue(hash)
+        val room = ref.child("rooms").child(code)
+        val pass = raw.trim()
+        if (pass.isBlank()) {
+            room.updateChildren(
+                mapOf("meta/locked" to false, "meta/pass" to null, "meta/salt" to null)
+            )
+            ref.child("secrets").child(code).removeValue()
+            onDone(null)
+            return
+        }
+        val salt = RoomPass.newSalt()
+        val key = RoomPass.derive(pass, salt)
+        ref.child("secrets").child(code).setValue(key).addOnCompleteListener { t ->
+            if (!t.isSuccessful) {
+                lastError = describe("set-pass", t.exception)
+                onDone("network")
+                return@addOnCompleteListener
+            }
+            room.updateChildren(
+                mapOf("meta/locked" to true, "meta/salt" to salt, "meta/pass" to null)
+            ).addOnCompleteListener { u ->
+                if (u.isSuccessful) onDone(null) else {
+                    lastError = describe("set-pass-flag", u.exception)
+                    onDone("network")
+                }
+            }
+        }
     }
 
     /** Ready is the player's own flag, so it lives in their own seat. */
