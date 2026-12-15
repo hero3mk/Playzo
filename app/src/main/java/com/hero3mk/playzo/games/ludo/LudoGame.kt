@@ -170,109 +170,6 @@ object LudoGame : PlayzoGame {
      * A Ludo pawn, not a ball: flared foot, narrow neck, round head, a shadow underneath and
      * a highlight on the head. [height] is the whole piece from foot to crown.
      */
-    private fun DrawScope.pawn(
-        centre: Offset,
-        height: Float,
-        colour: Color,
-        scale: Float = 1f,
-        movable: Boolean = false,
-        /** 0 to 1: the marker's pop, times its breathing. */
-        dotScale: Float = 1f
-    ) {
-        val h = height * scale
-        val w = h * 0.82f
-        val cx = centre.x
-        val cy = centre.y
-        // A peg: a round head, a narrow neck, a flared skirt that sits on the socket. The
-        // proportions are the reference's family, the shading is ours.
-        val headR = w * 0.335f
-        val headY = cy - h * 0.27f
-        val neck = w * 0.165f
-        val baseHalf = w * 0.50f
-        val baseY = cy + h * 0.21f
-        val footY = cy + h * 0.40f
-        val edge = (h * 0.06f).coerceAtLeast(1.4f)
-
-        // A quiet dot on the skirt marks a pawn that can move. Not a ring and not a halo, so the
-        // board stays the loudest thing on screen and the dot only says "this one is playable".
-        if (movable && dotScale > 0.01f) {
-            val d = h * 0.055f * dotScale
-            drawCircle(Color(0xFF0B0912).a(0.40f), d * 1.55f, Offset(cx, cy + h * 0.335f))
-            drawCircle(Color.White.a(0.92f), d, Offset(cx, cy + h * 0.335f))
-        }
-        drawOval(
-            color = Color(0x66000000),
-            topLeft = Offset(cx - baseHalf * 1.32f, footY - h * 0.02f),
-            size = Size(baseHalf * 2.64f, h * 0.15f)
-        )
-
-        val body = Path()
-        body.moveTo(cx - neck, headY + headR * 0.30f)
-        body.cubicTo(
-            cx - neck * 1.10f, headY + headR * 1.60f,
-            cx - baseHalf * 0.50f, cy + h * 0.01f,
-            cx - baseHalf, baseY
-        )
-        body.cubicTo(
-            cx - baseHalf * 1.03f, footY,
-            cx + baseHalf * 1.03f, footY,
-            cx + baseHalf, baseY
-        )
-        body.cubicTo(
-            cx + baseHalf * 0.50f, cy + h * 0.01f,
-            cx + neck * 1.10f, headY + headR * 1.60f,
-            cx + neck, headY + headR * 0.30f
-        )
-        body.close()
-        drawPath(body, colour)
-        // A darker base tone, clipped to the body so it reads as a shadowed foot rather than
-        // a band drawn over the shape. Two flat tones, no blur, no extra layer.
-        clipPath(body) {
-            drawRect(
-                color = lerp(colour, PAWN_EDGE, 0.42f),
-                topLeft = Offset(cx - w, baseY - h * 0.02f),
-                size = Size(w * 2f, h * 0.30f)
-            )
-        }
-        drawPath(body, PAWN_EDGE, style = Stroke(width = edge))
-        // A lit rim down the left of the body: one thin stroke, half the edge weight.
-        drawPath(
-            body,
-            lerp(colour, Color.White, 0.45f).a(0.55f),
-            style = Stroke(width = edge * 0.6f)
-        )
-
-        drawOval(
-            color = Color.White.a(0.22f),
-            topLeft = Offset(cx - baseHalf * 0.70f, cy + h * 0.03f),
-            size = Size(baseHalf * 0.42f, h * 0.17f)
-        )
-        // The head: a dark rim, the colour, a shadowed underside for the gloss, then the
-        // specular dot on the upper left. All flat shapes, no blur.
-        drawCircle(PAWN_EDGE, headR + edge * 0.85f, Offset(cx, headY))
-        drawCircle(colour, headR, Offset(cx, headY))
-        drawOval(
-            color = lerp(colour, PAWN_EDGE, 0.30f).a(0.55f),
-            topLeft = Offset(cx - headR * 0.86f, headY + headR * 0.30f),
-            size = Size(headR * 1.72f, headR * 0.95f)
-        )
-        drawCircle(
-            Color.White.a(0.62f),
-            headR * 0.30f,
-            Offset(cx - headR * 0.34f, headY - headR * 0.36f)
-        )
-        drawCircle(
-            Color.White.a(0.30f),
-            headR * 0.14f,
-            Offset(cx - headR * 0.02f, headY - headR * 0.56f)
-        )
-        // A lit line along the top of the skirt, so the flare reads at small size.
-        drawOval(
-            color = lerp(colour, Color.White, 0.40f).a(0.55f),
-            topLeft = Offset(cx - baseHalf * 0.86f, baseY - h * 0.015f),
-            size = Size(baseHalf * 1.72f, h * 0.055f)
-        )
-    }
 
     /** A small five point star, used for the safe squares. */
     private fun DrawScope.star(centre: Offset, radius: Float, colour: Color) {
@@ -679,7 +576,7 @@ object LudoGame : PlayzoGame {
                     val yard = inYard.contains(tk.seat.toString() + "-" + tk.index)
                     val pawnH = cell * (if (yard) 0.7328f else 0.7845f)   // 17.0 / 18.2 dp
                     val lift = cell * (if (yard) 0.0647f else 0.0698f)    // base at +8.3 / +8.9
-                    pawn(Offset(spot.x, spot.y + lift), pawnH, COLOURS[tk.seat], scale, tk.legal, dot)
+                    ludoPawn(Offset(spot.x, spot.y + lift), pawnH, COLOURS[tk.seat], scale, tk.legal, dot)
                     if (hop != null && hop.kind != 0) {
                         val total = ((hop.cells.size - 1) * when (hop.kind) {
                             1 -> captureMs
@@ -810,155 +707,17 @@ object LudoGame : PlayzoGame {
      * The seat's avatar as the handoff draws it: a dark disc with the corner colour as its ring
      * and the player's glyph inside. It takes the corner colour, never a violet or gold disc.
      */
-    @Composable
-    private fun SeatAvatar(p: Player?, look: Profile?, colour: Color, lit: Boolean) {
-        val glyph = if (look != null) {
-            AVATAR_GLYPHS[look.avatar.coerceIn(0, AVATAR_GLYPHS.size - 1)]
-        } else {
-            (p?.name ?: "?").trim().take(1).ifBlank { "?" }.uppercase()
-        }
-        Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(38.dp)) {
-                val r = size.minDimension / 2f - 0.65.dp.toPx()
-                drawCircle(Color(0xFF0C0A18), r)
-                drawCircle(
-                    color = colour.copy(alpha = if (lit) 215f / 255f else 120f / 255f),
-                    radius = r,
-                    style = Stroke(width = 1.3.dp.toPx())
-                )
-            }
-            Text(glyph, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        }
-    }
 
     /**
      * One seat-card pip: a pawn still in the yard is a small pawn, and a pawn on the board is a
      * ring. Both are the corner colour, so a pip never introduces a fifth colour.
      */
-    @Composable
-    private fun SeatPip(colour: Color, out: Boolean) {
-        Canvas(Modifier.size(13.6.dp)) {
-            val c = Offset(size.width / 2f, size.height / 2f)
-            if (out) {
-                drawCircle(colour.copy(alpha = 26f / 255f), 3.2.dp.toPx(), c)
-                drawCircle(
-                    colour.copy(alpha = 95f / 255f),
-                    3.2.dp.toPx(),
-                    c,
-                    style = Stroke(width = 0.9.dp.toPx())
-                )
-            } else {
-                // 11.6 dp tall, its base 5.6 dp under the pip's centre.
-                val h = 11.6.dp.toPx()
-                val w = h * 0.66f
-                val base = c.y + 5.6.dp.toPx()
-                val headR = w * 0.30f
-                val headY = base - h + headR
-                drawCircle(colour, headR, Offset(c.x, headY))
-                val body = Path()
-                body.moveTo(c.x - w * 0.10f, headY + headR * 0.5f)
-                body.cubicTo(
-                    c.x - w * 0.16f, headY + h * 0.42f,
-                    c.x - w * 0.50f, base - h * 0.20f,
-                    c.x - w * 0.50f, base - h * 0.10f
-                )
-                body.cubicTo(
-                    c.x - w * 0.50f, base,
-                    c.x + w * 0.50f, base,
-                    c.x + w * 0.50f, base - h * 0.10f
-                )
-                body.cubicTo(
-                    c.x + w * 0.50f, base - h * 0.20f,
-                    c.x + w * 0.16f, headY + h * 0.42f,
-                    c.x + w * 0.10f, headY + headR * 0.5f
-                )
-                body.close()
-                drawPath(body, colour)
-            }
-        }
-    }
 
     /**
      * A seat as the handoff draws it: a dark card with the player's colour on its rim, the
      * picture in its frame, the name and the seat tag, four pips for the four pawns, and a TURN
      * chip on the seat to play. It sits in the chrome above and below the board, not on the board.
      */
-    @Composable
-    private fun SeatCard(
-        p: Player?,
-        seat: Int,
-        look: Profile?,
-        lit: Boolean,
-        tokens: List<Int>?,
-        ar: Boolean
-    ) {
-        val colour = COLOURS[seat.coerceIn(0, 3)]
-        Box(Modifier.fillMaxWidth()) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(
-                        Brush.verticalGradient(listOf(Color(0xFF16142A), Color(0xFF0E0C1C)))
-                    )
-                    .border(
-                        width = if (lit) 1.6.dp else 1.dp,
-                        color = colour.copy(alpha = if (lit) 0.88f else 0.23f),
-                        shape = RoundedCornerShape(18.dp)
-                    )
-                    .padding(horizontal = 10.dp, vertical = 8.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    SeatAvatar(p, look, colour, lit)
-                    Spacer(Modifier.width(8.dp))
-                    Column(Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                p?.name ?: (if (ar) "لاعب" else "Player"),
-                                color = if (lit) Ink else Ink.copy(alpha = 0.92f),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(Modifier.width(5.dp))
-                            Text(
-                                "P" + (seat + 1),
-                                color = colour.copy(alpha = 0.76f),
-                                fontSize = 8.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        // Four pips: a pawn still in the yard is solid, one on the board is a ring.
-                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            (0 until LudoLogic.TOKENS).forEach { i ->
-                                val pos = tokens?.getOrNull(i) ?: LudoLogic.BASE
-                                SeatPip(colour, out = pos != LudoLogic.BASE)
-                            }
-                        }
-                    }
-                }
-            }
-            if (lit) {
-                Box(
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 6.dp, end = 6.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(colour)
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        if (ar) "دورك" else "TURN",
-                        color = Color(0xFF120F1E),
-                        fontSize = 7.sp,
-                        fontWeight = FontWeight.Black
-                    )
-                }
-            }
-        }
-    }
 
     /**
      * The result card, at the handoff's proportions: 0.89 of the width, the handoff's radius and
@@ -1103,18 +862,6 @@ object LudoGame : PlayzoGame {
      * too but stays a comfortable thumb target, and the throw scales with the face so a small
      * die does not tumble like a big one.
      */
-    internal object LudoDie {
-        // The handoff's die: a 33 dp front face with a depth of 0.36 of it, so the silhouette is
-        // 44.9 dp and the well around it is a full thumb target.
-        val front = 33.dp
-        val face = 45.dp
-        val touch = 56.dp
-        /** One 360 degree turn about its own centre, no travel, no scale change, dead stop. */
-        const val spin = 360f
-        const val throwMs = 400
-        /** The face settles here, before the die stops. */
-        const val settleAt = 0.78f
-    }
 
     /**
      * The handoff's die: three planes, not a rounded square. A 33 dp front face with a depth of
@@ -1125,116 +872,6 @@ object LudoGame : PlayzoGame {
      * The faces it steps through are decoration: the value that moves a pawn is the room's, read
      * through LudoLogic.dieValue.
      */
-    @Composable
-    private fun Die(
-        face: Int,
-        enabled: Boolean,
-        tumbling: Boolean,
-        ar: Boolean,
-        onRoll: () -> Unit
-    ) {
-        val throwAt = remember { Animatable(0f) }
-        LaunchedEffect(tumbling) {
-            if (tumbling) {
-                throwAt.snapTo(0f)
-                throwAt.animateTo(
-                    1f,
-                    tween(durationMillis = LudoDie.throwMs, easing = FastOutSlowInEasing)
-                )
-            } else {
-                throwAt.snapTo(0f)
-            }
-        }
-        val p = throwAt.value
-        // The faces step while it turns and settle on the landed one before it stops.
-        val shown = if (!tumbling && face !in 1..6) 1 else if (tumbling) {
-            val order = intArrayOf(1, 4, 2, 6, 5, 3)
-            if (p >= LudoDie.settleAt) face else order[((p * 6f).toInt()).coerceIn(0, 5)]
-        } else {
-            face
-        }
-        Canvas(
-            Modifier
-                .size(LudoDie.face)
-                .graphicsLayer { rotationZ = p * LudoDie.spin }
-                .clickable(enabled = enabled) { if (enabled) onRoll() }
-        ) {
-            val s = size.minDimension / 44.9f          // the handoff's numbers, at this size
-            val edge = 33f * s
-            val d = 0.36f * edge
-            val tx = 0.62f * d
-            val ty = -d
-            val ox = (size.width - (edge + tx)) / 2f
-            val oy = (size.height - (edge - ty)) / 2f - ty
-            // Contact shadow under the base.
-            drawOval(
-                color = Color.Black.copy(alpha = 0.55f),
-                topLeft = Offset(ox + edge * 0.10f, oy + d + edge * 0.94f),
-                size = Size(edge * 0.80f, edge * 0.23f)
-            )
-            // Side plane.
-            val side = Path().apply {
-                moveTo(ox + edge, oy + d)
-                lineTo(ox + edge + tx, oy + d + ty)
-                lineTo(ox + edge + tx, oy + d + ty + edge)
-                lineTo(ox + edge, oy + d + edge)
-                close()
-            }
-            drawPath(side, Color(0xFFB5AECB))
-            // Top plane.
-            val top = Path().apply {
-                moveTo(ox, oy + d)
-                lineTo(ox + tx, oy + d + ty)
-                lineTo(ox + edge + tx, oy + d + ty)
-                lineTo(ox + edge, oy + d)
-                close()
-            }
-            drawPath(top, Color(0xFFFDFBFF))
-            // Front face.
-            val r = CornerRadius(3.3f * s)
-            drawRoundRect(
-                color = Color(0xFFEFEBF9),
-                topLeft = Offset(ox, oy + d),
-                size = Size(edge, edge),
-                cornerRadius = r
-            )
-            // Gloss along the top and the left of the front face.
-            drawLine(
-                color = Color.White.copy(alpha = 0.82f),
-                start = Offset(ox + edge * 0.17f, oy + d + 1f * s),
-                end = Offset(ox + edge * 0.83f, oy + d + 1f * s),
-                strokeWidth = 1f * s
-            )
-            drawLine(
-                color = Color.White.copy(alpha = 0.59f),
-                start = Offset(ox + 1.1f * s, oy + d + edge * 0.17f),
-                end = Offset(ox + 1.1f * s, oy + d + edge * 0.83f),
-                strokeWidth = 1f * s
-            )
-            // Pips on a 3 x 3 grid.
-            val m = 0.28f * edge
-            val step = (edge - 2f * m) / 2f
-            val pipR = 3.23f * s
-            val grid = when (shown) {
-                1 -> listOf(1 to 1)
-                2 -> listOf(0 to 0, 2 to 2)
-                3 -> listOf(0 to 0, 1 to 1, 2 to 2)
-                4 -> listOf(0 to 0, 2 to 0, 0 to 2, 2 to 2)
-                5 -> listOf(0 to 0, 2 to 0, 1 to 1, 0 to 2, 2 to 2)
-                6 -> listOf(0 to 0, 0 to 1, 0 to 2, 2 to 0, 2 to 1, 2 to 2)
-                else -> emptyList()
-            }
-            grid.forEach { (cx, cy) ->
-                val c = Offset(ox + m + cx * step, oy + d + m + cy * step)
-                drawCircle(Color(0xFF191532), pipR, c)
-                drawCircle(
-                    Color.White.copy(alpha = 0.31f),
-                    pipR * 0.32f,
-                    Offset(c.x - pipR * 0.26f, c.y - pipR * 0.30f)
-                )
-            }
-        }
-    }
 
     @Composable
     override fun Screen(t: Txt, vm: AppViewModel, room: Room, myUid: String?) {
@@ -1428,7 +1065,7 @@ object LudoGame : PlayzoGame {
                         if (seat < n) {
                             Box(Modifier.weight(1f)) {
                                 val pl = players.getOrNull(seat)
-                                SeatCard(
+                                LudoSeatCard(
                                     p = pl,
                                     seat = seat,
                                     look = pl?.let { looks[it.uid] },
@@ -1464,7 +1101,7 @@ object LudoGame : PlayzoGame {
                         if (seat < n) {
                             Box(Modifier.weight(1f)) {
                                 val pl = players.getOrNull(seat)
-                                SeatCard(
+                                LudoSeatCard(
                                     p = pl,
                                     seat = seat,
                                     look = pl?.let { looks[it.uid] },
@@ -1479,80 +1116,23 @@ object LudoGame : PlayzoGame {
                 Spacer(Modifier.height(6.dp))
                 val canRoll = myTurn && myRoll == 0 && !tumbling
                 // The bottom card, as the handoff draws it: a die well on the left and one roll
-                // control beside it. The control says what is happening, so the line above it is
-                // not needed twice.
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(26.dp))
-                        .background(
-                            Brush.verticalGradient(listOf(Color(0xFF131126), Color(0xFF0B0918)))
-                        )
-                        .border(1.dp, Color(0xFF292541), RoundedCornerShape(26.dp))
-                        .padding(12.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        // The well: a recess the die sits in, wider than the die on every side.
-                        Box(
-                            Modifier
-                                .size(72.dp)
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(
-                                    Brush.verticalGradient(
-                                        listOf(Color(0xFF0A0816), Color(0xFF070610))
-                                    )
-                                )
-                                .border(1.dp, Color(0xFF2E2A49), RoundedCornerShape(20.dp))
-                                .clickable(enabled = canRoll) { rollNow() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Die(
-                                face = if (tumbling) face else shownRoll,
-                                enabled = canRoll,
-                                tumbling = tumbling,
-                                ar = ar
-                            ) { rollNow() }
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Box(
-                            Modifier
-                                .weight(1f)
-                                .height(60.dp)
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(
-                                    Brush.verticalGradient(
-                                        listOf(Color(0xFF9B5CF8), Color(0xFF8547F0), Color(0xFF6D34DF))
-                                    )
-                                )
-                                .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(20.dp))
-                                .clickable(enabled = canRoll) { rollNow() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    if (ar) "ارمي الزهر" else "ROLL DICE",
-                                    color = Color.White,
-                                    fontSize = 17.sp,
-                                    fontWeight = FontWeight.Black
-                                )
-                                Text(
-                                    when {
-                                        tumbling -> if (ar) "بيترمي…" else "Rolling…"
-                                        LudoLogic.over(state) -> if (ar) "خلصت" else "Match over"
-                                        myTurn && LudoLogic.thirdSix(state, myRoll) ->
-                                            if (ar) "ستة تالتة" else "Third six"
-                                        myTurn && myRoll == 0 -> if (ar) "دورك" else "Your turn"
-                                        myTurn -> if (ar) "اختار قطعة" else "Pick a pawn"
-                                        else -> if (ar) "استنى دورك" else "Waiting"
-                                    },
-                                    color = Color.White.copy(alpha = 0.80f),
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
-                }
+                // control beside it. It lives in the chrome file so the screenshot test can draw
+                // the same card the game draws.
+                LudoBottomCard(
+                    face = if (tumbling) face else shownRoll,
+                    canRoll = myTurn && myRoll == 0 && !tumbling,
+                    tumbling = tumbling,
+                    status = when {
+                        tumbling -> if (ar) "بيترمي…" else "Rolling…"
+                        LudoLogic.over(state) -> if (ar) "خلصت" else "Match over"
+                        myTurn && LudoLogic.thirdSix(state, myRoll) -> if (ar) "ستة تالتة" else "Third six"
+                        myTurn && myRoll == 0 -> if (ar) "دورك" else "Your turn"
+                        myTurn -> if (ar) "اختار قطعة" else "Pick a pawn"
+                        else -> if (ar) "استنى دورك" else "Waiting"
+                    },
+                    ar = ar
+                ) { rollNow() }
+
                 if (!myTurn) {
                     WaitLine(if (ar) "استنى دورك" else "Waiting for your turn")
                 } else if (state.sixes >= 2) {
@@ -1769,7 +1349,7 @@ object LudoGame : PlayzoGame {
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Die(
+                        LudoDieFace(
                             face = if (tumbling) face else roll,
                             enabled = state.turn == 0 && roll == 0 && !tumbling,
                             tumbling = tumbling,
