@@ -4,6 +4,7 @@ import com.hero3mk.playzo.ui.a
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -548,7 +549,7 @@ object LudoGame : PlayzoGame {
                     val popAge = ((System.currentTimeMillis() - dotAt) / 280f).coerceIn(0f, 1f)
                     val back = 1f + 2.9f * (popAge - 1f) * (popAge - 1f) * (popAge - 1f) +
                         1.9f * (popAge - 1f) * (popAge - 1f)
-                    val dot = back.coerceAtLeast(0f) * (0.88f + 0.12f * sin(breathe * 2f * PI.toFloat()))
+                    val dot = back.coerceAtLeast(0f) * (0.88f + 0.12f * kotlin.math.sin(breathe * 2f * Math.PI.toFloat()))
                     pawn(spot, cell * 0.94f, COLOURS[tk.seat], scale, tk.legal, dot)
                     if (hop != null && hop.kind != 0) {
                         val total = ((hop.cells.size - 1) * when (hop.kind) {
