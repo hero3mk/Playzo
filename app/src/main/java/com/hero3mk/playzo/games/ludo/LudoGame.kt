@@ -1116,43 +1116,79 @@ object LudoGame : PlayzoGame {
                 )
                 Spacer(Modifier.height(6.dp))
                 val canRoll = myTurn && myRoll == 0 && !tumbling
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // The die is tappable itself, and the plate around it is a thumb target.
-                    Box(
-                        Modifier
-                            .size(LudoDie.touch)
-                            .clip(RoundedCornerShape(LudoDie.touch * 0.30f))
-                            .background(Color(0xFF0B0912).a(0.45f))
-                            .clickable(enabled = canRoll) { rollNow() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Die(
-                            face = if (tumbling) face else shownRoll,
-                            enabled = canRoll,
-                            tumbling = tumbling,
-                            ar = ar
-                        ) {
-                            rollNow()
-                        }
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Box(
-                        Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(if (canRoll) COLOURS[mySeat.coerceIn(0, 3)] else CardBg.a(0.45f))
-                            .clickable(enabled = canRoll) { rollNow() }
-                            .padding(horizontal = 22.dp, vertical = 11.dp)
-                    ) {
-                        Text(
-                            if (ar) "ارمي" else "Roll",
-                            style = Type.body,
-                            color = if (canRoll) Color(0xFF0B0912) else Muted,
-                            fontWeight = FontWeight.Bold
+                // The bottom card, as the handoff draws it: a die well on the left and one roll
+                // control beside it. The control says what is happening, so the line above it is
+                // not needed twice.
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(
+                            Brush.verticalGradient(listOf(Color(0xFF131126), Color(0xFF0B0918)))
                         )
+                        .border(1.dp, Color(0xFF292541), RoundedCornerShape(26.dp))
+                        .padding(12.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        // The well: a recess the die sits in, wider than the die on every side.
+                        Box(
+                            Modifier
+                                .size(72.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color(0xFF0A0816), Color(0xFF070610))
+                                    )
+                                )
+                                .border(1.dp, Color(0xFF2E2A49), RoundedCornerShape(20.dp))
+                                .clickable(enabled = canRoll) { rollNow() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Die(
+                                face = if (tumbling) face else shownRoll,
+                                enabled = canRoll,
+                                tumbling = tumbling,
+                                ar = ar
+                            ) { rollNow() }
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .height(60.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color(0xFF9B5CF8), Color(0xFF8547F0), Color(0xFF6D34DF))
+                                    )
+                                )
+                                .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(20.dp))
+                                .clickable(enabled = canRoll) { rollNow() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    if (ar) "ارمي الزهر" else "ROLL DICE",
+                                    color = Color.White,
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.Black
+                                )
+                                Text(
+                                    when {
+                                        tumbling -> if (ar) "بيترمي…" else "Rolling…"
+                                        LudoLogic.over(state) -> if (ar) "خلصت" else "Match over"
+                                        myTurn && LudoLogic.thirdSix(state, myRoll) ->
+                                            if (ar) "ستة تالتة" else "Third six"
+                                        myTurn && myRoll == 0 -> if (ar) "دورك" else "Your turn"
+                                        myTurn -> if (ar) "اختار قطعة" else "Pick a pawn"
+                                        else -> if (ar) "استنى دورك" else "Waiting"
+                                    },
+                                    color = Color.White.copy(alpha = 0.80f),
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
                     }
                 }
                 if (!myTurn) {
