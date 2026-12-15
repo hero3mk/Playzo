@@ -51,25 +51,23 @@ internal object LudoArt {
 
     /** The four player colours, in seat order: 0 red, 1 green, 2 yellow, 3 blue. */
     val seats = listOf(
-        Color(0xFFFF4458),
-        Color(0xFF22CE72),
-        Color(0xFFFFC32E),
-        Color(0xFF3B76F6)
+        Color(0xFF3B76F6),   // seat 0, top left: blue
+        Color(0xFF22CE72),   // seat 1, top right: green
+        Color(0xFFFFC32E),   // seat 2, bottom right: yellow
+        Color(0xFFFF4458)    // seat 3, bottom left: red
     )
 
     /** The safe cells, as (col, row): the four marked cells of the handoff, plus its own four. */
     private val safeCells = listOf(2 to 8, 6 to 2, 12 to 6, 8 to 12)
 
     /** Home columns, five cells each, as the rule layer places them. */
-    internal fun homeRun(seat: Int): List<Pair<Int, Int>> = when (seat) {
-        0 -> (9..13).map { it to 7 }        // red: right of the centre, left to right
-        1 -> (1..5).map { 7 to it }         // green: below the centre, top to bottom
-        2 -> (9..13).map { 7 to it }        // yellow: below the centre
-        else -> (1..5).map { it to 7 }      // blue: left of the centre
-    }
+    internal fun homeRun(seat: Int): List<Pair<Int, Int>> =
+        LudoLogic.HOME_COLUMNS.getOrElse(seat) { emptyList() }
 
     /** The way a pawn leaves its start cell, in board space. */
     private val startDir = listOf(0f to -1f, 1f to 0f, 0f to 1f, -1f to 0f)
+
+    private fun turned(c: Pair<Int, Int>, rot: Int): Pair<Int, Int> = LudoLogic.turned(c, rot)
 
     private fun mix(a: Color, b: Color, t: Float): Color = Color(
         red = a.red + (b.red - a.red) * t,
