@@ -40,7 +40,7 @@
           ".write": "auth != null && root.child('rooms').child($code).child('meta').child('host').val() === auth.uid",
           "$round": {
             "$uid": {
-              ".write": "auth != null && auth.uid === $uid"
+              ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($code).child('players').child(auth.uid).exists() && root.child('rooms').child($code).child('meta').child('phase').val() === 'input' && $round === '' + root.child('rooms').child($code).child('meta').child('round').val()"
             }
           }
         },
@@ -49,7 +49,7 @@
         },
         "logs": {
           "$uid": {
-            ".read": "auth != null",
+            ".read": "auth != null && root.child('rooms').child($code).child('players').child(auth.uid).exists()",
             "$key": {
               ".write": "auth != null && auth.uid === $uid && (newData.exists() || !data.exists() || root.child('rooms').child($code).child('meta').child('phase').val() !== 'play')",
               ".validate": "!newData.exists() || (newData.isString() && (data.val() == null || newData.val().beginsWith(data.val())))"
@@ -77,6 +77,12 @@
         },
         "perGame": {
           ".validate": "!newData.exists()"
+        },
+        "photo": {
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 16000)"
+        },
+        "bannerPhoto": {
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 140000)"
         }
       }
     },
@@ -94,7 +100,7 @@
     },
     "presence": {
       "$uid": {
-        ".read": "auth != null",
+      ".read": "auth != null && (auth.uid === $uid || (root.child('friends').child($uid).child(auth.uid).exists() && !root.child('blocked').child($uid).child(auth.uid).exists() && !root.child('blocked').child(auth.uid).child($uid).exists()))",
         ".write": "auth != null && auth.uid === $uid"
       }
     },
@@ -102,7 +108,7 @@
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         "$other": {
-          ".write": "auth != null && (auth.uid === $uid || root.child('requests').child(auth.uid).child($uid).exists() || root.child('blocked').child($uid).child(auth.uid).exists())"
+          ".write": "auth != null && (auth.uid === $uid || root.child('requests').child(auth.uid).child($uid).exists() || (!newData.exists() && root.child('friends').child($uid).child(auth.uid).exists()))"
         }
       }
     },

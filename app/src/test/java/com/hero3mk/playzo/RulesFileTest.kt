@@ -137,4 +137,85 @@ class RulesFileTest {
             t.contains("root.child('rooms').child(\$code).child('seats').child(''+newData.child('seat').val()).val()===auth.uid")
         )
     }
+
+    @Test
+    fun anAnswerBelongsToOneRoundAndOnlyTheInputPhase() {
+        val t = compact()
+        assertTrue(
+            "an answer must name the round the room is on",
+            t.contains("\$round===''+root.child('rooms').child(\$code).child('meta').child('round').val()")
+        )
+        assertTrue(
+            "an answer may only be written while the room is taking input",
+            t.contains("root.child('rooms').child(\$code).child('meta').child('phase').val()==='input'")
+        )
+        assertTrue(
+            "an answer must come from a player of that room",
+            t.contains("\".write\":\"auth!=null&&auth.uid===\$uid&&root.child('rooms').child(\$code).child('players').child(auth.uid).exists()&&root.child('rooms').child(\$code).child('meta').child('phase').val()==='input'")
+        )
+    }
+
+    @Test
+    fun onlyAPlayerOfTheRoomReadsItsLogs() {
+        val t = compact()
+        assertTrue(
+            "logs must be readable by the players of that room and nobody else",
+            t.contains("\"logs\":{\"\$uid\":{\".read\":\"auth!=null&&root.child('rooms').child(\$code).child('players').child(auth.uid).exists()\"")
+        )
+        assertTrue(
+            "the old blanket read must be gone",
+            !t.contains("\"logs\":{\"\$uid\":{\".read\":\"auth!=null\",")
+        )
+    }
+
+    @Test
+    fun aBlockedPlayerCannotWriteTheBlockersFriendList() {
+        val t = compact()
+        assertTrue(
+            "the blocked clause must be gone from the friend-list write",
+            !t.contains("root.child('blocked').child(\$uid).child(auth.uid).exists())\"")
+        )
+        assertTrue(
+            "the owner still edits their own list",
+            t.contains("\"\$other\":{\".write\":\"auth!=null&&(auth.uid===\$uid||")
+        )
+        assertTrue(
+            "the other side may only delete, and only when they were friends",
+            t.contains("(!newData.exists()&&root.child('friends').child(\$uid).child(auth.uid).exists())")
+        )
+        assertTrue(
+            "accepting a request may still add the other side",
+            t.contains("root.child('requests').child(auth.uid).child(\$uid).exists()")
+        )
+    }
+
+    @Test
+    fun aPhotoCannotBeAnyLength() {
+        val t = compact()
+        assertTrue(
+            "the avatar must be capped",
+            t.contains("\"photo\":{\".validate\":\"!newData.exists()||(newData.isString()&&newData.val().length<=16000)\"}")
+        )
+        assertTrue(
+            "the banner must be capped",
+            t.contains("\"bannerPhoto\":{\".validate\":\"!newData.exists()||(newData.isString()&&newData.val().length<=140000)\"}")
+        )
+    }
+
+    @Test
+    fun presenceIsForTheOwnerAndTheirFriendsAndStopsAtABlock() {
+        val t = compact()
+        assertTrue(
+            "presence is the owner's, or a friend's",
+            t.contains("\"presence\":{\"\$uid\":{\".read\":\"auth!=null&&(auth.uid===\$uid||(root.child('friends').child(\$uid).child(auth.uid).exists()")
+        )
+        assertTrue(
+            "a block in either direction stops it",
+            t.contains("!root.child('blocked').child(\$uid).child(auth.uid).exists()&&!root.child('blocked').child(auth.uid).child(\$uid).exists()")
+        )
+        assertTrue(
+            "the old blanket read must be gone",
+            !t.contains("\"presence\":{\"\$uid\":{\".read\":\"auth!=null\",")
+        )
+    }
 }
