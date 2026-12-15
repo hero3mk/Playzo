@@ -442,7 +442,7 @@ object LudoGame : PlayzoGame {
             // route, separate tiles, white safe cells with a star, coloured start cells with a
             // centred arrow, home columns as one bar with dividers, yards, and the centre.
             // No rail and no line along the route, and nothing at the end of a home column.
-            LudoArt.board(cell, if (LudoLogic.over(state)) -1 else state.turn, count)
+            conceptCBoard(cell, if (LudoLogic.over(state)) -1 else state.turn, count)
 
             // Pawns, back to front so a shared cell reads as a stack.
             val allTokens = ArrayList<Tok>()

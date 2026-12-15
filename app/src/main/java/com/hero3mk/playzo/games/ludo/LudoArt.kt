@@ -22,6 +22,10 @@ import kotlin.math.sin
  * What is deliberately absent: the rail, any line along the route, and any marker at the end of a
  * home column. The path is carried by separate tiles over a continuous band instead.
  */
+/** The board art, as one call from the drawing pass. */
+internal fun DrawScope.conceptCBoard(cell: Float, active: Int, players: Int) =
+    with(LudoArt) { board(cell, active, players) }
+
 internal object LudoArt {
 
     // ---- palette (handoff section 2) ----
@@ -86,7 +90,7 @@ internal object LudoArt {
             val safe = i in LudoLogic.SAFE
             if (safe && safeCells.contains(c)) return@forEachIndexed
             if (i % 13 == 0) return@forEachIndexed   // start cells are drawn over their tile
-            tile(c.x * cell, c.y * cell, cell, s)
+            tile(c.first * cell, c.second * cell, cell, s)
         }
         safeCells.forEach { (cx, cy) -> safeTile(cx * cell, cy * cell, cell, s) }
         for (seat in 0 until 4) {
