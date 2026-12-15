@@ -105,9 +105,9 @@ object LudoGame : PlayzoGame {
             "الوقوف على قطعة خصم واحدة بترجّعها بيتها، وصاحبها يخسر دوره اللي بعده.",
             "الخانات الآمنة وخانات البداية الملوّنة مش فيها أكل.",
             "قطعتين من نفس اللون على خانة = سد، الخصم مابيعديهاش ولا ينزل عليها.",
-            "٦ تديك دور تاني، لكن ٣ ستات ورا بعض تضيّع الدور.",
+            "٦ تديك دور تاني، لكن الستة التالتة ورا بعضها بتتلغي: مفيش قطعة بتتحرك والدور بيعدي على طول.",
             "لو مفيش قطعة تتحرك، الدور بيعدي وبيقولهالك.",
-            "أول واحد يوصّل الأربع قطع للبيت يكسب، والباقي بترتيب القطع اللي وصلت."
+            "أول واحد يوصّل الأربع قطع للبيت ياخد المركز الأول، والباقي بيكمّلوا على المراكز اللي بعدها."
         ),
         rulesEn = listOf(
             "Only a six brings a pawn out of the yard.",
@@ -116,9 +116,9 @@ object LudoGame : PlayzoGame {
             "Landing on a single opponent pawn sends it back to the yard and costs that player their next turn.",
             "The safe squares and the coloured start squares never capture.",
             "Two pawns of one colour on a cell block opponents: they cannot pass or land there.",
-            "A six gives another roll, but three sixes in a row forfeit the turn.",
+            "A six gives another roll, but the third six in a row is cancelled: no pawn moves and the turn passes.",
             "If nothing can move, the turn passes and the player is told why.",
-            "First player with all four pawns home wins; the rest are ranked by pawns home."
+            "The first player with all four pawns home takes first place; the rest play on for the remaining places."
         )
     )
 
