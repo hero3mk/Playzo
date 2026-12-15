@@ -100,9 +100,9 @@ internal fun DrawScope.ludoPawn(
     // The base is anchored where it always was, so nothing else on the board moves.
     val baseY = cy + h * 0.40f
     val topY = baseY - h
-    val headR = w * 0.34f
+    val headR = w * 0.31f
     val headCy = topY + headR
-    val neckHalf = w * 0.165f
+    val neckHalf = w * 0.145f
     val baseHalf = w * 0.47f
     val edgeCol = pawnMix(colour, Color(0xFF05040B), 0.66f)
     val lightCol = pawnMix(colour, Color.White, 0.40f)
@@ -131,13 +131,13 @@ internal fun DrawScope.ludoPawn(
         180f, 180f, false
     )
     body.cubicTo(
-        cx + headR * 0.94f, headCy + headR * 1.15f,
-        cx + neckHalf * 1.55f, headCy + headR * 1.55f,
-        cx + neckHalf * 1.45f, headCy + h * 0.32f
+        cx + headR * 0.96f, headCy + headR * 1.02f,
+        cx + neckHalf * 1.30f, headCy + headR * 1.16f,
+        cx + neckHalf * 1.18f, headCy + headR * 1.60f
     )
     body.cubicTo(
-        cx + baseHalf * 0.62f, baseY - h * 0.34f,
-        cx + baseHalf * 0.94f, baseY - h * 0.20f,
+        cx + neckHalf * 1.10f, headCy + h * 0.36f,
+        cx + baseHalf * 0.70f, baseY - h * 0.30f,
         cx + baseHalf, baseY - h * 0.10f
     )
     body.cubicTo(
@@ -146,13 +146,13 @@ internal fun DrawScope.ludoPawn(
         cx - baseHalf, baseY - h * 0.10f
     )
     body.cubicTo(
-        cx - baseHalf * 0.94f, baseY - h * 0.20f,
-        cx - baseHalf * 0.62f, baseY - h * 0.34f,
-        cx - neckHalf * 1.45f, headCy + h * 0.32f
+        cx - baseHalf * 0.70f, baseY - h * 0.30f,
+        cx - neckHalf * 1.10f, headCy + h * 0.36f,
+        cx - neckHalf * 1.18f, headCy + headR * 1.60f
     )
     body.cubicTo(
-        cx - neckHalf * 1.55f, headCy + headR * 1.55f,
-        cx - headR * 0.94f, headCy + headR * 1.15f,
+        cx - neckHalf * 1.30f, headCy + headR * 1.16f,
+        cx - headR * 0.96f, headCy + headR * 1.02f,
         cx - headR, headCy
     )
     body.close()
