@@ -24,7 +24,7 @@ full list, and how to bring one back, is in [GAMES.md](GAMES.md).
 
 - Kotlin, Jetpack Compose (Material 3), single-activity app.
 - Firebase Realtime Database for everything shared, Firebase Auth for accounts.
-- Firebase Spark plan: no billing account, no server of our own, no file storage and no Cloud
+- Firebase Spark plan: no billing account, no server to run, no file storage and no Cloud
   Functions. The app cannot produce a bill.
 
 ## Build and run
