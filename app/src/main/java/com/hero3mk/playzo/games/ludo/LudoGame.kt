@@ -123,12 +123,9 @@ object LudoGame : PlayzoGame {
     )
 
     /** Classic Ludo colours at full strength, on the dark board. */
-    private val COLOURS = listOf(
-        Color(0xFFE63946), // red
-        Color(0xFF22C55E), // green
-        Color(0xFFF7C600), // yellow
-        Color(0xFF2F7BFF)  // blue
-    )
+    // The concept C palette, in seat order: red, green, yellow, blue. The board, the pawns and
+    // the chrome all read their colour from here, so a seat is one colour everywhere.
+    private val COLOURS = LudoArt.seats
 
     private val PAWN_EDGE = Color(0xFF0B0918)
     private val CELL_FACE = Color(0xFFFDFCFF)
@@ -441,150 +438,11 @@ object LudoGame : PlayzoGame {
 
             drawRoundRect(BOARD_BG, Offset.Zero, Size(size.width, size.height), CornerRadius(cell * 0.5f))
 
-            // Yards: a light tint of the colour, a coloured border, four sockets in a centred 2x2.
-            for (c in 0 until 4) {
-                // The same corners the logic uses: clockwise in seat order, so every yard sits
-                // beside the home column its pawns come back down.
-                val ox = if (c == 1 || c == 2) 9 else 0
-                val oy = if (c == 2 || c == 3) 9 else 0
-                // The yard is a six-cell block, so it is turned as a block: its new top left is
-                // the smallest of its four turned corners. Without this the fill stays put while
-                // the pawns inside it move, which is how a red yard ends up holding green pawns.
-                val blockCorners = listOf(
-                    ox to oy, ox + 5 to oy, ox to oy + 5, ox + 5 to oy + 5
-                ).map { turned(it, rot) }
-                val bx = blockCorners.minOf { it.first }
-                val by = blockCorners.minOf { it.second }
-                val pad = cell * 0.14f
-                // Whose turn it is reads from the whole yard, not from a label: the yard of the
-                // seat to move is lifted toward white and ringed in white, and the other three
-                // sink toward the board. No blur and no extra layer, two flat tones.
-                val active = !LudoLogic.over(state) && state.turn == c
-                // A colour that is not in the match keeps its corner but reads as empty, so a
-                // two player game does not look like four yards of which two are still in play.
-                val seated = c < state.tokens.size
-                val yardFill = when {
-                    !seated -> lerp(BOARD_BG, Color.White, 0.06f)
-                    active -> COLOURS[c]
-                    else -> lerp(COLOURS[c], BOARD_BG, 0.22f)
-                }
-                drawRoundRect(
-                    color = lerp(yardFill, PAWN_EDGE, 0.28f),
-                    topLeft = Offset(bx * cell + pad, by * cell + pad),
-                    size = Size(6 * cell - pad * 2f, 6 * cell - pad * 2f),
-                    cornerRadius = CornerRadius(cell * 0.48f)
-                )
-                drawRoundRect(
-                    color = yardFill,
-                    topLeft = Offset(bx * cell + pad, by * cell + pad),
-                    size = Size(6 * cell - pad * 2f, 6 * cell - pad * 2f),
-                    cornerRadius = CornerRadius(cell * 0.48f),
-                    style = Stroke(width = if (active) line * 2.8f else line * 1.6f)
-                )
-                if (active) {
-                    drawRoundRect(
-                        color = Color.White.a(0.55f),
-                        topLeft = Offset(bx * cell + pad, by * cell + pad),
-                        size = Size(6 * cell - pad * 2f, 6 * cell - pad * 2f),
-                        cornerRadius = CornerRadius(cell * 0.48f),
-                        style = Stroke(width = line * 1.1f)
-                    )
-                }
-                val panelX = bx * cell + cell * 0.72f
-                val panelY = by * cell + cell * 0.72f
-                val panelW = cell * 4.56f
-                drawRoundRect(
-                    color = Color(0xFFF6F5FA),
-                    topLeft = Offset(panelX, panelY),
-                    size = Size(panelW, panelW),
-                    cornerRadius = CornerRadius(cell * 0.40f)
-                )
-                // The panel reads as a recess: a darker band along its top edge and a slightly
-                // lighter floor under the sockets. Two flat tones, no blur.
-                clipRect(panelX, panelY, panelX + panelW, panelY + panelW) {
-                    drawRect(
-                        color = Color(0xFFDDE0E9).a(0.55f),
-                        topLeft = Offset(panelX, panelY),
-                        size = Size(panelW, cell * 0.26f)
-                    )
-                }
-                LudoLogic.yardCells(c).forEach { socket ->
-                    val p = centreOf(socket)
-                    drawCircle(Color(0xFFD9DCE5), cell * 0.60f, p)
-                }
-            }
-
-            // The shared path: light cells, a thin border on every one, stars on the safes.
-            LudoLogic.TRACK_CELLS.forEachIndexed { i, c ->
-                val safe = i in LudoLogic.SAFE
-                drawRect(if (safe) CELL_SAFE else CELL_FACE, topLeft(c), box())
-                drawRect(CELL_LINE, topLeft(c), box(), style = Stroke(width = line))
-                if (safe) {
-                    // A filled star, in the colour that owns the cell: the four start cells
-                    // belong to a player, the other four are neutral.
-                    val owner = if (i % 13 == 0) COLOURS[(i / 13).coerceIn(0, 3)] else CELL_LINE.a(0.85f)
-                    star(centreOf(c), cell * 0.32f, owner)
-                }
-            }
-
-            // Start cells: the player's colour, with an arrow the way they travel.
-            for (c in 0 until 4) {
-                val pos = LudoLogic.TRACK_CELLS[LudoLogic.STARTS[c]]
-                drawRect(COLOURS[c], topLeft(pos), box())
-                drawRect(CELL_LINE, topLeft(pos), box(), style = Stroke(width = line))
-                val mid = centreOf(pos)
-                // The arrow points the way that colour travels, which turns with the board.
-                val d = turnedDir(START_DIR[c], rot)
-                val along = cell * 0.24f
-                val across = cell * 0.18f
-                val tip = Offset(mid.x + d.x * along, mid.y + d.y * along)
-                val back = Offset(mid.x - d.x * along * 0.75f, mid.y - d.y * along * 0.75f)
-                val side = Offset(-d.y * across, d.x * across)
-                val tri = Path().apply {
-                    moveTo(tip.x, tip.y)
-                    lineTo(back.x + side.x, back.y + side.y)
-                    lineTo(back.x - side.x, back.y - side.y)
-                    close()
-                }
-                drawPath(tri, PAWN_EDGE.a(0.85f))
-            }
-
-            // Home columns: exactly five coloured cells on the inner edge of each arm.
-            for (c in 0 until 4) {
-                LudoLogic.HOME_COLUMNS[c].forEach { hc ->
-                    drawRect(COLOURS[c], topLeft(hc), box())
-                    drawRect(
-                        lerp(COLOURS[c], PAWN_EDGE, 0.35f),
-                        topLeft(hc),
-                        box(),
-                        style = Stroke(width = line)
-                    )
-                }
-            }
-
-            // The centre: a light 3x3 split into four triangles, one per colour.
-            val origin = Offset(6 * cell, 6 * cell)
-            val far = Offset(9 * cell, 9 * cell)
-            val mid = Offset(7.5f * cell, 7.5f * cell)
-            val corners = listOf(origin, Offset(far.x, origin.y), far, Offset(origin.x, far.y))
-            drawRect(CELL_FACE, origin, Size(3 * cell, 3 * cell))
-            for (c in 0 until 4) {
-                val a = corners[c]
-                val b = corners[(c + 1) % 4]
-                // Triangle 0 is the top of the screen; which colour owns it depends on the turn.
-                val owner = LudoLogic.centreOwner(c, rot)
-                val tri = Path().apply {
-                    moveTo(a.x, a.y)
-                    lineTo(b.x, b.y)
-                    lineTo(mid.x, mid.y)
-                    close()
-                }
-                drawPath(tri, COLOURS[owner])
-            }
-            drawRect(CELL_LINE, origin, Size(3 * cell, 3 * cell), style = Stroke(width = line))
-
-            // No destination preview: he wants to choose the pawn himself, not be shown where
-            // it will land.
+            // The board itself, drawn from the concept C handoff: slab, the band under the
+            // route, separate tiles, white safe cells with a star, coloured start cells with a
+            // centred arrow, home columns as one bar with dividers, yards, and the centre.
+            // No rail and no line along the route, and nothing at the end of a home column.
+            LudoArt.board(cell, if (LudoLogic.over(state)) -1 else state.turn, count)
 
             // Pawns, back to front so a shared cell reads as a stack.
             val allTokens = ArrayList<Tok>()
