@@ -1393,7 +1393,9 @@ object LudoGame : PlayzoGame {
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    for (seat in 2 until 4) {
+                    // Under the board, the card sits under its own yard: seat 3 owns the bottom
+                    // left corner and seat 2 the bottom right, so the row runs 3 then 2.
+                    for (seat in listOf(3, 2)) {
                         if (seat < n) {
                             Box(Modifier.weight(1f)) {
                                 val pl = players.getOrNull(seat)
