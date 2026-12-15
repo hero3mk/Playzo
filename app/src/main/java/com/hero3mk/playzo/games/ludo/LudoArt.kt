@@ -61,7 +61,7 @@ internal object LudoArt {
     private val safeCells = listOf(2 to 8, 6 to 2, 12 to 6, 8 to 12)
 
     /** Home columns, five cells each, as the rule layer places them. */
-    private fun homeRun(seat: Int): List<Pair<Int, Int>> = when (seat) {
+    internal fun homeRun(seat: Int): List<Pair<Int, Int>> = when (seat) {
         0 -> (9..13).map { it to 7 }        // red: right of the centre, left to right
         1 -> (1..5).map { 7 to it }         // green: below the centre, top to bottom
         2 -> (9..13).map { 7 to it }        // yellow: below the centre

@@ -375,6 +375,23 @@ object LudoGame : PlayzoGame {
                 tick++
             }
         }
+        // The win sequence runs on the board itself: the column lights, the rings go out, the
+        // motes rise. It is driven by one clock started when the match ended, so a phone that
+        // slept through it lands on the end state instead of replaying it.
+        var overAt by remember { mutableStateOf(0L) }
+        var winTick by remember { mutableStateOf(0) }
+        LaunchedEffect(LudoLogic.over(state), state.places.size) {
+            if (!LudoLogic.over(state)) {
+                overAt = 0L
+                return@LaunchedEffect
+            }
+            if (overAt == 0L) overAt = System.currentTimeMillis()
+            val start = overAt
+            while (System.currentTimeMillis() - start < 4700L) {
+                winTick++
+                delay(16)
+            }
+        }
         val legalNow = if (showMoves && roll in 1..6 && mySeat >= 0) LudoLogic.legalFor(mySeat, roll, all) else emptyList()
         // The marker pops in over 280 ms with a back-out, then breathes on a 1.35 s period: a
         // quiet dot, not a ring, and it never competes with the board.
@@ -475,6 +492,63 @@ object LudoGame : PlayzoGame {
             // centred arrow, home columns as one bar with dividers, yards, and the centre.
             // No rail and no line along the route, and nothing at the end of a home column.
             conceptCBoard(cell, if (LudoLogic.over(state)) -1 else state.turn, count)
+            if (overAt > 0L) {
+                if (winTick < 0) Unit
+                val t = System.currentTimeMillis() - overAt
+                val winner = state.places.firstOrNull() ?: state.turn
+                // The column lights cell by cell, 110 ms apart, and stays lit as the path the
+                // pawn walked.
+                LudoArt.homeRun(winner).forEachIndexed { k, c ->
+                    val start = k * 110L
+                    if (t >= start) {
+                        val f = ((t - start) / 350f).coerceIn(0f, 1f)
+                        val v = centreOf(c)
+                        drawRoundRect(
+                            color = COLOURS[winner].copy(alpha = 0.55f * (0.35f + 0.65f * f)),
+                            topLeft = Offset(v.x - cell * 0.46f, v.y - cell * 0.46f),
+                            size = Size(cell * 0.92f, cell * 0.92f),
+                            cornerRadius = CornerRadius(cell * 0.30f)
+                        )
+                    }
+                }
+                // Two rings out of the centre: the winner's colour, then the chrome's violet.
+                val centre = Offset(cell * 7.5f, cell * 7.5f)
+                if (t >= 340L) {
+                    val u = ((t - 340L) / 1400f).coerceIn(0f, 1f)
+                    val fade = (1f - u).coerceAtLeast(0f)
+                    val e = 1f - (1f - u) * (1f - u) * (1f - u)
+                    drawCircle(
+                        color = COLOURS[winner].copy(alpha = 0.30f * fade),
+                        radius = cell * (0.6f + 4.3f * e),
+                        center = centre,
+                        style = Stroke(width = cell * 0.16f)
+                    )
+                    drawCircle(
+                        color = Color(0xFFA855F7).copy(alpha = 0.26f * fade),
+                        radius = cell * (0.6f + 3.0f * e),
+                        center = centre,
+                        style = Stroke(width = cell * 0.12f)
+                    )
+                }
+                // Sixteen motes rising in the winner's yard.
+                if (t >= 340L) {
+                    val u = ((t - 340L) / 1060f).coerceIn(0f, 1f)
+                    val rnd = kotlin.random.Random(5)
+                    val yard = LudoLogic.yardCells(winner)
+                    val base = centreOf(yard[0])
+                    repeat(16) {
+                        val x = base.x + (rnd.nextFloat() - 0.5f) * cell * 4.4f
+                        val y0 = base.y + (rnd.nextFloat() - 0.5f) * cell * 4.4f
+                        val rise = cell * 1.75f * u
+                        val a = (sin(u * PI.toFloat()) * 0.7f).coerceIn(0f, 1f)
+                        drawCircle(
+                            COLOURS[winner].copy(alpha = a),
+                            cell * 0.055f,
+                            Offset(x, y0 - rise)
+                        )
+                    }
+                }
+            }
 
             // Pawns, back to front so a shared cell reads as a stack.
             val allTokens = ArrayList<Tok>()
@@ -929,6 +1003,16 @@ object LudoGame : PlayzoGame {
         val logs = players.map { LudoLogic.decode(room.log(it.uid, "ludo"), players.indexOf(it)) }
         val state = LudoLogic.replay(n, LudoLogic.merge(logs))
         val myTurn = !LudoLogic.over(state) && state.turn == mySeat
+        // The board celebrates first and the card takes over at 4640 ms, the handoff's beat.
+        var showResult by remember { mutableStateOf(false) }
+        LaunchedEffect(state.places.size) {
+            if (!LudoLogic.over(state)) {
+                showResult = false
+                return@LaunchedEffect
+            }
+            delay(4640)
+            showResult = true
+        }
         val all = (0 until n).associateWith { state.tokens[it] }
         // The die comes from the room's own node, never from the rolling player's seat.
         val shownRoll = LudoLogic.dieValue(state, room.dieSeat, room.dieV, room.dieN)
@@ -1053,7 +1137,7 @@ object LudoGame : PlayzoGame {
             PlayerBar(players, myUid, players.getOrNull(state.turn)?.uid)
             Spacer(Modifier.height(12.dp))
 
-            if (LudoLogic.over(state)) {
+            if (showResult) {
                 val order = if (state.places.isNotEmpty()) state.places else LudoLogic.ranking(state.tokens)
                 GameResult(
                     title = players.getOrNull(state.winner)?.name ?: (if (ar) "خلصت" else "Finished"),
@@ -1278,6 +1362,16 @@ object LudoGame : PlayzoGame {
         val state = LudoLogic.replay(players, log)
         val all = (0 until players).associateWith { state.tokens[it] }
         // A third six has nothing to play, here as in a room: the engine cancels that roll.
+        // Same hand-off as a room: the board celebrates, then the card.
+        var showResult by remember { mutableStateOf(false) }
+        LaunchedEffect(state.places.size) {
+            if (!LudoLogic.over(state)) {
+                showResult = false
+                return@LaunchedEffect
+            }
+            delay(4640)
+            showResult = true
+        }
         val legal = if (roll in 1..6 && !LudoLogic.thirdSix(state, roll)) {
             LudoLogic.legalFor(state.turn, roll, all)
         } else {
@@ -1371,7 +1465,7 @@ object LudoGame : PlayzoGame {
             accent = COLOURS[state.turn.coerceIn(0, 3)],
             rules = if (ar) info.rulesAr else info.rulesEn
         ) {
-            if (LudoLogic.over(state)) {
+            if (showResult) {
                 val order = if (state.places.isNotEmpty()) state.places else LudoLogic.ranking(state.tokens)
                 GameResult(
                     title = if (ar) "اللاعب ${state.winner + 1} كسب" else "Player ${state.winner + 1} wins",
