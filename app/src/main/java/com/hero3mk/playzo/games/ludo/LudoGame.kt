@@ -1028,18 +1028,10 @@ object LudoGame : PlayzoGame {
                 // Before the first roll: "Your Board", the board already in this player's own
                 // layout, so nobody has to work out which colour is theirs once it starts.
                 if (state.moves == 0) {
-                    // A chip, not a headline: the board starts high on the screen.
+                    // A chip and nothing else: the board already shows him his own corner, and a
+                    // line of explanation under the chip was more text than he wants on the screen.
                     LudoYourBoardPill(COLOURS[mySeat.coerceIn(0, 3)], ar)
                     Spacer(Modifier.height(4.dp))
-                    Text(
-                        if (ar) "انت تحت على الشمال، وكل واحد شايف نفسه مكانك. ارمي الزهر تبدأ."
-                        else "You are bottom left, and everyone sees themselves there. Roll to start.",
-                        style = Type.caption,
-                        color = Muted,
-                        modifier = Modifier.fillMaxWidth(),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                    )
-                    Spacer(Modifier.height(6.dp))
                 }
                 // The seats live in the chrome now, two above the board and two below, the way
                 // the handoff lays them out, so the board carries only the board.
