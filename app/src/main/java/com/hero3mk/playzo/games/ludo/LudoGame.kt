@@ -626,19 +626,27 @@ object LudoGame : PlayzoGame {
      * die does not tumble like a big one.
      */
     internal object LudoDie {
-        // Icon size, the way the reference bar carries it, not a panel: the face is a bit over
-        // a third of what it was. The box around it is a full thumb target.
-        val face = 30.dp
-        val touch = 48.dp
-        // The throw, written for this size rather than scaled down from the old one: a short
-        // half turn that stays exactly where the die lives, a small tilt for depth, and a quick
-        // crisp stop. No travel, no size change.
-        const val spin = 180f
-        const val tilt = 8f
-        const val throwMs = 240
+        // The handoff's die: a 33 dp front face with a depth of 0.36 of it, so the silhouette is
+        // 44.9 dp and the well around it is a full thumb target.
+        val front = 33.dp
+        val face = 45.dp
+        val touch = 56.dp
+        /** One 360 degree turn about its own centre, no travel, no scale change, dead stop. */
+        const val spin = 360f
+        const val throwMs = 400
+        /** The face settles here, before the die stops. */
+        const val settleAt = 0.78f
     }
 
-    /** A real die face: pips, a bevel, and a throw that lifts, turns and settles. */
+    /**
+     * The handoff's die: three planes, not a rounded square. A 33 dp front face with a depth of
+     * 0.36 of it, a lighter top plane and a darker side plane, pips on the front only, and a
+     * contact shadow underneath. It turns once, 360 degrees about its own centre, over 400 ms
+     * with no travel and no scale change, and the face settles before the turn stops.
+     *
+     * The faces it steps through are decoration: the value that moves a pawn is the room's, read
+     * through LudoLogic.dieValue.
+     */
     @Composable
     private fun Die(
         face: Int,
@@ -647,11 +655,6 @@ object LudoGame : PlayzoGame {
         ar: Boolean,
         onRoll: () -> Unit
     ) {
-        // The throw is one animation, owned here so both boards behave the same. At this size
-        // the old motion was the wrong shape: it lifted the die off the bar and spun it twice,
-        // which reads as a big object tumbling. This one tumbles in place, a half turn with a
-        // slight tilt, and settles in a quarter of a second. Driving the rotation from the wall
-        // clock made it stutter and stop dead, so it is still one animation, not a random face.
         val throwAt = remember { Animatable(0f) }
         LaunchedEffect(tumbling) {
             if (tumbling) {
@@ -665,56 +668,92 @@ object LudoGame : PlayzoGame {
             }
         }
         val p = throwAt.value
-        val tilt = sin(p * PI.toFloat()).toFloat()
+        // The faces step while it turns and settle on the landed one before it stops.
+        val shown = if (tumbling) {
+            val order = intArrayOf(1, 4, 2, 6, 5, 3)
+            if (p >= LudoDie.settleAt) face else order[((p * 6f).toInt()).coerceIn(0, 5)]
+        } else {
+            face
+        }
         Canvas(
             Modifier
                 .size(LudoDie.face)
-                .graphicsLayer {
-                    rotationZ = p * LudoDie.spin
-                    rotationX = LudoDie.tilt * tilt
-                }
-                .clickable(enabled = enabled) {
-                    if (enabled) onRoll()
-                }
+                .graphicsLayer { rotationZ = p * LudoDie.spin }
+                .clickable(enabled = enabled) { if (enabled) onRoll() }
         ) {
-            val w = size.minDimension
-            val r = w * 0.20f
-            // Bevel: a darker face under a lighter top plate.
-            drawRoundRect(Color(0xFFBFB6D2), cornerRadius = CornerRadius(r))
-            drawRoundRect(
-                Color(0xFFFBF9FF),
-                topLeft = Offset(w * 0.05f, w * 0.05f),
-                size = Size(w * 0.90f, w * 0.90f),
-                cornerRadius = CornerRadius(r * 0.85f)
+            val s = size.minDimension / 44.9f          // the handoff's numbers, at this size
+            val edge = 33f * s
+            val d = 0.36f * edge
+            val tx = 0.62f * d
+            val ty = -d
+            val ox = (size.width - (edge + tx)) / 2f
+            val oy = (size.height - (edge - ty)) / 2f - ty
+            // Contact shadow under the base.
+            drawOval(
+                color = Color.Black.copy(alpha = 0.55f),
+                topLeft = Offset(ox + edge * 0.10f, oy + d + edge * 0.94f),
+                size = Size(edge * 0.80f, edge * 0.23f)
             )
+            // Side plane.
+            val side = Path().apply {
+                moveTo(ox + edge, oy + d)
+                lineTo(ox + edge + tx, oy + d + ty)
+                lineTo(ox + edge + tx, oy + d + ty + edge)
+                lineTo(ox + edge, oy + d + edge)
+                close()
+            }
+            drawPath(side, Color(0xFFB5AECB))
+            // Top plane.
+            val top = Path().apply {
+                moveTo(ox, oy + d)
+                lineTo(ox + tx, oy + d + ty)
+                lineTo(ox + edge + tx, oy + d + ty)
+                lineTo(ox + edge, oy + d)
+                close()
+            }
+            drawPath(top, Color(0xFFFDFBFF))
+            // Front face.
+            val r = CornerRadius(3.3f * s)
             drawRoundRect(
-                Color.White.a(0.55f),
-                topLeft = Offset(w * 0.10f, w * 0.10f),
-                size = Size(w * 0.80f, w * 0.34f),
-                cornerRadius = CornerRadius(r * 0.7f)
+                color = Color(0xFFEFEBF9),
+                topLeft = Offset(ox, oy + d),
+                size = Size(edge, edge),
+                cornerRadius = r
             )
-            drawRoundRect(
-                Color(0xFF2A2438),
-                cornerRadius = CornerRadius(r),
-                style = Stroke(width = w * 0.055f)
+            // Gloss along the top and the left of the front face.
+            drawLine(
+                color = Color.White.copy(alpha = 0.82f),
+                start = Offset(ox + edge * 0.17f, oy + d + 1f * s),
+                end = Offset(ox + edge * 0.83f, oy + d + 1f * s),
+                strokeWidth = 1f * s
             )
-            val pip = Color(0xFF16111F)
-            val pr = w * 0.085f
-            val near = 0.29f
-            val far = 0.71f
-            val spots = when (face) {
-                1 -> listOf(0.5f to 0.5f)
-                2 -> listOf(near to near, far to far)
-                3 -> listOf(near to near, 0.5f to 0.5f, far to far)
-                4 -> listOf(near to near, far to near, near to far, far to far)
-                5 -> listOf(near to near, far to near, 0.5f to 0.5f, near to far, far to far)
-                6 -> listOf(near to near, far to near, near to 0.5f, far to 0.5f, near to far, far to far)
+            drawLine(
+                color = Color.White.copy(alpha = 0.59f),
+                start = Offset(ox + 1.1f * s, oy + d + edge * 0.17f),
+                end = Offset(ox + 1.1f * s, oy + d + edge * 0.83f),
+                strokeWidth = 1f * s
+            )
+            // Pips on a 3 x 3 grid.
+            val m = 0.28f * edge
+            val step = (edge - 2f * m) / 2f
+            val pipR = 3.23f * s
+            val grid = when (shown) {
+                1 -> listOf(1 to 1)
+                2 -> listOf(0 to 0, 2 to 2)
+                3 -> listOf(0 to 0, 1 to 1, 2 to 2)
+                4 -> listOf(0 to 0, 2 to 0, 0 to 2, 2 to 2)
+                5 -> listOf(0 to 0, 2 to 0, 1 to 1, 0 to 2, 2 to 2)
+                6 -> listOf(0 to 0, 0 to 1, 0 to 2, 2 to 0, 2 to 1, 2 to 2)
                 else -> emptyList()
             }
-            if (spots.isEmpty()) {
-                drawCircle(pip.a(0.25f), pr * 0.9f, Offset(w / 2f, w / 2f))
-            } else {
-                spots.forEach { (fx, fy) -> drawCircle(pip, pr, Offset(w * fx, w * fy)) }
+            grid.forEach { (cx, cy) ->
+                val c = Offset(ox + m + cx * step, oy + d + m + cy * step)
+                drawCircle(Color(0xFF191532), pipR, c)
+                drawCircle(
+                    Color.White.copy(alpha = 0.31f),
+                    pipR * 0.32f,
+                    Offset(c.x - pipR * 0.26f, c.y - pipR * 0.30f)
+                )
             }
         }
     }

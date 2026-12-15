@@ -897,22 +897,16 @@ class LudoLogicTest {
     fun theDieIsSmallAndStillTappable() {
         val face = LudoGame.LudoDie.face.value
         val touch = LudoGame.LudoDie.touch.value
-        assertTrue("the face must be icon size, the old one was 84dp, was $face", face <= 34f)
+        assertTrue("the die must stay small, was $face", face <= 48f)
         assertTrue("the touch box must stay a thumb target, was $touch", touch >= 48f)
         assertTrue("the touch box must be bigger than the face", touch > face)
         // The throw is written for this size: a half turn or less, a slight tilt, and a crisp
         // stop well under half a second. A long spin or a lift is what looked wrong before.
+        assertEquals("the handoff's die turns once", 360f, LudoGame.LudoDie.spin)
+        assertTrue("the front face is the handoff's 33dp", LudoGame.LudoDie.front.value <= 34f)
         assertTrue(
-            "the throw must be a half turn at most, was ${LudoGame.LudoDie.spin}",
-            LudoGame.LudoDie.spin <= 180f
-        )
-        assertTrue(
-            "the throw must be a small tilt, was ${LudoGame.LudoDie.tilt}",
-            LudoGame.LudoDie.tilt <= 10f
-        )
-        assertTrue(
-            "the throw must settle quickly, was ${LudoGame.LudoDie.throwMs}ms",
-            LudoGame.LudoDie.throwMs <= 320
+            "the throw is the handoff's 400ms",
+            LudoGame.LudoDie.throwMs == 400
         )
     }
 
