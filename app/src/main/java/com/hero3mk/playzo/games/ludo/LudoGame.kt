@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -1639,7 +1640,9 @@ object LudoGame : PlayzoGame {
                 val order = if (state.places.isNotEmpty()) state.places else LudoLogic.ranking(state.tokens)
                 ConceptResult(
                     places = order,
-                    names = seats.map { it.name },
+                    names = List(players) { i ->
+                        if (i == 0) (if (ar) "انت" else "You") else (if (ar) "الموبايل" else "Phone")
+                    },
                     scores = order.map { LudoLogic.points(state, it) },
                     mySeat = 0,
                     ar = ar,
