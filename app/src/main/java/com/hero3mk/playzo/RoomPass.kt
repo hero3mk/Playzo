@@ -1,6 +1,5 @@
 package com.hero3mk.playzo
 
-import android.util.Base64
 import java.security.MessageDigest
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
@@ -27,14 +26,14 @@ object RoomPass {
     fun newSalt(): String {
         val b = ByteArray(16)
         java.security.SecureRandom().nextBytes(b)
-        return Base64.encodeToString(b, Base64.NO_WRAP)
+        return encode(b)
     }
 
     /** The key a phone stores and proves for [raw] in a room salted with [saltB64]. */
     fun derive(raw: String, saltB64: String, iterations: Int = ITERATIONS): String {
-        val salt = Base64.decode(saltB64, Base64.NO_WRAP)
+        val salt = decode(saltB64)
         val key = pbkdf2(raw.trim().toByteArray(Charsets.UTF_8), salt, iterations, KEY_BYTES)
-        return Base64.encodeToString(key, Base64.NO_WRAP)
+        return encode(key)
     }
 
     /**
@@ -79,6 +78,47 @@ object RoomPass {
         val md = MessageDigest.getInstance("SHA-256")
         val bytes = md.digest(("playzo:" + raw.trim()).toByteArray())
         return bytes.joinToString("") { "%02x".format(it) }.take(24)
+    }
+
+    /**
+     * Standard base64, written here rather than taken from the platform: android.util.Base64 is
+     * a stub in local unit tests, and the derivation has to be testable off the device.
+     */
+    private const val ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+    fun encode(b: ByteArray): String {
+        val sb = StringBuilder((b.size + 2) / 3 * 4)
+        var i = 0
+        while (i < b.size) {
+            val b0 = b[i].toInt() and 0xFF
+            val b1 = if (i + 1 < b.size) b[i + 1].toInt() and 0xFF else 0
+            val b2 = if (i + 2 < b.size) b[i + 2].toInt() and 0xFF else 0
+            sb.append(ALPHABET[b0 ushr 2])
+            sb.append(ALPHABET[((b0 and 0x03) shl 4) or (b1 ushr 4)])
+            sb.append(if (i + 1 < b.size) ALPHABET[((b1 and 0x0F) shl 2) or (b2 ushr 6)] else '=')
+            sb.append(if (i + 2 < b.size) ALPHABET[b2 and 0x3F] else '=')
+            i += 3
+        }
+        return sb.toString()
+    }
+
+    fun decode(s: String): ByteArray {
+        val clean = s.trim().filter { it != '=' && it != '\n' && it != '\r' }
+        val out = ByteArray(clean.length * 3 / 4)
+        var acc = 0
+        var bits = 0
+        var o = 0
+        for (ch in clean) {
+            val v = ALPHABET.indexOf(ch)
+            if (v < 0) continue
+            acc = (acc shl 6) or v
+            bits += 6
+            if (bits >= 8) {
+                bits -= 8
+                out[o++] = ((acc ushr bits) and 0xFF).toByte()
+            }
+        }
+        return if (o == out.size) out else out.copyOf(o)
     }
 
     /** Which password a room is using, decided from what its meta carries. */

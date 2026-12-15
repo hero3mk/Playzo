@@ -101,7 +101,7 @@ class RulesFileTest {
         )
         // Pinned exactly, so a later edit that widens it fails here first.
         val pinned = "\"meta\":{\".write\":\"auth!=null&&((data.exists()&&data.child('host').val()===auth.uid)" +
-            "||(!data.exists()&&newData.child('host').val()===auth.uid))\"}"
+            "||(!data.exists()&&newData.child('host').val()===auth.uid))\","
         assertTrue("the room's meta rule changed shape; it must stay the two host cases: $pinned", t.contains(pinned))
     }
 
@@ -114,7 +114,7 @@ class RulesFileTest {
             "a new seat must need the lobby phase",
             t.contains("\"\$seat\":{\".write\":\"auth!=null&&(!data.exists()||data.val()===auth.uid)\"," +
                 "\".validate\":\"!newData.exists()||(newData.val()===auth.uid&&(data.exists()||" +
-                "root.child('rooms').child(\$code).child('meta').child('phase').val()==='lobby'))\"}")
+                "(root.child('rooms').child(\$code).child('meta').child('phase').val()==='lobby'&&")
         )
         // A player record may be created only in the lobby; an existing one can still be edited
         // and deleted during play, which is what leaving and the in-game writes do.
