@@ -75,4 +75,16 @@ class ProfileTest {
         assertTrue(first > second)
         assertTrue(xpForMatch(0, 4) > 0)
     }
+
+    @Test
+    fun aProfileWriteKnowsWhenItHasBeenOvertaken() {
+        // Two writes can overlap: the newest profile must be the one the database keeps, so an
+        // overtaken write re-sends it instead of leaving two names, one on the phone and one
+        // in the database.
+        assertTrue(profileIsStale(1, 2))
+        assertTrue(profileIsStale(2, 3))
+        assertFalse(profileIsStale(3, 3))
+        assertFalse(profileIsStale(1, 1))
+    }
+
 }

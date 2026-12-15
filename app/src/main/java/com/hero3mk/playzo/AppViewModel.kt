@@ -127,9 +127,33 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Mirror the profile to the server so other people can find it. */
+    /** Bumped for every profile write, so a slow write can tell it has been overtaken. */
+    private var profileSeq = 0
+    /** How many times a write has been re-sent to catch up with a newer profile. */
+    private var profileRetries = 0
+
+    /**
+     * Mirrors the profile to the server, and keeps the server on the newest version.
+     *
+     * Two writes can overlap (startup, a pid change, a name change), and the database keeps
+     * whichever lands last, which is not necessarily the newest: that is how the account ended up
+     * named one thing in the app and another in the database. A write that finds it has been
+     * overtaken sends the newest profile again, so the database ends on the same name the app
+     * shows, whatever order the writes finish in.
+     */
     private fun syncProfile() {
         if (!configured) return
-        account.saveProfile(_profile.value, myPlayerId) { err ->
+        val seq = ++profileSeq
+        val p = _profile.value
+        account.saveProfile(p, myPlayerId) { err ->
+            if (profileIsStale(seq, profileSeq)) {
+                if (profileRetries < 3) {
+                    profileRetries++
+                    syncProfile()
+                }
+                return@saveProfile
+            }
+            profileRetries = 0
             _server.value = err
             if (err == null) _notice.value = null
         }

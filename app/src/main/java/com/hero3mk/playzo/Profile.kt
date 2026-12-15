@@ -147,3 +147,10 @@ fun usernameProblem(raw: String): String? {
  */
 fun usernameKey(raw: String): String =
     raw.trim().replace(Regex("\\s+"), " ").lowercase()
+
+/**
+ * True when a profile write has been overtaken by a newer one. The database keeps the last write
+ * to land, not the newest profile, so an overtaken write must send the newest one again instead
+ * of leaving the account with two names: one on the phone and one in the database.
+ */
+fun profileIsStale(writeSeq: Int, latestSeq: Int): Boolean = writeSeq != latestSeq
