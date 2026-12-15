@@ -182,7 +182,9 @@ fun GameShell(
             Spacer(Modifier.height(10.dp))
             scoreboard()
         }
-        Spacer(Modifier.height(16.dp))
+        // The gap between the header and the game: 16 dp of empty space here was most of what
+        // pushed the board down the screen.
+        Spacer(Modifier.height(8.dp))
         content()
         Spacer(Modifier.height(20.dp))
     }
