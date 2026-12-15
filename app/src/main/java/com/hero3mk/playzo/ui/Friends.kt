@@ -85,7 +85,10 @@ fun FriendsScreen(
             .padding(horizontal = 20.dp, vertical = 16.dp)
     ) {
         Text(t.friendsTitle, style = Type.display, color = Ink)
-        if (serverError != null) {
+        // Only an error this screen caused is shown here. A stale one from a profile write or a
+        // room action used to sit in the header for good, which reads as the friends feature
+        // being broken when it is not.
+        if (serverError != null && result != null) {
             Spacer(Modifier.height(8.dp))
             // The real reason, not a guess about the console. "Accounts are not enabled" is
             // only true when the anonymous sign-in itself is what failed.

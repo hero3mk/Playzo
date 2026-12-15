@@ -32,7 +32,7 @@ internal object LudoArt {
     val slabTop = Color(0xFF100E1E)
     val slabBottom = Color(0xFF080612)
     val ribbon = Color(0xFF272B47)
-    val ribbonRim = Color(0x788086C2)
+    val ribbonRim = Color(0x968086C2)
     val tileTop = Color(0xFF4E5285)
     val tileBottom = Color(0xFF383C66)
     val tileRim = Color(0x5CA8AEE4)
@@ -406,10 +406,10 @@ internal object LudoArt {
         // Four wedges, each from one edge of the box to its centre.
         val c = Offset(left + size / 2f, top + size / 2f)
         val edges = listOf(
-            1 to listOf(Offset(left, top), Offset(left + size, top)),           // green, top
-            2 to listOf(Offset(left + size, top), Offset(left + size, top + size)), // yellow, right
-            0 to listOf(Offset(left + size, top + size), Offset(left, top + size)), // red, bottom
-            3 to listOf(Offset(left, top + size), Offset(left, top))            // blue, left
+            1 to listOf(Offset(left, top), Offset(left + size, top)),                // green, top
+            2 to listOf(Offset(left + size, top), Offset(left + size, top + size)),  // yellow, right
+            3 to listOf(Offset(left + size, top + size), Offset(left, top + size)),  // red, bottom
+            0 to listOf(Offset(left, top + size), Offset(left, top))                 // blue, left
         )
         for ((seat, pts) in edges) {
             val colour = seats[seat]

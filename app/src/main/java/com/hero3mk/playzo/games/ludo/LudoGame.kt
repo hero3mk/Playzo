@@ -670,7 +670,7 @@ object LudoGame : PlayzoGame {
                     val back = 1f + 2.9f * (popAge - 1f) * (popAge - 1f) * (popAge - 1f) +
                         1.9f * (popAge - 1f) * (popAge - 1f)
                     val dot = back.coerceAtLeast(0f) * (0.88f + 0.12f * kotlin.math.sin(breathe * 2f * Math.PI.toFloat()))
-                    pawn(spot, cell * 0.94f, COLOURS[tk.seat], scale, tk.legal, dot)
+                    pawn(spot, cell * 1.04f, COLOURS[tk.seat], scale, tk.legal, dot)
                     if (hop != null && hop.kind != 0) {
                         val total = ((hop.cells.size - 1) * when (hop.kind) {
                             1 -> captureMs
@@ -982,7 +982,8 @@ object LudoGame : PlayzoGame {
                             modifier = Modifier.weight(1f)
                         )
                         Text(
-                            (scores.getOrNull(seat) ?: 0).toString(),
+                            (scores.getOrNull(seat) ?: 0).toString() +
+                                (if (ar) " نقطة" else " pts"),
                             color = Muted,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
