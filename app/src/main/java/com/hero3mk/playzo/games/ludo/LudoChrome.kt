@@ -511,3 +511,29 @@ Box(
     }
 }
 }
+
+/**
+ * The "Your Board" pill: a chip the height of the TURN chip, in the player's own corner colour.
+ * It was set in hero type, which made it the loudest thing on the screen and pushed the board
+ * down the page.
+ */
+@Composable
+internal fun LudoYourBoardPill(colour: Color, ar: Boolean) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .clip(RoundedCornerShape(9.dp))
+                .background(colour.copy(alpha = 0.22f))
+                .border(1.dp, colour.copy(alpha = 0.85f), RoundedCornerShape(9.dp))
+                .padding(horizontal = 10.dp, vertical = 4.dp)
+        ) {
+            Text(
+                if (ar) "بوردتك" else "Your Board",
+                color = Ink,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 1.2.sp
+            )
+        }
+    }
+}

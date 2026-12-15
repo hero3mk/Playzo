@@ -27,6 +27,7 @@ import com.hero3mk.playzo.games.ludo.LudoArt
 import com.hero3mk.playzo.games.ludo.LudoBottomCard
 import com.hero3mk.playzo.games.ludo.LudoLogic
 import com.hero3mk.playzo.games.ludo.LudoSeatCard
+import com.hero3mk.playzo.games.ludo.LudoYourBoardPill
 import com.hero3mk.playzo.games.ludo.conceptCBoard
 import com.hero3mk.playzo.games.ludo.ludoPawn
 import com.hero3mk.playzo.ui.GameShell
@@ -101,18 +102,8 @@ class LudoScreenShotTest {
                 rules = listOf("Roll a six to bring a pawn out."),
                 ar = false
             ) {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Box(
-                        Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(LudoArt.seats[0].copy(alpha = 0.22f))
-                            .border(1.5.dp, LudoArt.seats[0], RoundedCornerShape(50))
-                            .padding(horizontal = 22.dp, vertical = 8.dp)
-                    ) {
-                        Text("Your Board", style = Type.hero, color = Ink)
-                    }
-                }
-                Spacer(Modifier.height(6.dp))
+                LudoYourBoardPill(LudoArt.seats[0], false)
+                Spacer(Modifier.height(4.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.weight(1f)) {
                         LudoSeatCard(player(0, "bost"), 0, null, true, tokens[0], false)

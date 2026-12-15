@@ -1028,23 +1028,9 @@ object LudoGame : PlayzoGame {
                 // Before the first roll: "Your Board", the board already in this player's own
                 // layout, so nobody has to work out which colour is theirs once it starts.
                 if (state.moves == 0) {
-                    val mine = COLOURS[mySeat.coerceIn(0, 3)]
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Box(
-                            Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(mine.a(0.22f))
-                                .border(1.5.dp, mine, RoundedCornerShape(50))
-                                .padding(horizontal = 22.dp, vertical = 8.dp)
-                        ) {
-                            Text(
-                                if (ar) "بوردتك" else "Your Board",
-                                style = Type.hero,
-                                color = Ink
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(6.dp))
+                    // A chip, not a headline: the board starts high on the screen.
+                    LudoYourBoardPill(COLOURS[mySeat.coerceIn(0, 3)], ar)
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         if (ar) "انت تحت على الشمال، وكل واحد شايف نفسه مكانك. ارمي الزهر تبدأ."
                         else "You are bottom left, and everyone sees themselves there. Roll to start.",
@@ -1053,7 +1039,7 @@ object LudoGame : PlayzoGame {
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(6.dp))
                 }
                 // The seats live in the chrome now, two above the board and two below, the way
                 // the handoff lays them out, so the board carries only the board.
