@@ -892,6 +892,133 @@ object LudoGame : PlayzoGame {
         }
     }
 
+    /**
+     * The result card, at the handoff's proportions: 0.89 of the width, the handoff's radius and
+     * violet rim, GAME OVER above the headline, the four places with their colour disc, name and
+     * score, and one call to action.
+     */
+    @Composable
+    private fun ConceptResult(
+        places: List<Int>,
+        names: List<String>,
+        scores: List<Int>,
+        mySeat: Int,
+        ar: Boolean,
+        canRematch: Boolean,
+        onRematch: () -> Unit,
+        onExit: () -> Unit
+    ) {
+        val iWon = places.firstOrNull() == mySeat
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Column(
+                Modifier
+                    .fillMaxWidth(0.89f)
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(
+                        Brush.verticalGradient(listOf(Color(0xFF131126), Color(0xFF0B0918)))
+                    )
+                    .border(1.2.dp, Color(0xFFA855F7).copy(alpha = 0.43f), RoundedCornerShape(26.dp))
+                    .padding(horizontal = 18.dp, vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    if (ar) "انتهت اللعبة" else "GAME OVER",
+                    color = Muted,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 2.6.sp
+                )
+                Spacer(Modifier.height(6.dp))
+                // The trophy, in the winner's colour.
+                Box(contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.size(34.dp)) {
+                        drawCircle(COLOURS[(places.firstOrNull() ?: 0).coerceIn(0, 3)].copy(alpha = 0.18f))
+                    }
+                    Text("★", color = COLOURS[(places.firstOrNull() ?: 0).coerceIn(0, 3)], fontSize = 18.sp)
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    when {
+                        iWon -> if (ar) "كسبت" else "YOU WIN"
+                        else -> if (ar) "خلصت" else "GAME OVER"
+                    },
+                    color = Ink,
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.Black
+                )
+                Text(
+                    if (ar) "الأربع قطع وصلوا البيت" else "All four pawns home",
+                    color = Muted,
+                    fontSize = 11.sp
+                )
+                Spacer(Modifier.height(14.dp))
+                places.forEachIndexed { i, seat ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "${i + 1}",
+                            color = Muted,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.width(18.dp)
+                        )
+                        Box(
+                            Modifier
+                                .size(10.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(COLOURS[seat.coerceIn(0, 3)])
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            names.getOrNull(seat) ?: (if (ar) "لاعب" else "Player"),
+                            color = if (seat == mySeat) Ink else Ink.copy(alpha = 0.88f),
+                            fontSize = 13.sp,
+                            fontWeight = if (seat == mySeat) FontWeight.Black else FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            (scores.getOrNull(seat) ?: 0).toString(),
+                            color = Muted,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                if (canRematch) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color(0xFF9B5CF8), Color(0xFF8547F0), Color(0xFF6D34DF))
+                                )
+                            )
+                            .clickable { onRematch() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            if (ar) "العب تاني" else "PLAY AGAIN",
+                            color = Color.White,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+                TextButton(onClick = onExit) {
+                    Text(if (ar) "خروج" else "Exit", color = Muted, fontSize = 12.sp)
+                }
+            }
+        }
+    }
+
     @Composable
     private fun Band(index: Int, cell: androidx.compose.ui.unit.Dp, colour: Color) {
         Box(Modifier.fillMaxWidth().height(cell * 0.16f)) {
@@ -1184,17 +1311,15 @@ object LudoGame : PlayzoGame {
 
             if (showResult) {
                 val order = if (state.places.isNotEmpty()) state.places else LudoLogic.ranking(state.tokens)
-                GameResult(
-                    title = players.getOrNull(state.winner)?.name ?: (if (ar) "خلصت" else "Finished"),
-                    detail = order.mapIndexed { i, seat ->
-                        "${i + 1}. ${players.getOrNull(seat)?.name ?: "?"} (${LudoLogic.homeCount(state.tokens[seat])}/4)"
-                    }.joinToString("  ·  "),
-                    accent = COLOURS[state.winner.coerceIn(0, 3)],
+                ConceptResult(
+                    places = order,
+                    names = players.map { it.name },
+                    scores = order.map { LudoLogic.points(state, it) },
+                    mySeat = mySeat,
+                    ar = ar,
                     canRematch = room.host == myUid,
                     onRematch = vm::backToLobby,
-                    onExit = vm::leave,
-                    ar = ar,
-                    style = "tokens"
+                    onExit = vm::leave
                 )
             } else {
                 // Before the first roll: "Your Board", the board already in this player's own
@@ -1512,21 +1637,18 @@ object LudoGame : PlayzoGame {
         ) {
             if (showResult) {
                 val order = if (state.places.isNotEmpty()) state.places else LudoLogic.ranking(state.tokens)
-                GameResult(
-                    title = if (ar) "اللاعب ${state.winner + 1} كسب" else "Player ${state.winner + 1} wins",
-                    detail = order.mapIndexed { i, seat ->
-                        "${i + 1}. " + (if (ar) "لاعب ${seat + 1}" else "Player ${seat + 1}") +
-                            " (${LudoLogic.homeCount(state.tokens[seat])}/4)"
-                    }.joinToString("  ·  "),
-                    accent = COLOURS[state.winner.coerceIn(0, 3)],
+                ConceptResult(
+                    places = order,
+                    names = seats.map { it.name },
+                    scores = order.map { LudoLogic.points(state, it) },
+                    mySeat = 0,
+                    ar = ar,
                     canRematch = true,
                     onRematch = {
                         log = emptyList()
                         roll = 0
                     },
-                    onExit = onExit,
-                    ar = ar,
-                    style = "tokens"
+                    onExit = onExit
                 )
             } else {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
