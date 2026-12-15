@@ -159,8 +159,11 @@ fun GameShell(
                 }
             }
         }
-        Spacer(Modifier.height(2.dp))
-        Text(subtitle, style = Type.caption, color = Muted)
+        // An empty subtitle used to take a whole line and push the game down the screen.
+        if (subtitle.isNotBlank()) {
+            Spacer(Modifier.height(2.dp))
+            Text(subtitle, style = Type.caption, color = Muted)
+        }
         if (showRules && rules.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
             GlassCard(Modifier.fillMaxWidth(), tint = accent.a(0.10f)) {

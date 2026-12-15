@@ -32,6 +32,7 @@ import com.hero3mk.playzo.games.ludo.conceptCBoard
 import com.hero3mk.playzo.games.ludo.ludoPawn
 import com.hero3mk.playzo.ui.GameShell
 import com.hero3mk.playzo.ui.Ink
+import com.hero3mk.playzo.ui.Muted
 import com.hero3mk.playzo.ui.Type
 import org.junit.Rule
 import org.junit.Test
@@ -104,6 +105,16 @@ class LudoScreenShotTest {
             ) {
                 LudoYourBoardPill(LudoArt.seats[0], false)
                 Spacer(Modifier.height(4.dp))
+                // The line the game puts under the pill, so the shot is the screen and not the
+                // part of it that happens to be easiest to draw.
+                Text(
+                    "You are bottom left, and everyone sees themselves there. Roll to start.",
+                    style = Type.caption,
+                    color = Muted,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+                Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.weight(1f)) {
                         LudoSeatCard(player(0, "bost"), 0, null, true, tokens[0], false)
