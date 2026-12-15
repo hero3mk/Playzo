@@ -351,24 +351,17 @@ internal object LudoArt {
         val top = oy * cell
         val size = cell * 6f
         val colour = seats[seat.coerceIn(0, 3)]
-        if (active) {
-            drawRoundRect(
-                color = colour.copy(alpha = 0.20f),
-                topLeft = Offset(left - 2f * s, top - 2f * s),
-                size = Size(size + 4f * s, size + 4f * s),
-                cornerRadius = CornerRadius(18f * s)
-            )
-        }
-        // A yard has to read as that player's colour even when it is empty, so the tint is
-        // stronger than a wash and the sockets are darker than the floor.
+        // The sheet's yard: the corner colour mixed 0.24 into the floor when it is that seat's
+        // turn and 0.19 when it is not. A heavier tint turned the corner into a flat block of
+        // colour and lost the sockets in it.
         drawRoundRect(
-            color = mix(yardBase, colour, if (active) 0.42f else 0.34f),
+            color = mix(yardBase, colour, if (active) 0.24f else 0.19f),
             topLeft = Offset(left + 1.1f * s, top + 1.1f * s),
             size = Size(size - 2.2f * s, size - 2.2f * s),
             cornerRadius = CornerRadius(7f * s)
         )
         drawRoundRect(
-            color = colour.copy(alpha = if (active) 0.69f else 0.46f),
+            color = colour.copy(alpha = if (active) 175f / 255f else 118f / 255f),
             topLeft = Offset(left + 1.1f * s, top + 1.1f * s),
             size = Size(size - 2.2f * s, size - 2.2f * s),
             cornerRadius = CornerRadius(7f * s),
@@ -384,7 +377,7 @@ internal object LudoArt {
             val c = Offset(cx + sx * step / 2f, cy + sy * step / 2f)
             drawCircle(socketFill, socketR, c)
             drawCircle(
-                color = colour.copy(alpha = if (active) 0.45f else 0.31f),
+                color = colour.copy(alpha = if (active) 115f / 255f else 78f / 255f),
                 radius = socketR,
                 center = c,
                 style = Stroke(width = 0.9f * s)
