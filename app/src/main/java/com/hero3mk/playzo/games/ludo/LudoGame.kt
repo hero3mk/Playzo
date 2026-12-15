@@ -364,7 +364,7 @@ object LudoGame : PlayzoGame {
                         1 -> captureMs
                         3 -> yardExitMs
                         else -> perCellMs
-                    }
+                    } + if (it.kind == 1) 270L else 0L
                 } ?: 0L
                 val start = System.currentTimeMillis()
                 while (System.currentTimeMillis() - start < longest + 240L) {
@@ -579,7 +579,10 @@ object LudoGame : PlayzoGame {
                     if (hop != null && hop.cells.size >= 2) {
                         if (frame >= 0) Unit
                         // Walk the path one cell at a time, the same beat per cell.
-                        val elapsed = (System.currentTimeMillis() - hop.start).coerceAtLeast(0L)
+                        // A captured pawn is held for 270 ms while the rings go out, and only
+                        // then walks back to its yard.
+                        val hold = if (hop.kind == 1) 270L else 0L
+                        val elapsed = (System.currentTimeMillis() - hop.start - hold).coerceAtLeast(0L)
                         val legs = hop.cells.size - 1
                         // A captured pawn gets a slower beat than a move, so the eye can follow
                         // it back into its yard instead of seeing it blink there.
@@ -598,6 +601,27 @@ object LudoGame : PlayzoGame {
                         if (q < 1f) {
                             // the cell it left, fading
                             drawCircle(COLOURS[tk.seat].a(0.16f * (1f - q)), cell * 0.44f, a)
+                        }
+                    }
+                    // The capture rings: the mover's colour out to 0.42 of a cell and a white one
+                    // to 0.30, while the victim is held.
+                    if (hop != null && hop.kind == 1) {
+                        val held = System.currentTimeMillis() - hop.start
+                        if (held in 0L..270L) {
+                            val u = (held / 270f).coerceIn(0f, 1f)
+                            val at = centreOf(hop.from)
+                            drawCircle(
+                                color = COLOURS[tk.seat].copy(alpha = 0.45f * (1f - u)),
+                                radius = cell * (0.08f + 0.34f * u),
+                                center = at,
+                                style = Stroke(width = cell * 0.07f)
+                            )
+                            drawCircle(
+                                color = Color.White.copy(alpha = 0.40f * (1f - u)),
+                                radius = cell * (0.06f + 0.24f * u),
+                                center = at,
+                                style = Stroke(width = cell * 0.05f)
+                            )
                         }
                     }
                     // The landing flash: the cell it landed on lights in the mover's colour and
@@ -620,6 +644,27 @@ object LudoGame : PlayzoGame {
                             )
                         }
                     }
+                    // Each home column cell flashes as the pawn passes it, so the walk into the
+                    // column is visible cell by cell.
+                    if (hop != null && hop.kind != 1) {
+                        val run = LudoArt.homeRun(tk.seat)
+                        val now = System.currentTimeMillis()
+                        hop.cells.forEachIndexed { j, c ->
+                            if (j == 0 || !run.contains(c)) return@forEachIndexed
+                            val passAt = hop.start + perCellMs * j
+                            val since = now - passAt
+                            if (since in 0L..220L) {
+                                val f = 1f - since / 220f
+                                val v = centreOf(c)
+                                drawRoundRect(
+                                    color = Color(0xFFFFD54A).copy(alpha = 0.50f * f),
+                                    topLeft = Offset(v.x - cell * 0.45f, v.y - cell * 0.45f),
+                                    size = Size(cell * 0.9f, cell * 0.9f),
+                                    cornerRadius = CornerRadius(cell * 0.30f)
+                                )
+                            }
+                        }
+                    }
                     val popAge = ((System.currentTimeMillis() - dotAt) / 280f).coerceIn(0f, 1f)
                     val back = 1f + 2.9f * (popAge - 1f) * (popAge - 1f) * (popAge - 1f) +
                         1.9f * (popAge - 1f) * (popAge - 1f)
@@ -630,7 +675,7 @@ object LudoGame : PlayzoGame {
                             1 -> captureMs
                             3 -> yardExitMs
                             else -> perCellMs
-                        }).coerceAtLeast(1L)
+                        } + if (hop.kind == 1) 270L else 0L).coerceAtLeast(1L)
                         val q = ((System.currentTimeMillis() - hop.start).toFloat() / total).coerceIn(0f, 1f)
                         val at = centreOf(hop.to)
                         val r = cell * (0.45f + 0.5f * q)
