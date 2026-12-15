@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.hero3mk.playzo.games.ludo.conceptCBoard
@@ -29,16 +30,22 @@ class LudoBoardShotTest {
 
     private fun shot(name: String, active: Int, players: Int, rot: Int) {
         val px = 1080
-        val image = ImageBitmap(px, px)
+        // Room around the board for its own rim glow and drop shadow: drawn edge to edge, both
+        // fell outside the bitmap and the slab read as a flat fill.
+        val margin = 40
+        val side = px + margin * 2
+        val image = ImageBitmap(side, side)
         val canvas = Canvas(image)
         val cell = px / 15f
         CanvasDrawScope().draw(
             Density(2f),
             LayoutDirection.Ltr,
             canvas,
-            Size(px.toFloat(), px.toFloat())
+            Size(side.toFloat(), side.toFloat())
         ) {
-            conceptCBoard(cell, active, players, rot)
+            translate(margin.toFloat(), margin.toFloat()) {
+                conceptCBoard(cell, active, players, rot)
+            }
         }
         val dir = File("build/reports/shots").apply { mkdirs() }
         FileOutputStream(File(dir, "$name.png")).use {
