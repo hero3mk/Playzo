@@ -150,7 +150,7 @@ internal object LudoArt {
         drawRoundRect(
             color = chromeViolet.copy(alpha = 92f / 255f),
             topLeft = Offset(sx, sy),
-            size = Size(w, w),
+            size = Size(sw, sw),
             cornerRadius = r,
             style = Stroke(width = 1f * s)
         )
