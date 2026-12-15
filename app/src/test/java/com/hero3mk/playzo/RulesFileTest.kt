@@ -104,4 +104,37 @@ class RulesFileTest {
             "||(!data.exists()&&newData.child('host').val()===auth.uid))\"}"
         assertTrue("the room's meta rule changed shape; it must stay the two host cases: $pinned", t.contains(pinned))
     }
+
+    @Test
+    fun aMatchInPlayKeepsItsPlayers() {
+        val t = compact()
+        // A seat may only be taken while the room is in the lobby. An existing seat holder may
+        // still write their own seat node, which is what leaving does.
+        assertTrue(
+            "a new seat must need the lobby phase",
+            t.contains("\"\$seat\":{\".write\":\"auth!=null&&(!data.exists()||data.val()===auth.uid)\"," +
+                "\".validate\":\"!newData.exists()||(newData.val()===auth.uid&&(data.exists()||" +
+                "root.child('rooms').child(\$code).child('meta').child('phase').val()==='lobby'))\"}")
+        )
+        // A player record may be created only in the lobby; an existing one can still be edited
+        // and deleted during play, which is what leaving and the in-game writes do.
+        assertTrue(
+            "a new player record must need the lobby phase",
+            t.contains("\".write\":\"auth!=null&&auth.uid===\$uid&&(data.exists()||" +
+                "root.child('rooms').child(\$code).child('meta').child('phase').val()==='lobby')\"")
+        )
+        // And the record has to be a real one: a name and the seat this uid actually holds.
+        assertTrue(
+            "a player record must carry a name",
+            t.contains("newData.child('name').isString()&&newData.child('name').val().length>=1")
+        )
+        assertTrue(
+            "a player record must carry its seat",
+            t.contains("newData.child('seat').isNumber()")
+        )
+        assertTrue(
+            "the seat named must be held by the same uid",
+            t.contains("root.child('rooms').child(\$code).child('seats').child(''+newData.child('seat').val()).val()===auth.uid")
+        )
+    }
 }

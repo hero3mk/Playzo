@@ -156,47 +156,54 @@ class RoomStore(private val ctx: Context) {
                     meta["letter"] = ""
                     meta["endsAt"] = 0L
                     meta["createdAt"] = System.currentTimeMillis()
-                    val data = HashMap<String, Any>()
-                    data["meta"] = meta
-                    // Multi-path form on purpose: "players" as a nested map would replace the
-                    // whole players node, which the rules refuse. Writing players/<uid> keeps
-                    // each seat writable only by its own player.
-                    data["players/$u"] = playerMap(name, 0)
-                    // The host has to hold seat 0 before the player node can name it. The rules
-                    // check that the seat names this player, and a seat claimed in the same
-                    // multi-path write is not visible to that check, so the claim goes first,
-                    // exactly like a join. Without this, opening a room was refused outright.
-                    val seatRef = room.child("seats").child("0")
-                    seatRef.runTransaction(object : Transaction.Handler {
-                        override fun doTransaction(d: MutableData): Transaction.Result {
-                            val owner = d.value as? String
-                            if (owner != null && owner != u) return Transaction.abort()
-                            d.value = u
-                            return Transaction.success(d)
+                    // The order is the rules': meta first, because a seat may only be taken
+                    // while the room is in the lobby and the room is not in a phase until its
+                    // meta exists; then the seat, because the player record's validate checks
+                    // that the seat it names is already held by this uid; then the player.
+                    val metaRef = room.child("meta")
+                    metaRef.setValue(meta).addOnCompleteListener { mt ->
+                        if (!mt.isSuccessful) {
+                            lastError = describe("create-meta", mt.exception)
+                            onDone("network")
+                            return@addOnCompleteListener
                         }
+                        val seatRef = room.child("seats").child("0")
+                        seatRef.runTransaction(object : Transaction.Handler {
+                            override fun doTransaction(d: MutableData): Transaction.Result {
+                                val owner = d.value as? String
+                                if (owner != null && owner != u) return Transaction.abort()
+                                d.value = u
+                                return Transaction.success(d)
+                            }
 
-                        override fun onComplete(error: DatabaseError?, committed: Boolean, snap: DataSnapshot?) {
-                            if (error != null) {
-                                lastError = describe("create-seat", error.toException())
-                                onDone("network")
-                                return
-                            }
-                            if (!committed) {
-                                onDone("exists")
-                                return
-                            }
-                            room.updateChildren(data).addOnCompleteListener { t ->
-                                if (t.isSuccessful) {
-                                    Diag.log("create: room written")
-                                    markOnline(code, u)
-                                    onDone(null)
-                                } else {
-                                    lastError = describe("create-write", t.exception)
+                            override fun onComplete(error: DatabaseError?, committed: Boolean, snap: DataSnapshot?) {
+                                if (error != null) {
+                                    // Leave nothing behind: a room with meta and no players is a
+                                    // room nobody can join, and the host can still delete it.
+                                    metaRef.removeValue()
+                                    lastError = describe("create-seat", error.toException())
                                     onDone("network")
+                                    return
                                 }
+                                if (!committed) {
+                                    metaRef.removeValue()
+                                    onDone("exists")
+                                    return
+                                }
+                                room.child("players").child(u).setValue(playerMap(name, 0))
+                                    .addOnCompleteListener { t ->
+                                        if (t.isSuccessful) {
+                                            Diag.log("create: room written")
+                                            markOnline(code, u)
+                                            onDone(null)
+                                        } else {
+                                            lastError = describe("create-write", t.exception)
+                                            onDone("network")
+                                        }
+                                    }
                             }
-                        }
-                    })
+                        })
+                    }
                 }
 
                 override fun onCancelled(error: DatabaseError) {
