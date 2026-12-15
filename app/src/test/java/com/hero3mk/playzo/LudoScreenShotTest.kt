@@ -1,34 +1,37 @@
 package com.hero3mk.playzo
 
 import android.graphics.Bitmap
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import com.hero3mk.playzo.games.ludo.LudoArt
 import com.hero3mk.playzo.games.ludo.LudoBottomCard
-import com.hero3mk.playzo.games.ludo.LudoDieFace
 import com.hero3mk.playzo.games.ludo.LudoLogic
 import com.hero3mk.playzo.games.ludo.LudoSeatCard
 import com.hero3mk.playzo.games.ludo.conceptCBoard
 import com.hero3mk.playzo.games.ludo.ludoPawn
+import com.hero3mk.playzo.ui.GameShell
+import com.hero3mk.playzo.ui.Ink
+import com.hero3mk.playzo.ui.Type
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,9 +42,9 @@ import java.io.File
 import java.io.FileOutputStream
 
 /**
- * Draws the whole Ludo screen on the JVM: the seat cards, the board with pawns on it, the die and
- * the bottom card, in the order the game stacks them. The board alone cannot be judged, and this
- * is the only way anyone here can see the screen without a phone.
+ * Draws the Ludo screen on the JVM, inside the real game shell, with pawns on the board. It uses
+ * the same seat card, die, bottom card and pawn code the game calls, so the shot is the screen
+ * and not a copy of it that drifts.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -87,15 +90,29 @@ class LudoScreenShotTest {
 
     @Test
     fun theScreenDraws() {
-        // The board and the seat cards animate forever, so the test clock is driven by hand: with
-        // auto-advance on, the capture waits for an idle frame that never comes.
         rule.setContent {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .background(Color(0xFF06050E))
-                    .padding(horizontal = 8.dp, vertical = 8.dp)
+            // The real shell the game runs inside, so the shot is the whole screen: header, the
+            // pill, the board with pawns, the four seat cards and the bottom card.
+            GameShell(
+                title = "Ludo",
+                subtitle = "",
+                onExit = {},
+                accent = LudoArt.seats[0],
+                rules = listOf("Roll a six to bring a pawn out."),
+                ar = false
             ) {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(LudoArt.seats[0].copy(alpha = 0.22f))
+                            .border(1.5.dp, LudoArt.seats[0], RoundedCornerShape(50))
+                            .padding(horizontal = 22.dp, vertical = 8.dp)
+                    ) {
+                        Text("Your Board", style = Type.hero, color = Ink)
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.weight(1f)) {
                         LudoSeatCard(player(0, "bost"), 0, null, true, tokens[0], false)
@@ -116,12 +133,18 @@ class LudoScreenShotTest {
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                LudoBottomCard(face = 4, canRoll = true, tumbling = false, status = "Your turn", ar = false) {}
+                LudoBottomCard(
+                    face = 4,
+                    canRoll = true,
+                    tumbling = false,
+                    status = "Your turn",
+                    ar = false
+                ) {}
             }
         }
         rule.waitForIdle()
-        // The compose test's own capture never returns here, so the decor view is drawn into a
-        // bitmap by hand. Same pixels, no test-clock wait.
+        // The compose test's own capture never returns here, so the view is drawn into a bitmap by
+        // hand. Same pixels, no test-clock wait.
         val view = rule.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         view.draw(android.graphics.Canvas(bitmap))
