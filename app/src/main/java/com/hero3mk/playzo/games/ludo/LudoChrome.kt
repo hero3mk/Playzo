@@ -51,6 +51,14 @@ import com.hero3mk.playzo.ui.Muted
 import com.hero3mk.playzo.ui.a
 
 /** The die's measurements, from the handoff, in one place for the art and the game. */
+/** A straight mix of two colours, for the pawn's own tones. */
+private fun pawnMix(a: Color, b: Color, t: Float): Color = Color(
+    red = a.red + (b.red - a.red) * t,
+    green = a.green + (b.green - a.green) * t,
+    blue = a.blue + (b.blue - a.blue) * t,
+    alpha = a.alpha + (b.alpha - a.alpha) * t
+)
+
 /** The pawn's dark edge, shared by the glyph and the board it stands on. */
 internal val PAWN_EDGE = Color(0xFF0B0918)
 
@@ -96,9 +104,9 @@ internal fun DrawScope.ludoPawn(
     val headCy = topY + headR
     val neckHalf = w * 0.165f
     val baseHalf = w * 0.47f
-    val edgeCol = mix(colour, Color(0xFF05040B), 0.66f)
-    val lightCol = mix(colour, Color.White, 0.40f)
-    val darkCol = mix(colour, Color(0xFF05040B), 0.40f)
+    val edgeCol = pawnMix(colour, Color(0xFF05040B), 0.66f)
+    val lightCol = pawnMix(colour, Color.White, 0.40f)
+    val darkCol = pawnMix(colour, Color(0xFF05040B), 0.40f)
     val edge = (h * 0.035f).coerceAtLeast(1.1f)
 
     // The shadow first, so the pawn sits on the cell instead of floating over it.
