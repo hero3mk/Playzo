@@ -19,10 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import com.hero3mk.playzo.games.ludo.LudoArt
 import com.hero3mk.playzo.games.ludo.LudoBottomCard
@@ -51,7 +49,7 @@ import java.io.FileOutputStream
 class LudoScreenShotTest {
 
     @get:Rule
-    val rule = createComposeRule()
+    val rule = createAndroidComposeRule<ComponentActivity>()
 
     private fun player(seat: Int, name: String) = Player("uid-$seat", name, seat)
 
@@ -91,7 +89,6 @@ class LudoScreenShotTest {
     fun theScreenDraws() {
         // The board and the seat cards animate forever, so the test clock is driven by hand: with
         // auto-advance on, the capture waits for an idle frame that never comes.
-        rule.mainClock.autoAdvance = false
         rule.setContent {
             Column(
                 Modifier
@@ -122,8 +119,12 @@ class LudoScreenShotTest {
                 LudoBottomCard(face = 4, canRoll = true, tumbling = false, status = "Your turn", ar = false) {}
             }
         }
-        rule.mainClock.advanceTimeBy(64)
-        val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
+        rule.waitForIdle()
+        // The compose test's own capture never returns here, so the decor view is drawn into a
+        // bitmap by hand. Same pixels, no test-clock wait.
+        val view = rule.activity.window.decorView
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(android.graphics.Canvas(bitmap))
         val dir = File("build/reports/shots").apply { mkdirs() }
         FileOutputStream(File(dir, "ludo-screen.png")).use {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
