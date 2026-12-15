@@ -1,10 +1,38 @@
-*.iml
+# Gradle and Android build output
 .gradle/
-local.properties
-.idea/
 build/
+app/build/
 captures/
 .externalNativeBuild/
 .cxx/
+.kotlin/
+*.hprof
+*.apk
+*.aab
+*.ap_
+*.dex
+output.json
+
+# Local configuration, never committed
+local.properties
+app/google-services.json
+keystore.properties
+
+# Signing material
 *.jks
 *.keystore
+*.p12
+*.pepk
+
+# IDE and OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Secrets and environment files
+.env
+.env.*
+*.pem
+*.key
+service-account*.json
