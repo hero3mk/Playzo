@@ -97,7 +97,7 @@ class RulesFileTest {
         )
         assertTrue(
             "the takeover clause must be gone from the room's meta rule",
-            !t.contains("!root.child('rooms').child($code).child('players').child(data.child('host')")
+            !t.contains("!root.child('rooms').child(\$code).child('players').child(data.child('host')")
         )
         // Pinned exactly, so a later edit that widens it fails here first.
         val pinned = "\"meta\":{\".write\":\"auth!=null&&((data.exists()&&data.child('host').val()===auth.uid)" +
