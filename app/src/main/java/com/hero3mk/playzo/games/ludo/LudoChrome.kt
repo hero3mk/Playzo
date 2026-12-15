@@ -96,34 +96,53 @@ internal fun DrawScope.ludoPawn(
     val w = h * 0.80f
     val cx = centre.x
     val cy = centre.y
-    // A real pawn: a round head over a body that tapers to a waist and flares onto a plinth.
-    // The base is anchored where it always was, so nothing else on the board moves.
+    // A flat sticker of a pawn: one bold silhouette, one solid colour, a thick dark outline and
+    // a single glint. No gradient and no shading, because on a 24 dp cell the shape is all the
+    // eye has time for. The base stays anchored where it always was.
     val baseY = cy + h * 0.40f
     val topY = baseY - h
     val headR = w * 0.31f
     val headCy = topY + headR
     val neckHalf = w * 0.145f
     val baseHalf = w * 0.47f
-    val edgeCol = pawnMix(colour, Color(0xFF05040B), 0.66f)
-    val lightCol = pawnMix(colour, Color.White, 0.40f)
-    val darkCol = pawnMix(colour, Color(0xFF05040B), 0.40f)
-    val edge = (h * 0.035f).coerceAtLeast(1.1f)
+    val ink = Color(0xFF06050C)
+    val body = pawnSilhouette(cx, baseY, h, w, headR, headCy, neckHalf, baseHalf)
 
-    // The shadow first, so the pawn sits on the cell instead of floating over it.
+    // The shadow, so the piece sits on the cell instead of floating over it.
     drawOval(
-        color = Color(0x66000000),
-        topLeft = Offset(cx - baseHalf * 1.16f, baseY - h * 0.055f),
-        size = Size(baseHalf * 2.32f, h * 0.115f)
+        color = Color(0x59000000),
+        topLeft = Offset(cx - baseHalf * 1.10f, baseY - h * 0.05f),
+        size = Size(baseHalf * 2.20f, h * 0.105f)
     )
-    // The plinth: a slightly wider foot in the darker tone.
+    // The outline first, wide, then the fill on top: a thick edge that reads at any size.
+    drawPath(body, ink, style = Stroke(width = (h * 0.085f).coerceAtLeast(1.6f)))
+    drawPath(body, pawnMix(colour, Color.White, 0.12f))
+    // One glint on the head, and nothing else.
     drawOval(
-        color = darkCol,
-        topLeft = Offset(cx - baseHalf * 1.02f, baseY - h * 0.105f),
-        size = Size(baseHalf * 2.04f, h * 0.16f)
+        color = Color.White.copy(alpha = 0.92f),
+        topLeft = Offset(cx - headR * 0.52f, headCy - headR * 0.52f),
+        size = Size(headR * 0.62f, headR * 0.56f)
     )
 
-    // Head and body as one closed path, so the outline runs round the whole silhouette in one
-    // line instead of drawing a seam across the neck.
+    // A quiet dot on the plinth marks a pawn that can move.
+    if (movable && dotScale > 0.01f) {
+        val d = h * 0.055f * dotScale
+        drawCircle(ink.copy(alpha = 0.55f), d * 1.55f, Offset(cx, baseY - h * 0.02f))
+        drawCircle(Color.White.copy(alpha = 0.92f), d, Offset(cx, baseY - h * 0.02f))
+    }
+}
+
+/** The pawn's outline: head, neck, a body that flares, and a plinth. */
+private fun pawnSilhouette(
+    cx: Float,
+    baseY: Float,
+    h: Float,
+    w: Float,
+    headR: Float,
+    headCy: Float,
+    neckHalf: Float,
+    baseHalf: Float
+): Path {
     val body = Path()
     body.moveTo(cx - headR, headCy)
     body.arcTo(
@@ -156,42 +175,7 @@ internal fun DrawScope.ludoPawn(
         cx - headR, headCy
     )
     body.close()
-
-    drawPath(
-        body,
-        Brush.verticalGradient(
-            listOf(lightCol, colour, darkCol),
-            startY = topY,
-            endY = baseY
-        )
-    )
-    // A sheen down the left of the body, inside the silhouette.
-    clipPath(body) {
-        drawOval(
-            color = Color.White.copy(alpha = 0.22f),
-            topLeft = Offset(cx - neckHalf * 1.9f, headCy + headR * 0.9f),
-            size = Size(neckHalf * 1.5f, h * 0.52f)
-        )
-    }
-    drawPath(body, edgeCol, style = Stroke(width = edge))
-    // The head's highlight, and a small secondary glint.
-    drawCircle(
-        Color.White.copy(alpha = 0.62f),
-        headR * 0.30f,
-        Offset(cx - headR * 0.34f, headCy - headR * 0.36f)
-    )
-    drawCircle(
-        Color.White.copy(alpha = 0.26f),
-        headR * 0.13f,
-        Offset(cx + headR * 0.10f, headCy - headR * 0.58f)
-    )
-
-    // A quiet dot on the plinth marks a pawn that can move.
-    if (movable && dotScale > 0.01f) {
-        val d = h * 0.055f * dotScale
-        drawCircle(Color(0xFF0B0912).copy(alpha = 0.40f), d * 1.55f, Offset(cx, baseY - h * 0.02f))
-        drawCircle(Color.White.copy(alpha = 0.92f), d, Offset(cx, baseY - h * 0.02f))
-    }
+    return body
 }
 
 @Composable
