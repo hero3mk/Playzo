@@ -340,6 +340,59 @@ class AccountStore(private val rooms: RoomStore) {
      * be read comes back free and the claim itself is the authority: the transaction on save
      * is what decides, not this check.
      */
+    /**
+     * One player by exact name or player id, as a card. Exact only: the rules let a signed-in
+     * player read one name they already know, not the list of names, so a search cannot become a
+     * dump of every player. A prefix search would need a readable index node, which would expose
+     * every name to anyone with the app, so it is not done here.
+     */
+    fun lookUp(raw: String, onDone: (PlayerCard?) -> Unit) {
+        val me = uid
+        lookup(raw) { other ->
+            if (other == null || other.isBlank() || other == "empty") {
+                onDone(null)
+                return@lookup
+            }
+            val out = java.util.concurrent.atomic.AtomicInteger(2)
+            var prof: Map<*, *>? = null
+            var sum: Map<*, *>? = null
+            var isFriend = false
+            fun done() {
+                if (out.decrementAndGet() > 0) return
+                onDone(playerCardOf(other, prof, sum, isFriend))
+            }
+            ref("friends/$me/$other")?.addListenerForSingleValueEvent(object : ValueEventListener {
+                override fun onDataChange(s: DataSnapshot) {
+                    isFriend = s.exists()
+                    done()
+                }
+
+                override fun onCancelled(error: DatabaseError) {
+                    done()
+                }
+            })
+            ref("profiles/$other")?.addListenerForSingleValueEvent(object : ValueEventListener {
+                override fun onDataChange(s: DataSnapshot) {
+                    prof = s.value as? Map<*, *>
+                    ref("summary/$other")?.addListenerForSingleValueEvent(object : ValueEventListener {
+                        override fun onDataChange(s2: DataSnapshot) {
+                            sum = s2.value as? Map<*, *>
+                            done()
+                        }
+
+                        override fun onCancelled(error: DatabaseError) {
+                            done()
+                        }
+                    })
+                }
+
+                override fun onCancelled(error: DatabaseError) {
+                    done()
+                }
+            })
+        }
+    }
+
     fun nameOwner(raw: String, onDone: (String?) -> Unit) {
         val key = usernameKey(raw)
         if (key.isBlank()) return onDone(null)

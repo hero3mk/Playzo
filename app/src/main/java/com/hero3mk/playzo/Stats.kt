@@ -80,3 +80,73 @@ fun matchEntry(
         at = at ?: 0L
     )
 }
+
+/**
+ * One player as anybody may see them: the name and picture from their profile, the numbers from
+ * their public summary. Their match history is not here on purpose: it stays friends-only, so a
+ * stranger sees the summary and nothing else.
+ */
+data class PlayerCard(
+    val uid: String,
+    val name: String,
+    val pid: String,
+    val avatar: Int,
+    val color: Int,
+    val frame: Int,
+    val photo: String = "",
+    val banner: Int = 0,
+    val bannerPhoto: String = "",
+    val stats: PlayerStats = PlayerStats(),
+    val friend: Boolean = false
+) {
+    val level: Int get() = stats.level
+    /** What the avatar needs to draw the same picture the player chose for themselves. */
+    fun look(): Profile = Profile(
+        username = name,
+        avatar = avatar,
+        color = color,
+        frame = frame,
+        banner = banner,
+        photo = photo,
+        bannerPhoto = bannerPhoto
+    )
+}
+
+/**
+ * Builds the card from what the database returned, with no assumptions: a missing profile still
+ * gives a name to show, a missing summary gives zeros rather than a failure, and a name that is
+ * blank falls back to the player id so a card is never nameless.
+ */
+fun playerCardOf(
+    uid: String,
+    profile: Map<*, *>?,
+    summary: Map<*, *>?,
+    friend: Boolean
+): PlayerCard {
+    fun str(k: String): String = (profile?.get(k) as? String) ?: ""
+    fun num(k: String): Int = when (val v = summary?.get(k)) {
+        is Number -> v.toInt()
+        is String -> v.toIntOrNull() ?: 0
+        else -> 0
+    }
+    val name = str("username").trim()
+    val pid = str("pid").trim()
+    return PlayerCard(
+        uid = uid,
+        name = name.ifBlank { pid.ifBlank { uid.take(6) } },
+        pid = pid,
+        avatar = (profile?.get("avatar") as? Number)?.toInt() ?: 0,
+        color = (profile?.get("color") as? Number)?.toInt() ?: 0,
+        frame = (profile?.get("frame") as? Number)?.toInt() ?: 0,
+        photo = str("photo"),
+        banner = (profile?.get("banner") as? Number)?.toInt() ?: 0,
+        bannerPhoto = str("bannerPhoto"),
+        stats = PlayerStats(
+            xp = num("xp"),
+            matches = num("matches"),
+            wins = num("wins"),
+            points = num("points")
+        ),
+        friend = friend
+    )
+}

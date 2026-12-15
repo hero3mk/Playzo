@@ -276,6 +276,8 @@ fun PlayzoApp(vm: AppViewModel) {
                         recent = recent,
                         serverError = server,
                         onAdd = vm::addFriend,
+                        onLookUp = vm::lookUpPlayer,
+                        onRequest = vm::requestFriend,
                         onAccept = vm::acceptFriend,
                         onDecline = vm::declineFriend,
                         onRemove = vm::removeFriend,

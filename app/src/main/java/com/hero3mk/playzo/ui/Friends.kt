@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hero3mk.playzo.Friend
 import com.hero3mk.playzo.FriendRequest
+import com.hero3mk.playzo.PlayerCard
 import com.hero3mk.playzo.Profile
 import com.hero3mk.playzo.RecentPlayer
 import com.hero3mk.playzo.Txt
@@ -57,6 +58,10 @@ fun FriendsScreen(
     recent: List<RecentPlayer>,
     serverError: String?,
     onAdd: (String, (String?) -> Unit) -> Unit,
+    /** Exact name or player id to one player, for the search. */
+    onLookUp: (String, (PlayerCard?) -> Unit) -> Unit,
+    /** Send a request straight to a player we already resolved. */
+    onRequest: (String, (String?) -> Unit) -> Unit,
     onAccept: (String) -> Unit,
     onDecline: (String) -> Unit,
     onRemove: (String) -> Unit,
@@ -68,6 +73,9 @@ fun FriendsScreen(
     var query by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    // The player the search found, and whether their profile is open over the screen.
+    var found by remember { mutableStateOf<PlayerCard?>(null) }
+    var openCard by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf<Friend?>(null) }
 
     Column(
@@ -125,15 +133,12 @@ fun FriendsScreen(
                 onClick = {
                     busy = true
                     result = null
-                    onAdd(query) { err ->
+                    found = null
+                    onLookUp(query) { card ->
                         busy = false
-                        result = when (err) {
-                            null -> t.requestSent
-                            "notfound" -> t.notFoundUser
-                            "self" -> t.notFoundUser
-                            "taken" -> t.nameTaken
-                            else -> errorText(t, err) ?: t.serverOff
-                        }
+                        found = card
+                        // A name nobody holds says so plainly instead of showing an empty card.
+                        result = if (card == null) t.notFoundUser else null
                     }
                 },
                 enabled = !busy && query.isNotBlank(),
@@ -142,7 +147,110 @@ fun FriendsScreen(
         }
         if (result != null) {
             Spacer(Modifier.height(6.dp))
-            Text(result!!, style = Type.caption, color = Mint)
+            Text(result!!, style = Type.caption, color = if (found == null) Rose else Mint)
+        }
+        found?.let { card ->
+            Spacer(Modifier.height(10.dp))
+            GlassCard(
+                modifier = Modifier.fillMaxWidth().clickable { openCard = true },
+                shape = RoundedCornerShape(18.dp),
+                tint = Cyan.a(0.10f),
+                elevation = 8.dp
+            ) {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PlayerAvatar(card.look(), 44.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(card.name, style = Type.body, color = Ink, fontWeight = FontWeight.Bold)
+                        Text(
+                            "${t.levelLabel} ${card.level}  ·  ${t.winsLabel} ${card.stats.wins}" +
+                                "  ·  ${t.matchesLabel} ${card.stats.matches}" +
+                                "  ·  ${t.pointsLabel} ${card.stats.points}",
+                            style = Type.caption,
+                            color = Muted
+                        )
+                    }
+                    if (card.friend) {
+                        Text(t.friendsTitle, style = Type.caption, color = Mint)
+                    } else {
+                        TextButton(onClick = {
+                            onRequest(card.uid) { err ->
+                                result = when (err) {
+                                    null -> t.requestSent
+                                    "taken" -> t.nameTaken
+                                    else -> errorText(t, err) ?: t.serverOff
+                                }
+                            }
+                        }) {
+                            Text(t.addButton, style = Type.caption, color = Cyan, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+        // The same player, opened: their picture in its own frame and the numbers a stranger may
+        // see. Their match history stays behind the friend list, so it is not here.
+        if (openCard) {
+            found?.let { card ->
+                androidx.compose.ui.window.Dialog(onDismissRequest = { openCard = false }) {
+                    GlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        tint = Cyan.a(0.10f),
+                        elevation = 16.dp
+                    ) {
+                        Column(
+                            Modifier.padding(18.dp).fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            PlayerAvatar(card.look(), 96.dp)
+                            Spacer(Modifier.height(10.dp))
+                            Text(card.name, style = Type.hero, color = Ink)
+                            if (card.pid.isNotBlank()) {
+                                Text(card.pid, style = Type.caption, color = Muted)
+                            }
+                            Spacer(Modifier.height(14.dp))
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly
+                            ) {
+                                listOf(
+                                    t.levelLabel to card.level.toString(),
+                                    t.winsLabel to card.stats.wins.toString(),
+                                    t.matchesLabel to card.stats.matches.toString(),
+                                    t.pointsLabel to card.stats.points.toString()
+                                ).forEach { (label, value) ->
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(value, style = Type.body, color = Ink, fontWeight = FontWeight.Bold)
+                                        Text(label, style = Type.caption, color = Muted)
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(16.dp))
+                            if (card.friend) {
+                                Text(t.friendsTitle, style = Type.caption, color = Mint)
+                            } else {
+                                Button(
+                                    onClick = {
+                                        onRequest(card.uid) { err ->
+                                            result = when (err) {
+                                                null -> t.requestSent
+                                                "taken" -> t.nameTaken
+                                                else -> errorText(t, err) ?: t.serverOff
+                                            }
+                                            openCard = false
+                                        }
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Bg)
+                                ) { Text(t.addButton, fontWeight = FontWeight.Bold) }
+                            }
+                            TextButton(onClick = { openCard = false }) {
+                                Text(t.cancel, style = Type.caption, color = Muted)
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         if (requests.isNotEmpty()) {

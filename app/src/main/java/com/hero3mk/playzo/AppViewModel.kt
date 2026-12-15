@@ -174,6 +174,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Send a friend request to a player the search already resolved. */
+    fun requestFriend(uid: String, onResult: (String?) -> Unit) {
+        if (!configured) {
+            onResult("offline")
+            return
+        }
+        account.sendRequest(uid) { err -> onResult(err) }
+    }
+
+    /** One player by exact name or player id, for the search on the friends screen. */
+    fun lookUpPlayer(raw: String, onResult: (PlayerCard?) -> Unit) {
+        if (!configured) {
+            onResult(null)
+            return
+        }
+        account.lookUp(raw) { card -> onResult(card) }
+    }
+
     /** Ask a friend into the room I am in right now. */
     fun sendInvite(uid: String) {
         val r = _room.value ?: return
