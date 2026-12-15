@@ -225,6 +225,10 @@ class RulesFileTest {
         // The secret lives outside the room, because the room itself is readable in the lobby and
         // a child rule cannot take back a read its parent grants.
         assertTrue(
+            "unlocking must be able to delete the secret",
+            t.contains("\"secrets\":{\"\$code\":{\".write\":\"auth!=null&&root.child('rooms').child(\$code).child('meta').child('host').val()===auth.uid\",\".validate\":\"!newData.exists()||(newData.isString()")
+        )
+        assertTrue(
             "the secret must be its own node, not a field inside the room",
             t.contains("\"secrets\":{\"\$code\":{\".write\":\"auth!=null&&root.child('rooms').child(\$code).child('meta').child('host').val()===auth.uid\"")
         )
