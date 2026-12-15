@@ -100,7 +100,7 @@
     },
     "presence": {
       "$uid": {
-      ".read": "auth != null && (auth.uid === $uid || (root.child('friends').child($uid).child(auth.uid).exists() && !root.child('blocked').child($uid).child(auth.uid).exists() && !root.child('blocked').child(auth.uid).child($uid).exists()))",
+        ".read": "auth != null && (auth.uid === $uid || (root.child('friends').child($uid).child(auth.uid).exists() && !root.child('blocked').child($uid).child(auth.uid).exists() && !root.child('blocked').child(auth.uid).child($uid).exists()))",
         ".write": "auth != null && auth.uid === $uid"
       }
     },
