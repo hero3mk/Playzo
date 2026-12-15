@@ -1,6 +1,7 @@
 package com.hero3mk.playzo
 
 import com.hero3mk.playzo.games.ludo.LudoGame
+import com.hero3mk.playzo.games.ludo.LudoDie
 import com.hero3mk.playzo.games.ludo.LudoLogic
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -895,18 +896,18 @@ class LudoLogicTest {
     // and the throw scales with it so a small die does not tumble like a big one.
     @Test
     fun theDieIsSmallAndStillTappable() {
-        val face = LudoGame.LudoDie.face.value
-        val touch = LudoGame.LudoDie.touch.value
+        val face = LudoDie.face.value
+        val touch = LudoDie.touch.value
         assertTrue("the die must stay small, was $face", face <= 48f)
         assertTrue("the touch box must stay a thumb target, was $touch", touch >= 48f)
         assertTrue("the touch box must be bigger than the face", touch > face)
         // The throw is written for this size: a half turn or less, a slight tilt, and a crisp
         // stop well under half a second. A long spin or a lift is what looked wrong before.
-        assertEquals("the handoff's die turns once", 360f, LudoGame.LudoDie.spin)
-        assertTrue("the front face is the handoff's 33dp", LudoGame.LudoDie.front.value <= 34f)
+        assertEquals("the handoff's die turns once", 360f, LudoDie.spin)
+        assertTrue("the front face is the handoff's 33dp", LudoDie.front.value <= 34f)
         assertTrue(
             "the throw is the handoff's 400ms",
-            LudoGame.LudoDie.throwMs == 400
+            LudoDie.throwMs == 400
         )
     }
 
