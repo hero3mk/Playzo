@@ -344,6 +344,14 @@ object LudoGame : PlayzoGame {
                 }
             }
             if (moving) {
+                // The beats have a voice: a pawn leaving the board is a capture, reaching home
+                // is the shimmer, and an ordinary step is the soft tap. One sound per move, not
+                // one per cell, so a six does not turn into a drum roll.
+                when {
+                    hops.values.any { it.kind == 1 } -> Sound.play("impact", 0.95f)
+                    hops.values.any { it.kind == 2 } -> Sound.play("shimmer", 0.9f)
+                    else -> Sound.tap()
+                }
                 val longest = hops.values.maxOfOrNull {
                     (it.cells.size - 1) * (if (it.kind == 1) 330L else perCellMs)
                 } ?: 0L
@@ -893,6 +901,7 @@ object LudoGame : PlayzoGame {
         // The host closes the match the moment a seat wins, so the result reaches the room's
         // result phase and is written into match history and statistics like every other game.
         LaunchedEffect(state.places.size) {
+            if (LudoLogic.over(state)) Sound.win()
             if (LudoLogic.over(state) && room.host == myUid) vm.setMeta("phase", "result")
         }
 
