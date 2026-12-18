@@ -102,9 +102,30 @@ class LudoAnimationFilmTest {
         val roll = mutableStateOf(0)
         val showMoves = mutableStateOf(false)
 
+        val phase = mutableStateOf(0)
         rule.setContent {
             Box(Modifier.fillMaxSize().background(Color(0xFF06050E))) {
-                LudoGame.Board(
+                if (phase.value == 0) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        com.hero3mk.playzo.games.ludo.LudoDieFace(
+                            face = 5,
+                            enabled = true,
+                            tumbling = true,
+                            ar = false
+                        ) {}
+                    }
+                } else if (phase.value == 2) {
+                    LudoGame.ConceptResult(
+                        places = listOf(0, 1, 2, 3),
+                        names = listOf("bost", "karzz", "sara", "moh"),
+                        scores = listOf(48, 31, 22, 9),
+                        mySeat = 0,
+                        ar = false,
+                        canRematch = true,
+                        onRematch = {},
+                        onExit = {}
+                    )
+                } else LudoGame.Board(
                     state = st.value,
                     players = 4,
                     mySeat = 0,
@@ -116,19 +137,22 @@ class LudoAnimationFilmTest {
             }
         }
         rule.waitForIdle()
-        beat("1. the board at rest", 12)
+        beat("1. the die: one turn, the face settling", 18)
+        phase.value = 1
+        rule.waitForIdle()
+        beat("2. the board at rest", 12)
 
         // 2. a pawn leaving the yard: seat 0 brings its first pawn out on a six.
         roll.value = 6
         hold(2)
         st.value = state(tokens(listOf(0, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE)), lastRoll = 6, moves = 1)
-        beat("2. a pawn leaves the yard", 24)
+        beat("3. a pawn leaves the yard", 24)
 
         // 3. the cell-by-cell hop with the landing flash.
         roll.value = 5
         hold(2)
         st.value = state(tokens(listOf(5, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE)), lastRoll = 5, moves = 2)
-        beat("3. the hop, one cell at a time", 45)
+        beat("4. the hop, one cell at a time", 45)
 
         // 4. a capture: seat 1 is on its start cell and seat 0 lands on it.
         st.value = state(
@@ -143,7 +167,7 @@ class LudoAnimationFilmTest {
             lastRoll = 1,
             moves = 4
         )
-        beat("4. a capture", 30)
+        beat("5. a capture", 30)
 
         // 5. entering the home column, with the per-cell flash and the ring.
         st.value = state(
@@ -157,7 +181,7 @@ class LudoAnimationFilmTest {
             lastRoll = 3,
             moves = 6
         )
-        beat("5. into the home column", 30)
+        beat("6. into the home column", 30)
 
         // 6. the legal-move dot: a roll with moves to play, so the dot pops in and breathes.
         st.value = state(
@@ -168,7 +192,7 @@ class LudoAnimationFilmTest {
         hold(4)
         roll.value = 4
         showMoves.value = true
-        beat("6. the legal-move dot", 36)
+        beat("7. the legal-move dot", 36)
 
         // 7. the win: the column lights, the centre rings, the motes.
         showMoves.value = false
@@ -178,7 +202,10 @@ class LudoAnimationFilmTest {
             moves = 8,
             places = listOf(0, 1, 2, 3)
         )
-        beat("7. the win sequence", 96)
+        beat("8. the win sequence", 96)
+        phase.value = 2
+        rule.waitForIdle()
+        beat("9. the result card", 18)
 
         File(dir, "beats.txt").writeText(beats.toString())
     }
