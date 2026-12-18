@@ -137,7 +137,7 @@ class LudoAnimationFilmTest {
             }
         }
         rule.waitForIdle()
-        beat("1. the die: one turn, the face settling", 18)
+        beat("1. the die: thrown, two turns, a landing squash", 24)
         phase.value = 1
         rule.waitForIdle()
         beat("2. the board at rest", 12)
@@ -167,7 +167,7 @@ class LudoAnimationFilmTest {
             lastRoll = 1,
             moves = 4
         )
-        beat("5. a capture", 30)
+        beat("5. a capture: the board drops back, shards", 34)
 
         // 5. entering the home column, with the per-cell flash and the ring.
         st.value = state(
@@ -205,7 +205,7 @@ class LudoAnimationFilmTest {
         beat("8. the win sequence", 96)
         phase.value = 2
         rule.waitForIdle()
-        beat("9. the result card", 18)
+        beat("9. the result card: it rises in, rows follow", 28)
 
         File(dir, "beats.txt").writeText(beats.toString())
     }
