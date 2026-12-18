@@ -10,6 +10,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import kotlin.math.pow
+import kotlin.math.sin
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
