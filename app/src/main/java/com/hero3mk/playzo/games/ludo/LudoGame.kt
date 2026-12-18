@@ -515,7 +515,10 @@ object LudoGame : PlayzoGame {
                     val cp = LudoLogic.cellFor(seat, pos, idx) ?: return@forEachIndexed
                     val to = if (pos == LudoLogic.BASE) 0 else pos + roll
                     if (pos == LudoLogic.BASE) inYard.add("$seat-$idx")
-                    allTokens.add(Tok(seat, idx, cp, false, LudoLogic.cellFor(seat, to, idx)))
+                    // The marker only ever draws on a pawn that can actually move: this flag was
+                    // hard-wired to false, so the legal-move marker has never once been drawn.
+                    val canMove = seat == mySeat && idx in legalNow
+                    allTokens.add(Tok(seat, idx, cp, canMove, LudoLogic.cellFor(seat, to, idx)))
                 }
             }
             val byCell = LinkedHashMap<String, MutableList<Tok>>()
@@ -535,7 +538,7 @@ object LudoGame : PlayzoGame {
                         if (k >= passed) return@forEachIndexed
                         val v = centreOf(c)
                         drawRoundRect(
-                            color = Color(0xFFFFD54A).copy(alpha = 0.34f + 0.18f * sin(sweep * 2f * PI.toFloat())),
+                            color = Color(0xFFFFD54A).copy(alpha = 0.72f + 0.18f * sin(sweep * 2f * PI.toFloat())),
                             topLeft = Offset(v.x - cell * 0.45f, v.y - cell * 0.45f),
                             size = Size(cell * 0.9f, cell * 0.9f),
                             cornerRadius = CornerRadius(cell * 0.30f)
