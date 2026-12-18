@@ -80,6 +80,13 @@ class LudoAnimationFilmTest {
         places = places
     )
 
+    private fun tokens(
+        s0: List<Int>,
+        s1: List<Int> = List(LudoLogic.TOKENS) { LudoLogic.BASE },
+        s2: List<Int> = List(LudoLogic.TOKENS) { LudoLogic.BASE },
+        s3: List<Int> = List(LudoLogic.TOKENS) { LudoLogic.BASE }
+    ): List<List<Int>> = listOf(s0, s1, s2, s3)
+
     private val base = listOf(
         listOf(LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE),
         listOf(LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE),
@@ -114,24 +121,24 @@ class LudoAnimationFilmTest {
         // 2. a pawn leaving the yard: seat 0 brings its first pawn out on a six.
         roll.value = 6
         hold(2)
-        st.value = state(listOf(0, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE) + base.drop(1), lastRoll = 6, moves = 1)
+        st.value = state(tokens(listOf(0, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE)), lastRoll = 6, moves = 1)
         beat("2. a pawn leaves the yard", 24)
 
         // 3. the cell-by-cell hop with the landing flash.
         roll.value = 5
         hold(2)
-        st.value = state(listOf(5, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE) + base.drop(1), lastRoll = 5, moves = 2)
+        st.value = state(tokens(listOf(5, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE)), lastRoll = 5, moves = 2)
         beat("3. the hop, one cell at a time", 45)
 
         // 4. a capture: seat 1 is on its start cell and seat 0 lands on it.
         st.value = state(
-            listOf(5, 0, LudoLogic.BASE, LudoLogic.BASE) + base.drop(2),
+            tokens(listOf(5, 0, LudoLogic.BASE, LudoLogic.BASE), s1 = listOf(0, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE)),
             lastRoll = 5,
             moves = 3
         )
         hold(6)
         st.value = state(
-            listOf(0, 0, LudoLogic.BASE, LudoLogic.BASE) + base.drop(2),
+            tokens(listOf(0, 0, LudoLogic.BASE, LudoLogic.BASE), s1 = listOf(0, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE)),
             lastRoll = 1,
             moves = 4
         )
@@ -139,13 +146,13 @@ class LudoAnimationFilmTest {
 
         // 5. entering the home column, with the per-cell flash and the ring.
         st.value = state(
-            listOf(50, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE) + base.drop(1),
+            tokens(listOf(50, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE)),
             lastRoll = 1,
             moves = 5
         )
         hold(4)
         st.value = state(
-            listOf(53, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE) + base.drop(1),
+            tokens(listOf(53, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE)),
             lastRoll = 3,
             moves = 6
         )
@@ -159,8 +166,7 @@ class LudoAnimationFilmTest {
         // 7. the win: the column lights, the centre rings, the motes.
         showMoves.value = false
         st.value = state(
-            listOf(LudoLogic.HOME, LudoLogic.HOME, LudoLogic.HOME, LudoLogic.HOME) +
-                base.drop(1),
+            tokens(listOf(LudoLogic.HOME, LudoLogic.HOME, LudoLogic.HOME, LudoLogic.HOME)),
             lastRoll = 4,
             moves = 7,
             places = listOf(0)
