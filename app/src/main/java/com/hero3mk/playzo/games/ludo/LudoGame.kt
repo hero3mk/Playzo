@@ -526,17 +526,27 @@ object LudoGame : PlayzoGame {
                 val held = ludoNow() - ch.start
                 if (held in 0L..300L) {
                     val u = (held / 300f).coerceIn(0f, 1f)
-                    drawRect(color = Color(0xFF0A0714).copy(alpha = 0.40f * (1f - u)), size = size)
+                    drawRect(color = Color(0xFF0A0714).copy(alpha = 0.55f * (1f - u)), size = size)
+                    // and one bright flash on the cell itself, gone in 120 ms
+                    val flash = (1f - (held / 120f)).coerceIn(0f, 1f)
+                    if (flash > 0f) {
+                        val at0 = centreOf(ch.from)
+                        drawCircle(
+                            color = Color.White.copy(alpha = 0.55f * flash),
+                            radius = cell * (0.9f - 0.4f * flash),
+                            center = at0
+                        )
+                    }
                     val at = centreOf(ch.from)
                     repeat(10) { k ->
                         val ang = k * (2f * PI.toFloat() / 10f) + 0.35f
-                        val d0 = cell * (0.18f + 0.62f * u)
-                        val d1 = d0 + cell * 0.24f * (1f - u)
+                        val d0 = cell * (0.22f + 0.85f * u)
+                        val d1 = d0 + cell * 0.38f * (1f - u)
                         drawLine(
                             color = Color.White.copy(alpha = 0.80f * (1f - u)),
                             start = Offset(at.x + kotlin.math.cos(ang) * d0, at.y + kotlin.math.sin(ang) * d0),
                             end = Offset(at.x + kotlin.math.cos(ang) * d1, at.y + kotlin.math.sin(ang) * d1),
-                            strokeWidth = cell * 0.055f
+                            strokeWidth = cell * 0.085f
                         )
                     }
                 }
@@ -709,15 +719,15 @@ object LudoGame : PlayzoGame {
             if (overAt > 0L) {
                 val wt = ludoNow() - overAt
                 if (wt >= 260L) {
-                    val u = ((wt - 260L) / 2200f).coerceIn(0f, 1f)
+                    val u = ((wt - 260L) / 2400f).coerceIn(0f, 1f)
                     val rnd = kotlin.random.Random(11)
-                    repeat(30) { k ->
-                        val x0 = cell * (0.4f + rnd.nextFloat() * 14.2f)
-                        val y0 = -cell * (0.2f + rnd.nextFloat() * 2.5f)
-                        val fall = cell * (3f + rnd.nextFloat() * 10f) * u * u
+                    repeat(44) { k ->
+                        val x0 = cell * (0.2f + rnd.nextFloat() * 14.6f)
+                        val y0 = -cell * (0.1f + rnd.nextFloat() * 1.2f)
+                        val fall = cell * (5f + rnd.nextFloat() * 13f) * u.pow(1.35f)
                         val sway = sin(u * 8f + k) * cell * 0.45f
-                        val al = (1f - u).coerceIn(0f, 1f)
-                        val sz = cell * (0.09f + rnd.nextFloat() * 0.07f)
+                        val al = (1f - u * u).coerceIn(0f, 1f)
+                        val sz = cell * (0.11f + rnd.nextFloat() * 0.08f)
                         rotate(sin(u * 6f + k) * 44f, Offset(x0 + sway, y0 + fall)) {
                             drawRect(
                                 color = COLOURS[k % 4].copy(alpha = 0.92f * al),
