@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
+import kotlin.math.pow
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -354,8 +355,8 @@ internal fun LudoDieFace(
     // a decaying arc, squashes on every contact, and tumbles on two axes so it reads as a cube
     // turning over in the air instead of a sticker spinning flat.
     val phase = LudoDie.bounces * Math.PI.toFloat() * p
-    val air = kotlin.math.abs(kotlin.math.sin(phase)) * kotlin.math.pow(1f - p, 1.35f)
-    val contact = kotlin.math.pow(1f - kotlin.math.abs(kotlin.math.sin(phase)), 6f)
+    val air = kotlin.math.abs(kotlin.math.sin(phase)) * (1f - p).pow(1.35f)
+    val contact = (1f - kotlin.math.abs(kotlin.math.sin(phase))).pow(6f)
     val squashY = 1f - 0.34f * contact
     val squashX = 1f + 0.26f * contact
     val density = androidx.compose.ui.platform.LocalDensity.current.density
