@@ -28,7 +28,7 @@ import java.io.FileOutputStream
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [33], qualifiers = "w360dp-h640dp-mdpi")
+@Config(sdk = [33], qualifiers = "w360dp-h640dp-xxhdpi")
 class LudoAnimationFilmTest {
 
     @get:Rule
