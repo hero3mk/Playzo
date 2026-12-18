@@ -589,7 +589,7 @@ object LudoGame : PlayzoGame {
                         val ease = q * q * (3f - 2f * q)
                         // A move hops higher than the short walk out of the yard, so the two
                         // beats read differently even when they pass the same cells.
-                        val lift = sin(q * PI.toFloat()) * cell * (if (hop.kind == 3) 0.68f else 0.50f)
+                        val lift = sin(q * PI.toFloat()) * cell * (if (hop.kind == 3) 0.95f else 0.78f)
                         spot = Offset(a.x + (b.x - a.x) * ease, a.y + (b.y - a.y) * ease - lift + gather)
                         if (q < 1f) {
                             // the cell it left, fading
@@ -598,15 +598,25 @@ object LudoGame : PlayzoGame {
                         // A trail: the pawn drags its colour behind it while it is in the air, so
                         // the eye follows the move instead of finding it already finished.
                         if (lift > cell * 0.04f) {
-                            repeat(4) { k ->
-                                val back = 0.10f + k * 0.09f
+                            repeat(6) { k ->
+                                val back = 0.07f + k * 0.085f
+                                val fade = 1f - k / 6f
                                 drawCircle(
-                                    color = COLOURS[tk.seat].copy(alpha = 0.26f - k * 0.05f),
-                                    radius = cell * (0.17f - k * 0.03f),
+                                    color = COLOURS[tk.seat].copy(alpha = 0.42f * fade),
+                                    radius = cell * (0.24f - k * 0.03f),
                                     center = Offset(
                                         a.x + (spot.x - a.x) * (1f - back),
-                                        a.y + (spot.y - a.y) * (1f - back)
+                                        a.y + (spot.y - a.y) * (1f - back) + k * cell * 0.03f
                                     )
+                                )
+                            }
+                            // dust kicked up where it left the ground
+                            repeat(3) { k ->
+                                drawCircle(
+                                    color = Color.White.copy(alpha = 0.18f * (1f - q)),
+                                    radius = cell * (0.10f + k * 0.07f + q * 0.18f),
+                                    center = Offset(a.x + (k - 1) * cell * 0.16f, a.y + cell * 0.26f),
+                                    style = Stroke(width = cell * 0.03f)
                                 )
                             }
                         }
