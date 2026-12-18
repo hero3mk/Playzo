@@ -91,6 +91,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 
 /** Ludo: four pawns each, one die, first player home wins. */
+/**
+ * The clock the board's animations read. It is the wall clock in the app, and a test sets it to
+ * a fixed timeline so the beats can be rendered frame by frame instead of being waited for.
+ */
+internal var ludoNow: () -> Long = { System.currentTimeMillis() }
+
 object LudoGame : PlayzoGame {
 
     override val info = GameInfo(
@@ -186,7 +192,7 @@ object LudoGame : PlayzoGame {
     }
 
     @Composable
-    private fun Board(
+    internal fun Board(
         state: LudoLogic.State,
         players: Int,
         mySeat: Int,
@@ -243,7 +249,7 @@ object LudoGame : PlayzoGame {
                             }
                         }
                         if (path.last() != cell) path.add(cell)
-                        hops[key] = Hop(path, System.currentTimeMillis(), kind)
+                        hops[key] = Hop(path, ludoNow(), kind)
                         moving = true
                     }
                     if (cell != null) prevCells[key] = cell
@@ -266,8 +272,8 @@ object LudoGame : PlayzoGame {
                         else -> perCellMs
                     } + if (it.kind == 1) 270L else 0L
                 } ?: 0L
-                val start = System.currentTimeMillis()
-                while (System.currentTimeMillis() - start < longest + 240L) {
+                val start = ludoNow()
+                while (ludoNow() - start < longest + 240L) {
                     tick++
                     delay(16)
                 }
@@ -285,9 +291,9 @@ object LudoGame : PlayzoGame {
                 overAt = 0L
                 return@LaunchedEffect
             }
-            if (overAt == 0L) overAt = System.currentTimeMillis()
+            if (overAt == 0L) overAt = ludoNow()
             val start = overAt
-            while (System.currentTimeMillis() - start < 4700L) {
+            while (ludoNow() - start < 4700L) {
                 winTick++
                 delay(16)
             }
@@ -297,7 +303,7 @@ object LudoGame : PlayzoGame {
         // quiet dot, not a ring, and it never competes with the board.
         var dotAt by remember { mutableStateOf(0L) }
         LaunchedEffect(legalNow.size, state.moves) {
-            if (legalNow.isNotEmpty()) dotAt = System.currentTimeMillis()
+            if (legalNow.isNotEmpty()) dotAt = ludoNow()
         }
         val breathe by androidx.compose.animation.core.rememberInfiniteTransition(label = "dot")
             .animateFloat(
@@ -394,7 +400,7 @@ object LudoGame : PlayzoGame {
             conceptCBoard(cell, if (LudoLogic.over(state)) -1 else state.turn, count, rot)
             if (overAt > 0L) {
                 if (winTick < 0) Unit
-                val t = System.currentTimeMillis() - overAt
+                val t = ludoNow() - overAt
                 val winner = state.places.firstOrNull() ?: state.turn
                 // The column lights cell by cell, 110 ms apart, and stays lit as the path the
                 // pawn walked.
@@ -486,7 +492,7 @@ object LudoGame : PlayzoGame {
                         // A captured pawn is held for 270 ms while the rings go out, and only
                         // then walks back to its yard.
                         val hold = if (hop.kind == 1) 270L else 0L
-                        val elapsed = (System.currentTimeMillis() - hop.start - hold).coerceAtLeast(0L)
+                        val elapsed = (ludoNow() - hop.start - hold).coerceAtLeast(0L)
                         val legs = hop.cells.size - 1
                         // A captured pawn gets a slower beat than a move, so the eye can follow
                         // it back into its yard instead of seeing it blink there.
@@ -510,7 +516,7 @@ object LudoGame : PlayzoGame {
                     // The capture rings: the mover's colour out to 0.42 of a cell and a white one
                     // to 0.30, while the victim is held.
                     if (hop != null && hop.kind == 1) {
-                        val held = System.currentTimeMillis() - hop.start
+                        val held = ludoNow() - hop.start
                         if (held in 0L..270L) {
                             val u = (held / 270f).coerceIn(0f, 1f)
                             val at = centreOf(hop.from)
@@ -536,7 +542,7 @@ object LudoGame : PlayzoGame {
                             3 -> yardExitMs
                             else -> perCellMs
                         }
-                        val since = System.currentTimeMillis() - hop.start - legMs * (hop.cells.size - 1)
+                        val since = ludoNow() - hop.start - legMs * (hop.cells.size - 1)
                         if (since in 0L..220L) {
                             val f = 1f - since / 220f
                             val c0 = centreOf(hop.to)
@@ -552,7 +558,7 @@ object LudoGame : PlayzoGame {
                     // column is visible cell by cell.
                     if (hop != null && hop.kind != 1) {
                         val run = LudoArt.homeRun(tk.seat)
-                        val now = System.currentTimeMillis()
+                        val now = ludoNow()
                         hop.cells.forEachIndexed { j, c ->
                             if (j == 0 || !run.contains(c)) return@forEachIndexed
                             val passAt = hop.start + perCellMs * j
@@ -569,7 +575,7 @@ object LudoGame : PlayzoGame {
                             }
                         }
                     }
-                    val popAge = ((System.currentTimeMillis() - dotAt) / 280f).coerceIn(0f, 1f)
+                    val popAge = ((ludoNow() - dotAt) / 280f).coerceIn(0f, 1f)
                     val back = 1f + 2.9f * (popAge - 1f) * (popAge - 1f) * (popAge - 1f) +
                         1.9f * (popAge - 1f) * (popAge - 1f)
                     val dot = back.coerceAtLeast(0f) * (0.88f + 0.12f * kotlin.math.sin(breathe * 2f * Math.PI.toFloat()))
@@ -585,7 +591,7 @@ object LudoGame : PlayzoGame {
                             3 -> yardExitMs
                             else -> perCellMs
                         } + if (hop.kind == 1) 270L else 0L).coerceAtLeast(1L)
-                        val q = ((System.currentTimeMillis() - hop.start).toFloat() / total).coerceIn(0f, 1f)
+                        val q = ((ludoNow() - hop.start).toFloat() / total).coerceIn(0f, 1f)
                         val at = centreOf(hop.to)
                         val r = cell * (0.45f + 0.5f * q)
                         val c = if (hop.kind == 2) Color(0xFFFFD54A) else COLOURS[tk.seat]
@@ -727,7 +733,7 @@ object LudoGame : PlayzoGame {
      * score, and one call to action.
      */
     @Composable
-    private fun ConceptResult(
+    internal fun ConceptResult(
         places: List<Int>,
         names: List<String>,
         scores: List<Int>,
