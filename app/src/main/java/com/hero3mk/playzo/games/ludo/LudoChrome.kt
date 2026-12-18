@@ -2,7 +2,7 @@ package com.hero3mk.playzo.games.ludo
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.geometry.CornerRadius
@@ -338,146 +338,50 @@ internal fun LudoDieFace(
             throwAt.snapTo(0f)
             throwAt.animateTo(
                 1f,
-                tween(durationMillis = LudoDie.throwMs, easing = FastOutSlowInEasing)
+                tween(durationMillis = LudoDie.throwMs, easing = LinearOutSlowInEasing)
             )
         } else {
             throwAt.snapTo(0f)
         }
     }
     val p = throwAt.value
-    // The faces step while it turns and settle on the landed one before it stops.
-    val shown = if (!tumbling && face !in 1..6) 1 else if (tumbling) {
-        val order = intArrayOf(1, 4, 2, 6, 5, 3)
-        if (p >= LudoDie.settleAt) face else order[((p * 6f).toInt()).coerceIn(0, 5)]
-    } else {
-        face
+    // The tumble follows his reference: the cube turns over on its own spot, cycling the faces
+    // it shows, and settles square on the face the roll gave. No arc across the screen, no
+    // bounce, and never a shape that is not a cube.
+    val target = if (face in 1..6) face else 1
+    val restX = when (target) {
+        6 -> (Math.PI / 2).toFloat()
+        1 -> (-Math.PI / 2).toFloat()
+        else -> 0f
     }
-    // The throw: it lifts once, turns twice about its own face, and lands with a small squash.
-    // It never turns edge-on and never stretches: a cube seen edge-on is a sliver, and a stretched
-    // cube on a phone reads as an oval, which is exactly what looked wrong. The tilt stays inside
-    // ten degrees so the silhouette is a cube in every frame.
-    val air = sin(p * Math.PI.toFloat()).coerceAtLeast(0f)
-    val landAt = ((p - 0.70f) / 0.30f).coerceIn(0f, 1f)
-    val squash = 1f - 0.07f * sin(landAt * Math.PI.toFloat())
-    val tilt = sin(p * 2f * Math.PI.toFloat()) * 10f
-    val density = androidx.compose.ui.platform.LocalDensity.current.density
-    Box(
+    val restY = when (target) {
+        3 -> (-Math.PI / 2).toFloat()
+        4 -> (Math.PI / 2).toFloat()
+        2 -> Math.PI.toFloat()
+        else -> 0f
+    }
+    val settle = p * p * (3f - 2f * p)
+    val lift = sin(p * Math.PI.toFloat()) * 0.10f
+    val landAt = ((p - 0.78f) / 0.22f).coerceIn(0f, 1f)
+    val squash = 1f - 0.05f * sin(landAt * Math.PI.toFloat())
+    Canvas(
         Modifier
             .size(LudoDie.touch)
             .clickable(enabled = enabled) { if (enabled) onRoll() }
     ) {
-    // The floor: the contact shadow and the impact rings, which stay on the ground while the
-    // cube turns above them.
-    Canvas(Modifier.matchParentSize()) {
-        val s0 = size.minDimension / LudoDie.touch.value
-        val edge0 = 33f * s0
-        val d0 = 0.36f * edge0
-        val oy0 = (size.height - (edge0 + d0)) / 2f
-        val baseY = oy0 + d0 + edge0
-        val cx0 = size.width / 2f + d0 * 0.31f
-        val w0 = edge0 * 1.05f
-        drawOval(
-            color = Color.Black.copy(alpha = 0.58f - 0.36f * air),
-            topLeft = Offset(cx0 - w0 * (0.5f + air * 0.20f), baseY - w0 * 0.10f),
-            size = Size(w0 * (1f + air * 0.40f), w0 * 0.20f)
-        )
-        repeat(1) { k ->
-            val landAt = 0.72f
-            val u = (p - landAt) / 0.26f
-            if (u in 0f..1f) {
-                drawCircle(
-                    color = Color.White.copy(alpha = 0.45f * (1f - u)),
-                    radius = w0 * (0.30f + 0.95f * u),
-                    center = Offset(cx0, baseY),
-                    style = Stroke(width = size.minDimension * 0.024f * (1f - u))
-                )
-            }
-        }
-    }
-    Canvas(
-        Modifier
-            .matchParentSize()
-            .graphicsLayer {
-                rotationZ = LudoDie.spin * 2f * p
-                rotationX = tilt
-                rotationY = tilt * 0.7f
-                cameraDistance = 60f * density
-                translationY = -air * 26f
-                scaleX = 1f + (1f - squash) * 0.8f
-                scaleY = squash
-            }
-    ) {
-        val s = size.minDimension / LudoDie.touch.value   // px per dp at this box
-        val edge = 33f * s
-        val d = 0.36f * edge
-        val tx = 0.62f * d
-        val ty = -d
-        val ox = (size.width - (edge + tx)) / 2f
-        val oy = (size.height - (edge - ty)) / 2f - ty
-        // The cube is drawn at its old size inside the bigger touch box.
-
-        // Side plane.
-        val side = Path().apply {
-            moveTo(ox + edge, oy + d)
-            lineTo(ox + edge + tx, oy + d + ty)
-            lineTo(ox + edge + tx, oy + d + ty + edge)
-            lineTo(ox + edge, oy + d + edge)
-            close()
-        }
-        drawPath(side, Color(0xFFB5AECB))
-        // Top plane.
-        val top = Path().apply {
-            moveTo(ox, oy + d)
-            lineTo(ox + tx, oy + d + ty)
-            lineTo(ox + edge + tx, oy + d + ty)
-            lineTo(ox + edge, oy + d)
-            close()
-        }
-        drawPath(top, Color(0xFFFDFBFF))
-        // Front face.
-        val r = CornerRadius(3.3f * s)
-        drawRoundRect(
-            color = Color(0xFFEFEBF9),
-            topLeft = Offset(ox, oy + d),
-            size = Size(edge, edge),
-            cornerRadius = r
-        )
-        // Gloss along the top and the left of the front face.
-        drawLine(
-            color = Color.White.copy(alpha = 0.82f),
-            start = Offset(ox + edge * 0.17f, oy + d + 1f * s),
-            end = Offset(ox + edge * 0.83f, oy + d + 1f * s),
-            strokeWidth = 1f * s
-        )
-        drawLine(
-            color = Color.White.copy(alpha = 0.59f),
-            start = Offset(ox + 1.1f * s, oy + d + edge * 0.17f),
-            end = Offset(ox + 1.1f * s, oy + d + edge * 0.83f),
-            strokeWidth = 1f * s
-        )
-        // Pips on a 3 x 3 grid.
-        val m = 0.28f * edge
-        val step = (edge - 2f * m) / 2f
-        val pipR = 3.23f * s
-        val grid = when (shown) {
-            1 -> listOf(1 to 1)
-            2 -> listOf(0 to 0, 2 to 2)
-            3 -> listOf(0 to 0, 1 to 1, 2 to 2)
-            4 -> listOf(0 to 0, 2 to 0, 0 to 2, 2 to 2)
-            5 -> listOf(0 to 0, 2 to 0, 1 to 1, 0 to 2, 2 to 2)
-            6 -> listOf(0 to 0, 0 to 1, 0 to 2, 2 to 0, 2 to 1, 2 to 2)
-            else -> emptyList()
-        }
-        grid.forEach { (cx, cy) ->
-            val c = Offset(ox + m + cx * step, oy + d + m + cy * step)
-            drawCircle(Color(0xFF191532), pipR, c)
-            drawCircle(
-                Color.White.copy(alpha = 0.31f),
-                pipR * 0.32f,
-                Offset(c.x - pipR * 0.26f, c.y - pipR * 0.30f)
+        val s = size.minDimension / LudoDie.touch.value
+        val edge = 34f * s
+        val mid = Offset(size.width / 2f, size.height / 2f - lift * edge)
+        Die3D.run {
+            dieShadow(Offset(size.width / 2f, size.height / 2f + edge * 0.02f), edge, lift)
+            die(
+                centre = mid,
+                size = edge * (1f + (1f - squash) * 0.6f),
+                rx = (restX + 4f * Math.PI.toFloat()) * settle,
+                ry = (restY + 6f * Math.PI.toFloat()) * settle,
+                rz = 2f * Math.PI.toFloat() * settle
             )
         }
-    }
     }
 }
 
