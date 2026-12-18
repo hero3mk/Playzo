@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
@@ -521,6 +522,38 @@ object LudoGame : PlayzoGame {
             allTokens.forEach { tk ->
                 byCell.getOrPut("${tk.cell.first},${tk.cell.second}") { ArrayList() }.add(tk)
             }
+            // The home column lights for the pawn that is in it: every cell it has passed stays
+            // lit, and a gold highlight runs up the column on a 1.4 s loop, so the last stretch
+            // of the board reads as its own place rather than five more squares.
+            run {
+                val sweep = ((ludoNow() % 1400L) / 1400f)
+                state.tokens.forEachIndexed { seat, list ->
+                    if (list.none { it in LudoLogic.COLUMN..LudoLogic.HOME }) return@forEachIndexed
+                    val runCells = LudoArt.homeRun(seat)
+                    val passed = list.maxOf { if (it >= LudoLogic.HOME) runCells.size else it - LudoLogic.COLUMN + 1 }
+                    runCells.forEachIndexed { k, c ->
+                        if (k >= passed) return@forEachIndexed
+                        val v = centreOf(c)
+                        drawRoundRect(
+                            color = Color(0xFFFFD54A).copy(alpha = 0.34f + 0.18f * sin(sweep * 2f * PI.toFloat())),
+                            topLeft = Offset(v.x - cell * 0.45f, v.y - cell * 0.45f),
+                            size = Size(cell * 0.9f, cell * 0.9f),
+                            cornerRadius = CornerRadius(cell * 0.30f)
+                        )
+                    }
+                    val head = (sweep * runCells.size).toInt().coerceIn(0, runCells.size - 1)
+                    val hv = centreOf(runCells[head])
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            listOf(Color.White.copy(alpha = 0.42f), Color.Transparent),
+                            center = hv,
+                            radius = cell * 0.60f
+                        ),
+                        radius = cell * 0.60f,
+                        center = hv
+                    )
+                }
+            }
             // A capture is an event: for a quarter of a second the board drops back and shards
             // come off the cell, under the pieces so the pawns stay the top layer.
             hops.values.firstOrNull { it.kind == 1 }?.let { ch ->
@@ -699,17 +732,34 @@ object LudoGame : PlayzoGame {
                     // token rather than a piece.
                     val pawnH = cell * (if (yard) 0.84f else 0.90f)
                     val lift = cell * (if (yard) 0.0647f else 0.0698f)    // base at +8.3 / +8.9
-                    ludoPawn(Offset(spot.x, spot.y + lift), pawnH, COLOURS[tk.seat], scale, tk.legal, dot)
+                    // A pawn that can move lifts off its cell and hovers, so the marker has
+                    // something to be attached to.
+                    val bob = if (tk.legal) (0.5f + 0.5f * sin(breathe * 2f * PI.toFloat())) * cell * 0.13f else 0f
+                    ludoPawn(Offset(spot.x, spot.y + lift - bob), pawnH, COLOURS[tk.seat], scale, tk.legal, dot)
                     if (tk.legal) {
-                        // A halo opens out from under the pawn it belongs to on a 900 ms loop, so
-                        // the eye goes to the piece that can move, not to a dot on the cell.
+                        // The marker: a halo opens out from under the pawn on a 900 ms loop, and
+                        // eight dashes turn round its base, so the piece that can move is obvious
+                        // from across the table instead of being a dot on the cell.
                         val halo = ((ludoNow() - dotAt) % 900L) / 900f
+                        val ring = Offset(spot.x, spot.y + cell * 0.26f)
                         drawCircle(
-                            color = Color.White.copy(alpha = 0.30f * (1f - halo) * popAge),
-                            radius = cell * (0.26f + 0.36f * halo),
-                            center = Offset(spot.x, spot.y + cell * 0.10f),
-                            style = Stroke(width = cell * 0.05f)
+                            color = Color.White.copy(alpha = 0.34f * (1f - halo) * popAge),
+                            radius = cell * (0.30f + 0.42f * halo),
+                            center = ring,
+                            style = Stroke(width = cell * 0.06f)
                         )
+                        val turn = ((ludoNow() % 1200L) / 1200f) * 360f
+                        repeat(8) { k ->
+                            drawArc(
+                                color = Color.White.copy(alpha = 0.90f),
+                                startAngle = turn + k * 45f,
+                                sweepAngle = 20f,
+                                useCenter = false,
+                                topLeft = Offset(ring.x - cell * 0.42f, ring.y - cell * 0.42f),
+                                size = Size(cell * 0.84f, cell * 0.84f),
+                                style = Stroke(width = cell * 0.075f, cap = StrokeCap.Round)
+                            )
+                        }
                     }
                     if (hop != null && hop.kind != 0) {
                         val total = ((hop.cells.size - 1) * when (hop.kind) {
