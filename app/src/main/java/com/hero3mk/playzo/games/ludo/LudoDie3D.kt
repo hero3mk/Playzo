@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.sin
@@ -51,7 +52,7 @@ internal object Die3D {
         Face(0, 1, 5, 4, 0f, -1f, 0f, 1)    // bottom
     )
 
-    private const val CAMERA = 6.5f
+    private const val CAMERA = 12f
 
     private fun rotate(x: Float, y: Float, z: Float, rx: Float, ry: Float, rz: Float): FloatArray {
         val y1 = y * cos(rx) - z * sin(rx)
@@ -110,8 +111,8 @@ internal object Die3D {
         rx: Float,
         ry: Float,
         rz: Float,
-        body: Color = Color(0xFFEDE7FB),
-        pip: Color = Color(0xFF3B1E7A),
+        body: Color = Color(0xFFF2EDFD),
+        pip: Color = Color(0xFF3A1D78),
         rim: Color = Color(0xFF7C63C4)
     ) {
         val half = size / 2f
@@ -152,22 +153,25 @@ internal object Die3D {
             )
             drawPath(path, rim.copy(alpha = 0.55f), style = Stroke(width = size * 0.022f))
 
-            // Pips, projected onto the face and squashed by how far the face is turned away.
+            // Pips, projected onto the face and clipped to it, so a turned face never shows a
+            // pip hanging over its own edge.
             val cu = Offset(
                 (pts[0].x + pts[1].x + pts[2].x + pts[3].x) / 4f,
                 (pts[0].y + pts[1].y + pts[2].y + pts[3].y) / 4f
             )
             val ex = Offset((pts[1].x - pts[0].x) / 2f, (pts[1].y - pts[0].y) / 2f)
             val ey = Offset((pts[3].x - pts[0].x) / 2f, (pts[3].y - pts[0].y) / 2f)
-            pipGrid(f.pips).forEach { (u, v) ->
-                val at = Offset(
-                    cu.x + ex.x * u * 0.52f + ey.x * v * 0.52f,
-                    cu.y + ex.y * u * 0.52f + ey.y * v * 0.52f
-                )
-                val r = size * 0.062f * (0.55f + 0.45f * n[2])
-                drawCircle(pip, r, at)
-                drawCircle(Color.Black.copy(alpha = 0.18f), r * 0.9f, Offset(at.x, at.y - r * 0.12f))
-                drawCircle(pip, r * 0.82f, Offset(at.x, at.y - r * 0.06f))
+            clipPath(path) {
+                pipGrid(f.pips).forEach { (u, v) ->
+                    val at = Offset(
+                        cu.x + ex.x * u * 0.44f + ey.x * v * 0.44f,
+                        cu.y + ex.y * u * 0.44f + ey.y * v * 0.44f
+                    )
+                    val r = size * 0.058f * (0.62f + 0.38f * n[2])
+                    drawCircle(pip, r, at)
+                    drawCircle(Color(0xFF2A1359).copy(alpha = 0.55f), r * 0.92f, Offset(at.x, at.y - r * 0.14f))
+                    drawCircle(pip, r * 0.80f, Offset(at.x, at.y - r * 0.05f))
+                }
             }
         }
         // A glint on the top edge: the reference is glossy, and one white stroke sells it.

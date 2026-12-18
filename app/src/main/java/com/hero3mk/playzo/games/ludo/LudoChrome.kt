@@ -360,6 +360,9 @@ internal fun LudoDieFace(
         2 -> Math.PI.toFloat()
         else -> 0f
     }
+    // It rests in three-quarter view, not square on: a die facing you dead-on is a flat square.
+    val restTiltX = -0.40f
+    val restTiltY = 0.50f
     val settle = p * p * (3f - 2f * p)
     val lift = sin(p * Math.PI.toFloat()) * 0.10f
     val landAt = ((p - 0.78f) / 0.22f).coerceIn(0f, 1f)
@@ -377,9 +380,9 @@ internal fun LudoDieFace(
             die(
                 centre = mid,
                 size = edge * (1f + (1f - squash) * 0.6f),
-                rx = (restX + 4f * Math.PI.toFloat()) * settle,
-                ry = (restY + 6f * Math.PI.toFloat()) * settle,
-                rz = 2f * Math.PI.toFloat() * settle
+                rx = (restX + restTiltX + 4f * Math.PI.toFloat()) * settle,
+                ry = (restY + restTiltY + 6f * Math.PI.toFloat()) * settle,
+                rz = (0.10f + 2f * Math.PI.toFloat()) * settle
             )
         }
     }
