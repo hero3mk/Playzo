@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
@@ -322,6 +323,18 @@ object LudoGame : PlayzoGame {
                 .fillMaxWidth()
                 .aspectRatio(1f)
                 .clip(RoundedCornerShape(22.dp))
+                .graphicsLayer {
+                    // A capture hits the board: it shakes for a quarter of a second and damps out.
+                    val cap = hops.values.firstOrNull { it.kind == 1 }
+                    if (cap != null) {
+                        val since = ludoNow() - cap.start
+                        if (since in 0L..280L) {
+                            val k = 1f - since / 280f
+                            translationX = sin(since * 0.10f) * 13f * k
+                            translationY = kotlin.math.cos(since * 0.13f) * 10f * k
+                        }
+                    }
+                }
                 .pointerInput(legalNow, roll, showMoves, mySeat) {
                     detectTapGestures { off ->
                         val cell = size.width / 15f
@@ -571,6 +584,21 @@ object LudoGame : PlayzoGame {
                             // the cell it left, fading
                             drawCircle(COLOURS[tk.seat].a(0.16f * (1f - q)), cell * 0.44f, a)
                         }
+                        // A trail: the pawn drags its colour behind it while it is in the air, so
+                        // the eye follows the move instead of finding it already finished.
+                        if (lift > cell * 0.04f) {
+                            repeat(4) { k ->
+                                val back = 0.10f + k * 0.09f
+                                drawCircle(
+                                    color = COLOURS[tk.seat].copy(alpha = 0.26f - k * 0.05f),
+                                    radius = cell * (0.17f - k * 0.03f),
+                                    center = Offset(
+                                        a.x + (spot.x - a.x) * (1f - back),
+                                        a.y + (spot.y - a.y) * (1f - back)
+                                    )
+                                )
+                            }
+                        }
                     }
                     // The capture rings: the mover's colour out to 0.42 of a cell and a white one
                     // to 0.30, while the victim is held.
@@ -677,6 +705,29 @@ object LudoGame : PlayzoGame {
                 }
             }
 
+            // Confetti: thirty pieces with gravity and rotation, falling through the rings.
+            if (overAt > 0L) {
+                val wt = ludoNow() - overAt
+                if (wt >= 260L) {
+                    val u = ((wt - 260L) / 2200f).coerceIn(0f, 1f)
+                    val rnd = kotlin.random.Random(11)
+                    repeat(30) { k ->
+                        val x0 = cell * (0.4f + rnd.nextFloat() * 14.2f)
+                        val y0 = -cell * (0.2f + rnd.nextFloat() * 2.5f)
+                        val fall = cell * (3f + rnd.nextFloat() * 10f) * u * u
+                        val sway = sin(u * 8f + k) * cell * 0.45f
+                        val al = (1f - u).coerceIn(0f, 1f)
+                        val sz = cell * (0.09f + rnd.nextFloat() * 0.07f)
+                        rotate(sin(u * 6f + k) * 44f, Offset(x0 + sway, y0 + fall)) {
+                            drawRect(
+                                color = COLOURS[k % 4].copy(alpha = 0.92f * al),
+                                topLeft = Offset(x0 + sway - sz, y0 + fall - sz * 0.5f),
+                                size = Size(sz * 2f, sz)
+                            )
+                        }
+                    }
+                }
+            }
             // The frame on top, so nothing bleeds over the edge: one bevel tone, then the hairline.
             drawRoundRect(
                 color = Color(0xFF241B33),
@@ -692,6 +743,13 @@ object LudoGame : PlayzoGame {
                 cornerRadius = CornerRadius(cell * 0.5f),
                 style = Stroke(width = line * 1.6f)
             )
+            // The win hits the screen: one white flash over everything, gone in a quarter second.
+            if (overAt > 0L) {
+                val ft = ludoNow() - overAt
+                if (ft in 0L..240L) {
+                    drawRect(color = Color.White.copy(alpha = 0.55f * (1f - ft / 240f)), size = size)
+                }
+            }
         }
     }
 

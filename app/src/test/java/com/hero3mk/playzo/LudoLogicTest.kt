@@ -901,14 +901,14 @@ class LudoLogicTest {
         assertTrue("the die must stay small, was $face", face <= 48f)
         assertTrue("the touch box must stay a thumb target, was $touch", touch >= 48f)
         assertTrue("the touch box must be bigger than the face", touch > face)
-        // The throw is written for this size: a half turn or less, a slight tilt, and a crisp
-        // stop well under half a second. A long spin or a lift is what looked wrong before.
-        assertEquals("the handoff's die turns once", 360f, LudoDie.spin)
+        // The throw is a throw now: it leaves the well, bounces three times and settles, so it
+        // needs long enough to read and three clear contacts.
+        assertEquals("the die's unit turn", 360f, LudoDie.spin)
         assertTrue("the front face is the handoff's 33dp", LudoDie.front.value <= 34f)
-        assertTrue(
-            "the throw is the handoff's 400ms",
-            LudoDie.throwMs == 400
-        )
+        assertEquals("three bounces, each smaller", 3, LudoDie.bounces)
+        assertTrue("the throw reads: at least 600ms, was ${LudoDie.throwMs}", LudoDie.throwMs >= 600)
+        assertTrue("the throw still lands quickly", LudoDie.throwMs <= 900)
+        assertTrue("the face settles before it stops", LudoDie.settleAt < 1f)
     }
 
 }

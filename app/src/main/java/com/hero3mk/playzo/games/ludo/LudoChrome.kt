@@ -68,11 +68,14 @@ internal object LudoDie {
     val front = 33.dp
     val face = 45.dp
     val touch = 56.dp
-    /** One 360 degree turn about its own centre, no travel, no scale change, dead stop. */
+    /** One full turn, used as the unit of the tumble: the throw turns on three axes. */
     const val spin = 360f
-    const val throwMs = 400
+    /** Long enough to see the throw: lift, three bounces, settle. */
+    const val throwMs = 760
     /** The face settles here, before the die stops. */
-    const val settleAt = 0.78f
+    const val settleAt = 0.74f
+    /** Three bounces, each smaller than the last, each with a squash on contact. */
+    const val bounces = 3
 }
 
 
@@ -347,35 +350,70 @@ internal fun LudoDieFace(
     } else {
         face
     }
-    // The throw: it leaves the well on an arc, turns twice, and lands with a squash and a
-    // stretch rather than stopping dead. The shadow under it widens and fades while it is up.
-    val arc = kotlin.math.sin(p * Math.PI.toFloat()).coerceAtLeast(0f)
-    val landAt = ((p - 0.68f) / 0.32f).coerceIn(0f, 1f)
-    val squash = 1f - 0.24f * kotlin.math.sin(landAt * Math.PI.toFloat())
-    Canvas(
+    // The throw, as physics rather than a fade: the die leaves the well, bounces three times on
+    // a decaying arc, squashes on every contact, and tumbles on two axes so it reads as a cube
+    // turning over in the air instead of a sticker spinning flat.
+    val phase = LudoDie.bounces * Math.PI.toFloat() * p
+    val air = kotlin.math.abs(kotlin.math.sin(phase)) * kotlin.math.pow(1f - p, 1.35f)
+    val contact = kotlin.math.pow(1f - kotlin.math.abs(kotlin.math.sin(phase)), 6f)
+    val squashY = 1f - 0.34f * contact
+    val squashX = 1f + 0.26f * contact
+    val density = androidx.compose.ui.platform.LocalDensity.current.density
+    Box(
         Modifier
-            .size(LudoDie.face)
-            .graphicsLayer {
-                rotationZ = p * LudoDie.spin * 2f
-                translationY = -arc * 30f
-                scaleX = 1f + (1f - squash) * 0.9f
-                scaleY = squash
-            }
+            .size(LudoDie.touch)
             .clickable(enabled = enabled) { if (enabled) onRoll() }
     ) {
-        val s = size.minDimension / 44.9f          // the handoff's numbers, at this size
+    // The floor: the contact shadow and the impact rings, which stay on the ground while the
+    // cube turns above them.
+    Canvas(Modifier.matchParentSize()) {
+        val s0 = size.minDimension / LudoDie.touch.value
+        val edge0 = 33f * s0
+        val d0 = 0.36f * edge0
+        val oy0 = (size.height - (edge0 + d0)) / 2f
+        val baseY = oy0 + d0 + edge0
+        val cx0 = size.width / 2f + d0 * 0.31f
+        val w0 = edge0 * 1.05f
+        drawOval(
+            color = Color.Black.copy(alpha = 0.58f - 0.36f * air),
+            topLeft = Offset(cx0 - w0 * (0.5f + air * 0.20f), baseY - w0 * 0.10f),
+            size = Size(w0 * (1f + air * 0.40f), w0 * 0.20f)
+        )
+        repeat(LudoDie.bounces) { k ->
+            val landAt = (k + 1f) / LudoDie.bounces
+            val u = (p - landAt) / 0.26f
+            if (u in 0f..1f) {
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.45f * (1f - u)),
+                    radius = w0 * (0.30f + 0.95f * u),
+                    center = Offset(cx0, baseY),
+                    style = Stroke(width = size.minDimension * 0.024f * (1f - u))
+                )
+            }
+        }
+    }
+    Canvas(
+        Modifier
+            .matchParentSize()
+            .graphicsLayer {
+                rotationX = LudoDie.spin * 2f * p
+                rotationY = LudoDie.spin * 3f * p
+                rotationZ = LudoDie.spin * p
+                cameraDistance = 16f * density
+                translationY = -air * 46f
+                scaleX = squashX
+                scaleY = squashY
+            }
+    ) {
+        val s = size.minDimension / LudoDie.touch.value   // px per dp at this box
         val edge = 33f * s
         val d = 0.36f * edge
         val tx = 0.62f * d
         val ty = -d
         val ox = (size.width - (edge + tx)) / 2f
         val oy = (size.height - (edge - ty)) / 2f - ty
-        // Contact shadow under the base: wider and fainter while the die is in the air.
-        drawOval(
-            color = Color.Black.copy(alpha = 0.55f - 0.28f * arc),
-            topLeft = Offset(ox + edge * 0.10f - arc * 4f, oy + d + edge * 0.94f),
-            size = Size(edge * (0.80f + arc * 0.30f), edge * 0.23f)
-        )
+        // The cube is drawn at its old size inside the bigger touch box.
+
         // Side plane.
         val side = Path().apply {
             moveTo(ox + edge, oy + d)
@@ -437,6 +475,7 @@ internal fun LudoDieFace(
                 Offset(c.x - pipR * 0.26f, c.y - pipR * 0.30f)
             )
         }
+    }
     }
 }
 
