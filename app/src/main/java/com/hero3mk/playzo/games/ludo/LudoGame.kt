@@ -398,10 +398,29 @@ object LudoGame : PlayzoGame {
             // centred arrow, home columns as one bar with dividers, yards, and the centre.
             // No rail and no line along the route, and nothing at the end of a home column.
             conceptCBoard(cell, if (LudoLogic.over(state)) -1 else state.turn, count, rot)
+            // Life at rest: a slow sheen crosses the slab on a 5 s loop, so a board with no move
+            // in it is never completely dead.
+            run {
+                val phase = ((ludoNow() % 5000L) / 5000f)
+                val x0 = -cell * 5f + phase * cell * 25f
+                drawRect(
+                    brush = Brush.linearGradient(
+                        listOf(Color.Transparent, Color.White.copy(alpha = 0.05f), Color.Transparent),
+                        start = Offset(x0, 0f),
+                        end = Offset(x0 + cell * 4.5f, cell * 9f)
+                    ),
+                    size = size
+                )
+            }
             if (overAt > 0L) {
                 if (winTick < 0) Unit
                 val t = ludoNow() - overAt
                 val winner = state.places.firstOrNull() ?: state.turn
+                // The board drops back as the win lands so the celebration is the only bright
+                // thing on screen, and it comes back up as the rings die away.
+                val dim = (t / 240f).coerceIn(0f, 1f) *
+                    (1f - ((t - 4000L) / 700f).coerceIn(0f, 1f))
+                if (dim > 0f) drawRect(color = Color(0xFF0A0714).copy(alpha = 0.42f * dim), size = size)
                 // The column lights cell by cell, 110 ms apart, and stays lit as the path the
                 // pawn walked.
                 LudoArt.homeRun(winner).map { turned(it, rot) }.forEachIndexed { k, c ->
@@ -435,6 +454,18 @@ object LudoGame : PlayzoGame {
                         center = centre,
                         style = Stroke(width = cell * 0.12f)
                     )
+                    // A third ring, half a beat later, so the waves overlap instead of stacking.
+                    if (t >= 700L) {
+                        val u2 = ((t - 700L) / 1300f).coerceIn(0f, 1f)
+                        val f2 = (1f - u2).coerceAtLeast(0f)
+                        val e2 = 1f - (1f - u2) * (1f - u2) * (1f - u2)
+                        drawCircle(
+                            color = Color.White.copy(alpha = 0.20f * f2),
+                            radius = cell * (0.4f + 5.4f * e2),
+                            center = centre,
+                            style = Stroke(width = cell * 0.09f)
+                        )
+                    }
                 }
                 // Sixteen motes rising in the winner's yard.
                 if (t >= 340L) {
@@ -476,6 +507,27 @@ object LudoGame : PlayzoGame {
             allTokens.forEach { tk ->
                 byCell.getOrPut("${tk.cell.first},${tk.cell.second}") { ArrayList() }.add(tk)
             }
+            // A capture is an event: for a quarter of a second the board drops back and shards
+            // come off the cell, under the pieces so the pawns stay the top layer.
+            hops.values.firstOrNull { it.kind == 1 }?.let { ch ->
+                val held = ludoNow() - ch.start
+                if (held in 0L..300L) {
+                    val u = (held / 300f).coerceIn(0f, 1f)
+                    drawRect(color = Color(0xFF0A0714).copy(alpha = 0.40f * (1f - u)), size = size)
+                    val at = centreOf(ch.from)
+                    repeat(10) { k ->
+                        val ang = k * (2f * PI.toFloat() / 10f) + 0.35f
+                        val d0 = cell * (0.18f + 0.62f * u)
+                        val d1 = d0 + cell * 0.24f * (1f - u)
+                        drawLine(
+                            color = Color.White.copy(alpha = 0.80f * (1f - u)),
+                            start = Offset(at.x + kotlin.math.cos(ang) * d0, at.y + kotlin.math.sin(ang) * d0),
+                            end = Offset(at.x + kotlin.math.cos(ang) * d1, at.y + kotlin.math.sin(ang) * d1),
+                            strokeWidth = cell * 0.055f
+                        )
+                    }
+                }
+            }
             byCell.values.forEach { list ->
                 val n = list.size
                 list.forEachIndexed { j, tk ->
@@ -506,8 +558,15 @@ object LudoGame : PlayzoGame {
                         val q = (legF - leg).coerceIn(0f, 1f)
                         val a = centreOf(hop.cells[leg])
                         val b = centreOf(hop.cells[leg + 1])
-                        val lift = sin(q * PI.toFloat()) * cell * 0.42f
-                        spot = Offset(a.x + (b.x - a.x) * q, a.y + (b.y - a.y) * q - lift)
+                        // A real hop: it gathers low, springs, crosses on a smoothstep so it
+                        // leaves and arrives slowly, and the arc is taller for a move than for
+                        // the short walk out of the yard.
+                        val gather = if (q < 0.16f) -sin(q / 0.16f * PI.toFloat()) * cell * 0.06f else 0f
+                        val ease = q * q * (3f - 2f * q)
+                        // A move hops higher than the short walk out of the yard, so the two
+                        // beats read differently even when they pass the same cells.
+                        val lift = sin(q * PI.toFloat()) * cell * (if (hop.kind == 3) 0.68f else 0.50f)
+                        spot = Offset(a.x + (b.x - a.x) * ease, a.y + (b.y - a.y) * ease - lift + gather)
                         if (q < 1f) {
                             // the cell it left, fading
                             drawCircle(COLOURS[tk.seat].a(0.16f * (1f - q)), cell * 0.44f, a)
@@ -552,6 +611,13 @@ object LudoGame : PlayzoGame {
                                 size = Size(cell * 0.9f, cell * 0.9f),
                                 cornerRadius = CornerRadius(cell * 0.30f)
                             )
+                            // and a ring opening out of the cell it landed on
+                            drawCircle(
+                                color = COLOURS[tk.seat].copy(alpha = 0.45f * f),
+                                radius = cell * (0.30f + 0.30f * (1f - f)),
+                                center = c0,
+                                style = Stroke(width = cell * 0.06f * f)
+                            )
                         }
                     }
                     // Each home column cell flashes as the pawn passes it, so the walk into the
@@ -585,6 +651,17 @@ object LudoGame : PlayzoGame {
                     val pawnH = cell * (if (yard) 0.84f else 0.90f)
                     val lift = cell * (if (yard) 0.0647f else 0.0698f)    // base at +8.3 / +8.9
                     ludoPawn(Offset(spot.x, spot.y + lift), pawnH, COLOURS[tk.seat], scale, tk.legal, dot)
+                    if (tk.legal) {
+                        // A halo opens out from under the pawn it belongs to on a 900 ms loop, so
+                        // the eye goes to the piece that can move, not to a dot on the cell.
+                        val halo = ((ludoNow() - dotAt) % 900L) / 900f
+                        drawCircle(
+                            color = Color.White.copy(alpha = 0.30f * (1f - halo) * popAge),
+                            radius = cell * (0.26f + 0.36f * halo),
+                            center = Offset(spot.x, spot.y + cell * 0.10f),
+                            style = Stroke(width = cell * 0.05f)
+                        )
+                    }
                     if (hop != null && hop.kind != 0) {
                         val total = ((hop.cells.size - 1) * when (hop.kind) {
                             1 -> captureMs
@@ -744,10 +821,27 @@ object LudoGame : PlayzoGame {
         onExit: () -> Unit
     ) {
         val iWon = places.firstOrNull() == mySeat
+        // The card arrives rather than appearing: it rises and settles, the trophy pops a beat
+        // later, and the rows come in one after another so the result is read in order.
+        val enter = remember { Animatable(0f) }
+        LaunchedEffect(places) {
+            enter.snapTo(0f)
+            enter.animateTo(1f, tween(durationMillis = 620, easing = FastOutSlowInEasing))
+        }
+        val e = enter.value
+        val tp = ((e - 0.38f) / 0.62f).coerceIn(0f, 1f)
+        val trophyPop = 1f + 2.2f * (tp - 1f) * (tp - 1f) * (tp - 1f) + 1.6f * (tp - 1f) * (tp - 1f)
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Column(
                 Modifier
                     .fillMaxWidth(0.89f)
+                    .graphicsLayer {
+                        alpha = e.coerceIn(0f, 1f)
+                        val sc = 0.90f + 0.10f * e
+                        scaleX = sc
+                        scaleY = sc
+                        translationY = (1f - e) * 26f
+                    }
                     .clip(RoundedCornerShape(26.dp))
                     .background(
                         Brush.verticalGradient(listOf(Color(0xFF131126), Color(0xFF0B0918)))
@@ -771,7 +865,11 @@ object LudoGame : PlayzoGame {
                     "★",
                     color = winColour,
                     fontSize = (LocalConfiguration.current.screenWidthDp * 0.042f).sp,
-                    fontWeight = FontWeight.Black
+                    fontWeight = FontWeight.Black,
+                    modifier = Modifier.graphicsLayer {
+                        scaleX = trophyPop
+                        scaleY = trophyPop
+                    }
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -790,8 +888,15 @@ object LudoGame : PlayzoGame {
                 )
                 Spacer(Modifier.height(14.dp))
                 places.forEachIndexed { i, seat ->
+                    val rowE = ((e - 0.30f - i * 0.10f) / 0.45f).coerceIn(0f, 1f)
                     Row(
-                        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        Modifier
+                            .fillMaxWidth()
+                            .graphicsLayer {
+                                alpha = rowE
+                                translationX = (1f - rowE) * 18f
+                            }
+                            .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(

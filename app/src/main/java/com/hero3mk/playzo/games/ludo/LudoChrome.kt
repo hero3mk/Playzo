@@ -347,10 +347,20 @@ internal fun LudoDieFace(
     } else {
         face
     }
+    // The throw: it leaves the well on an arc, turns twice, and lands with a squash and a
+    // stretch rather than stopping dead. The shadow under it widens and fades while it is up.
+    val arc = kotlin.math.sin(p * Math.PI.toFloat()).coerceAtLeast(0f)
+    val landAt = ((p - 0.68f) / 0.32f).coerceIn(0f, 1f)
+    val squash = 1f - 0.24f * kotlin.math.sin(landAt * Math.PI.toFloat())
     Canvas(
         Modifier
             .size(LudoDie.face)
-            .graphicsLayer { rotationZ = p * LudoDie.spin }
+            .graphicsLayer {
+                rotationZ = p * LudoDie.spin * 2f
+                translationY = -arc * 30f
+                scaleX = 1f + (1f - squash) * 0.9f
+                scaleY = squash
+            }
             .clickable(enabled = enabled) { if (enabled) onRoll() }
     ) {
         val s = size.minDimension / 44.9f          // the handoff's numbers, at this size
@@ -360,11 +370,11 @@ internal fun LudoDieFace(
         val ty = -d
         val ox = (size.width - (edge + tx)) / 2f
         val oy = (size.height - (edge - ty)) / 2f - ty
-        // Contact shadow under the base.
+        // Contact shadow under the base: wider and fainter while the die is in the air.
         drawOval(
-            color = Color.Black.copy(alpha = 0.55f),
-            topLeft = Offset(ox + edge * 0.10f, oy + d + edge * 0.94f),
-            size = Size(edge * 0.80f, edge * 0.23f)
+            color = Color.Black.copy(alpha = 0.55f - 0.28f * arc),
+            topLeft = Offset(ox + edge * 0.10f - arc * 4f, oy + d + edge * 0.94f),
+            size = Size(edge * (0.80f + arc * 0.30f), edge * 0.23f)
         )
         // Side plane.
         val side = Path().apply {
