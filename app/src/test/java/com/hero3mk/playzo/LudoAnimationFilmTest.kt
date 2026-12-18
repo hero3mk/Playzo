@@ -132,13 +132,14 @@ class LudoAnimationFilmTest {
 
         // 4. a capture: seat 1 is on its start cell and seat 0 lands on it.
         st.value = state(
-            tokens(listOf(5, 0, LudoLogic.BASE, LudoLogic.BASE), s1 = listOf(0, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE)),
-            lastRoll = 5,
+            tokens(listOf(12, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE), s1 = listOf(0, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE)),
+            lastRoll = 6,
             moves = 3
         )
         hold(6)
+        // seat 0 steps onto seat 1's pawn: seat 1 goes back to its yard, and the rings go out
         st.value = state(
-            tokens(listOf(0, 0, LudoLogic.BASE, LudoLogic.BASE), s1 = listOf(0, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE)),
+            tokens(listOf(13, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE), s1 = listOf(LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE)),
             lastRoll = 1,
             moves = 4
         )
@@ -159,6 +160,12 @@ class LudoAnimationFilmTest {
         beat("5. into the home column", 30)
 
         // 6. the legal-move dot: a roll with moves to play, so the dot pops in and breathes.
+        st.value = state(
+            tokens(listOf(5, LudoLogic.BASE, LudoLogic.BASE, LudoLogic.BASE)),
+            lastRoll = 4,
+            moves = 7
+        )
+        hold(4)
         roll.value = 4
         showMoves.value = true
         beat("6. the legal-move dot", 36)
@@ -168,8 +175,8 @@ class LudoAnimationFilmTest {
         st.value = state(
             tokens(listOf(LudoLogic.HOME, LudoLogic.HOME, LudoLogic.HOME, LudoLogic.HOME)),
             lastRoll = 4,
-            moves = 7,
-            places = listOf(0)
+            moves = 8,
+            places = listOf(0, 1, 2, 3)
         )
         beat("7. the win sequence", 96)
 
