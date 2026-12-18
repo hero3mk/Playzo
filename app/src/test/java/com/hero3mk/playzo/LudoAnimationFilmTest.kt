@@ -103,6 +103,9 @@ class LudoAnimationFilmTest {
         val showMoves = mutableStateOf(false)
 
         val phase = mutableStateOf(0)
+        // The throw is an animation, not a state: it has to be started on camera, or the clock
+        // settles it before the first frame is grabbed.
+        val tumbling = mutableStateOf(false)
         rule.setContent {
             Box(Modifier.fillMaxSize().background(Color(0xFF06050E))) {
                 if (phase.value == 0) {
@@ -110,7 +113,7 @@ class LudoAnimationFilmTest {
                         com.hero3mk.playzo.games.ludo.LudoDieFace(
                             face = 5,
                             enabled = true,
-                            tumbling = true,
+                            tumbling = tumbling.value,
                             ar = false
                         ) {}
                     }
@@ -136,6 +139,8 @@ class LudoAnimationFilmTest {
                 )
             }
         }
+        rule.waitForIdle()
+        tumbling.value = true
         rule.waitForIdle()
         beat("1. the die: thrown, two turns, a landing squash", 24)
         phase.value = 1
