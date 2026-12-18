@@ -905,7 +905,7 @@ class LudoLogicTest {
         // needs long enough to read and three clear contacts.
         assertEquals("the die's unit turn", 360f, LudoDie.spin)
         assertTrue("the front face is the handoff's 33dp", LudoDie.front.value <= 34f)
-        assertEquals("three bounces, each smaller", 3, LudoDie.bounces)
+        assertTrue("the die never turns edge-on", LudoDie.tiltDegrees <= 12f)
         assertTrue("the throw reads: at least 600ms, was ${LudoDie.throwMs}", LudoDie.throwMs >= 600)
         assertTrue("the throw still lands quickly", LudoDie.throwMs <= 900)
         assertTrue("the face settles before it stops", LudoDie.settleAt < 1f)

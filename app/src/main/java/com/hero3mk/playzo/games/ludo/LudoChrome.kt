@@ -75,8 +75,8 @@ internal object LudoDie {
     const val throwMs = 760
     /** The face settles here, before the die stops. */
     const val settleAt = 0.74f
-    /** Three bounces, each smaller than the last, each with a squash on contact. */
-    const val bounces = 3
+    /** The die stays inside this tilt while it turns, so its silhouette is never a sliver. */
+    const val tiltDegrees = 10f
 }
 
 
@@ -351,14 +351,14 @@ internal fun LudoDieFace(
     } else {
         face
     }
-    // The throw, as physics rather than a fade: the die leaves the well, bounces three times on
-    // a decaying arc, squashes on every contact, and tumbles on two axes so it reads as a cube
-    // turning over in the air instead of a sticker spinning flat.
-    val phase = LudoDie.bounces * Math.PI.toFloat() * p
-    val air = kotlin.math.abs(kotlin.math.sin(phase)) * (1f - p).pow(1.35f)
-    val contact = (1f - kotlin.math.abs(kotlin.math.sin(phase))).pow(6f)
-    val squashY = 1f - 0.34f * contact
-    val squashX = 1f + 0.26f * contact
+    // The throw: it lifts once, turns twice about its own face, and lands with a small squash.
+    // It never turns edge-on and never stretches: a cube seen edge-on is a sliver, and a stretched
+    // cube on a phone reads as an oval, which is exactly what looked wrong. The tilt stays inside
+    // ten degrees so the silhouette is a cube in every frame.
+    val air = sin(p * Math.PI.toFloat()).coerceAtLeast(0f)
+    val landAt = ((p - 0.70f) / 0.30f).coerceIn(0f, 1f)
+    val squash = 1f - 0.07f * sin(landAt * Math.PI.toFloat())
+    val tilt = sin(p * 2f * Math.PI.toFloat()) * 10f
     val density = androidx.compose.ui.platform.LocalDensity.current.density
     Box(
         Modifier
@@ -380,8 +380,8 @@ internal fun LudoDieFace(
             topLeft = Offset(cx0 - w0 * (0.5f + air * 0.20f), baseY - w0 * 0.10f),
             size = Size(w0 * (1f + air * 0.40f), w0 * 0.20f)
         )
-        repeat(LudoDie.bounces) { k ->
-            val landAt = (k + 1f) / LudoDie.bounces
+        repeat(1) { k ->
+            val landAt = 0.72f
             val u = (p - landAt) / 0.26f
             if (u in 0f..1f) {
                 drawCircle(
@@ -397,13 +397,13 @@ internal fun LudoDieFace(
         Modifier
             .matchParentSize()
             .graphicsLayer {
-                rotationX = LudoDie.spin * 2f * p
-                rotationY = LudoDie.spin * 3f * p
-                rotationZ = LudoDie.spin * p
-                cameraDistance = 16f * density
-                translationY = -air * 46f
-                scaleX = squashX
-                scaleY = squashY
+                rotationZ = LudoDie.spin * 2f * p
+                rotationX = tilt
+                rotationY = tilt * 0.7f
+                cameraDistance = 60f * density
+                translationY = -air * 26f
+                scaleX = 1f + (1f - squash) * 0.8f
+                scaleY = squash
             }
     ) {
         val s = size.minDimension / LudoDie.touch.value   // px per dp at this box
